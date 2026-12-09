@@ -1,0 +1,5 @@
+{
+	"extends": "../../node_modules/$app/tsconfig/service-worker.json",
+	"compilerOptions": { "strict": true },
+	"include": ["./index.ts"]
+}

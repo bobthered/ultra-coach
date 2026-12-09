@@ -37,6 +37,17 @@ export default defineConfig(
 		}
 	},
 	{
+		// ESLint's project resolver needs a relative path to SvelteKit 3's worker config.
+		files: ['src/service-worker/**/*.ts'],
+		languageOptions: {
+			parserOptions: {
+				projectService: false,
+				project: './src/service-worker/tsconfig.eslint.json',
+				tsconfigRootDir: import.meta.dirname
+			}
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

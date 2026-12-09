@@ -13,8 +13,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				experimental: { async: true }
 			},
-			adapter: adapter(),
-			experimental: { remoteFunctions: true }
+			adapter: adapter()
 		})
 	]
 });
