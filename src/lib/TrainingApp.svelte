@@ -2,10 +2,8 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Button, Input, Textarea } from 'sveltewind/components';
-	import StravaConnection from './StravaConnection.svelte';
 	import TrainingEvidence from './TrainingEvidence.svelte';
 	import PlanRecommendation from './PlanRecommendation.svelte';
-	import ImportedActivities from './ImportedActivities.svelte';
 	import {
 		ArrowDownToLine,
 		ArrowUpFromLine,
@@ -34,8 +32,6 @@
 		STORAGE_KEY,
 		strengthWorkouts,
 		recordedTotals,
-		sessionActivities,
-		activityBaseline,
 		resolvePlanProfile,
 		type Entry,
 		type Profile,
@@ -48,6 +44,12 @@
 		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 	};
 	type View = 'week' | 'season' | 'strength' | 'journal';
+	const navigationItems = [
+		{ id: 'week', label: 'This week', appLabel: 'Week', icon: CalendarDays },
+		{ id: 'season', label: 'The full build', appLabel: 'Build', icon: Map },
+		{ id: 'strength', label: 'Kettlebell strength', appLabel: 'Strength', icon: Dumbbell },
+		{ id: 'journal', label: 'Training journal', appLabel: 'Journal', icon: Flag }
+	] as const;
 	let view = $state<View>('week');
 	let data = $state<TrainingData>({
 		version: 1,
@@ -62,6 +64,7 @@
 	let isOnline = $state(true);
 	let isOfflineReady = $state(false);
 	let isInstalled = $state(false);
+	let isStandalone = $state(false);
 	let isUpdateReady = $state(false);
 	let storageIssue = $state('');
 	let message = $state('');
@@ -71,7 +74,7 @@
 	let workerRegistration: ServiceWorkerRegistration | undefined;
 	let logDialog: HTMLDialogElement;
 	let activeSession = $state<Session | null>(null);
-	let isImportedLog = $state(false);
+	let isNoteOnlyLog = $state(false);
 	let actualMiles = $state(0);
 	let actualGain = $state(0);
 	let actualMinutes = $state(0);
@@ -83,7 +86,6 @@
 	const weeks = $derived(buildPlan(data.profile));
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
 	const daysToRace = $derived(daysBetween(today, data.profile.raceDate));
-	const importedBaseline = $derived(activityBaseline(data.activities ?? [], today));
 	const weekEntries = $derived(
 		week
 			? Object.values(data.entries).filter(
@@ -94,23 +96,11 @@
 				)
 			: []
 	);
-	const weekActivities = $derived(
-		(data.activities ?? []).filter(
-			(activity) => week && activity.date >= week.start && activity.date <= addDays(week.start, 6)
-		)
-	);
-	const totals = $derived(recordedTotals(weekEntries, weekActivities));
+	const totals = $derived(recordedTotals(weekEntries));
 	const actualWeekMiles = $derived(totals.miles);
 	const actualWeekGain = $derived(totals.gain);
 	const completedStrength = $derived(
-		new Set([
-			...weekEntries
-				.filter((entry) => entry.kind === 'strength' && !entry.isImportedNote)
-				.map((entry) => entry.date),
-			...weekActivities
-				.filter((activity) => activity.kind === 'strength')
-				.map((activity) => activity.date)
-		]).size
+		weekEntries.filter((entry) => entry.kind === 'strength' && !entry.isNoteOnly).length
 	);
 	const journal = $derived(
 		Object.entries(data.entries).sort(([, a], [, b]) => b.date.localeCompare(a.date))
@@ -121,9 +111,8 @@
 		week?.sessions.filter(
 			(session) =>
 				session.kind !== 'rest' &&
-				((data.entries[session.id]?.status === 'done' &&
-					!data.entries[session.id]?.isImportedNote) ||
-					sessionActivities(session, data.activities ?? []).length > 0)
+				data.entries[session.id]?.status === 'done' &&
+				!data.entries[session.id]?.isNoteOnly
 		).length ?? 0
 	);
 	const totalSessions = $derived(
@@ -186,7 +175,15 @@
 		};
 		window.addEventListener('beforeinstallprompt', captureInstall);
 		window.addEventListener('appinstalled', installed);
-		isInstalled = window.matchMedia('(display-mode: standalone)').matches;
+		const displayMode = window.matchMedia('(display-mode: standalone)');
+		const updateDisplayMode = () => {
+			isStandalone =
+				displayMode.matches ||
+				(navigator as Navigator & { standalone?: boolean }).standalone === true;
+			if (isStandalone) isInstalled = true;
+		};
+		updateDisplayMode();
+		displayMode.addEventListener('change', updateDisplayMode);
 		let isUnmounted = false;
 		let observedWorker: ServiceWorker | null = null;
 		const checkUpdate = () => {
@@ -211,6 +208,7 @@
 			window.removeEventListener('offline', updateOnline);
 			window.removeEventListener('beforeinstallprompt', captureInstall);
 			window.removeEventListener('appinstalled', installed);
+			displayMode.removeEventListener('change', updateDisplayMode);
 			workerRegistration?.removeEventListener('updatefound', observeUpdate);
 			observedWorker?.removeEventListener('statechange', checkUpdate);
 		};
@@ -231,20 +229,22 @@
 		setupError = '';
 		isSetupOpen = !isSetupOpen;
 	};
+	const selectAppView = (next: View) => {
+		view = next;
+		isSetupOpen = false;
+		window.scrollTo({ top: 0, behavior: 'instant' });
+	};
+	const openAppSettings = () => {
+		if (!isSetupOpen) openSetup();
+		window.scrollTo({ top: 0, behavior: 'instant' });
+	};
 	const openLog = (session: Session) => {
 		activeSession = session;
 		const entry = data.entries[session.id];
-		const imported = sessionActivities(session, data.activities ?? []);
-		isImportedLog = imported.length > 0 || entry?.isImportedNote === true;
-		actualMiles = imported.length
-			? imported.reduce((sum, activity) => sum + activity.miles, 0)
-			: (entry?.miles ?? 0);
-		actualGain = imported.length
-			? imported.reduce((sum, activity) => sum + activity.gain, 0)
-			: (entry?.gain ?? 0);
-		actualMinutes = imported.length
-			? imported.reduce((sum, activity) => sum + activity.minutes, 0)
-			: (entry?.minutes ?? 0);
+		isNoteOnlyLog = entry?.isNoteOnly === true;
+		actualMiles = entry?.miles ?? 0;
+		actualGain = entry?.gain ?? 0;
+		actualMinutes = entry?.minutes ?? 0;
 		actualRpe = entry?.rpe ?? 3;
 		notes = entry?.notes ?? '';
 		logError = '';
@@ -266,20 +266,20 @@
 			logError = 'Enter valid non-negative totals and an effort from 1–10.';
 			return;
 		}
-		if (status === 'done' && !isImportedLog && actualMinutes <= 0) {
+		if (status === 'done' && !isNoteOnlyLog && actualMinutes <= 0) {
 			logError = 'Add the actual time spent on this workout.';
 			return;
 		}
 		const isDistanceSession = activeSession.kind === 'run' || activeSession.kind === 'race';
 		const entry: Entry = {
-			...(isImportedLog ? { isImportedNote: true } : {}),
+			...(isNoteOnlyLog ? { isNoteOnly: true } : {}),
 			date: activeSession.date,
 			title: activeSession.title,
 			kind: activeSession.kind,
 			status,
-			miles: status === 'done' && isDistanceSession && !isImportedLog ? actualMiles : 0,
-			gain: status === 'done' && isDistanceSession && !isImportedLog ? actualGain : 0,
-			minutes: status === 'done' && !isImportedLog ? actualMinutes : 0,
+			miles: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualMiles : 0,
+			gain: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualGain : 0,
+			minutes: status === 'done' && !isNoteOnlyLog ? actualMinutes : 0,
 			rpe: actualRpe,
 			notes
 		};
@@ -351,12 +351,12 @@
 	<title>Ultra Coach · {data.profile.raceName}</title>
 	<meta
 		name="description"
-		content="A local-first trail training planner with configurable race goals, Strava activity sync, kettlebell strength, and an offline journal."
+		content="A local-first trail training planner with configurable race goals, kettlebell strength, and an offline journal."
 	/>
 </svelte:head>
 
 <a class="skip-link" href="#main">Skip to training</a>
-<div class="app-shell">
+<div class="app-shell" class:is-standalone={isStandalone}>
 	<aside class="sidebar">
 		<a class="wordmark" href={resolve('/')} aria-label="Ultra Coach home">
 			<Mountain size={24} strokeWidth={1.5} /><span>
@@ -364,13 +364,13 @@
 			</span>
 		</a>
 		<nav aria-label="Training views">
-			{#each [{ id: 'week', label: 'This week', icon: CalendarDays }, { id: 'season', label: 'The full build', icon: Map }, { id: 'strength', label: 'Kettlebell strength', icon: Dumbbell }, { id: 'journal', label: 'Training journal', icon: Flag }] as item (item.id)}
+			{#each navigationItems as item (item.id)}
 				<Button
 					type="button"
 					class={`nav-button ${view === item.id ? 'is-active' : ''}`}
 					aria-current={view === item.id ? 'page' : undefined}
 					onclick={() => {
-						view = item.id as View;
+						view = item.id;
 					}}
 				>
 					<item.icon size={18} strokeWidth={1.5} />{item.label}
@@ -396,20 +396,21 @@
 			<Button type="button" class="nav-button" onclick={openSetup} aria-expanded={isSetupOpen}>
 				<Settings2 size={18} strokeWidth={1.5} />Plan settings
 			</Button><span class="device-note">
-				Your plan. Your device.<br />Optional Strava activity sync.
+				Your plan. Your device.<br />Saved locally. No subscription.
 			</span>
 		</div>
 	</aside>
 	<div class="workspace">
 		<header class="topbar">
 			<span>
-				Training / {view === 'week'
-					? 'Weekly plan'
-					: view === 'season'
-						? 'Season overview'
-						: view === 'strength'
-							? 'Strength library'
-							: 'Journal'}
+				{#if isStandalone}<strong class="app-title">Ultra Coach</strong>{:else}Training / {view ===
+					'week'
+						? 'Weekly plan'
+						: view === 'season'
+							? 'Season overview'
+							: view === 'strength'
+								? 'Strength library'
+								: 'Journal'}{/if}
 			</span><span class="connection">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}{:else}<span class="status-dot"></span>{isOfflineReady
@@ -417,7 +418,7 @@
 						: 'On this device'}{/if}
 			</span>
 		</header>
-		<main id="main" class="main-content">
+		<main id="main" class="main-content" tabindex="-1">
 			{#if storageIssue}<div class="notice warning" role="alert">{storageIssue}</div>{/if}
 			{#if isUpdateReady}<div class="notice">
 					A new version is ready. Your local logs will be kept.<Button
@@ -450,7 +451,7 @@
 					</Button>
 				</div>{/if}
 			{#if isSetupOpen}
-				<section class="settings-panel" aria-labelledby="settings-title">
+				<section id="plan-settings" class="settings-panel" aria-labelledby="settings-title">
 					<div class="section-heading">
 						<div>
 							<span class="small-label">Make the plan yours</span>
@@ -474,27 +475,6 @@
 						weighted days plus five light support days. Taper and race preparation reduce frequency.
 					</p>
 					<form onsubmit={saveProfile} class="profile-form">
-						{#if data.activities?.length}<div class="form-wide notice">
-								<span>
-									Last six complete weeks ({formatDate(importedBaseline.start)}–{formatDate(
-										importedBaseline.end
-									)}): {importedBaseline.weeklyMiles} mi/week, {number(importedBaseline.weeklyGain)} ft/week
-									from runs and hikes. Missing days count as zero. Longest run in the last 30 days: {importedBaseline.longestRun}
-									mi. Check that your synced history is complete.
-								</span><Button
-									type="button"
-									class="button-secondary"
-									onclick={() => {
-										draft.weeklyMiles = importedBaseline.weeklyMiles;
-										draft.weeklyGain = importedBaseline.weeklyGain;
-										draft.longestRun = importedBaseline.longestRun;
-										draft.peakMiles = Math.max(draft.peakMiles, draft.weeklyMiles);
-										draft.peakGain = Math.max(draft.peakGain, draft.weeklyGain);
-									}}
-								>
-									Use recent training
-								</Button>
-							</div>{/if}
 						<label class="form-wide">
 							Goal / race name<Input
 								type="text"
@@ -838,19 +818,6 @@
 															<h3>{session.title}</h3>
 														</div>
 														<p>{session.detail}</p>
-														{#if sessionActivities(session, data.activities ?? []).length}<p
-																class="imported-label"
-															>
-																Strava activity recorded · {number(
-																	sessionActivities(session, data.activities ?? []).reduce(
-																		(sum, activity) => sum + activity.miles,
-																		0
-																	)
-																)} mi · {sessionActivities(session, data.activities ?? []).reduce(
-																	(sum, activity) => sum + activity.minutes,
-																	0
-																)} min. Session intent not verified.
-															</p>{/if}
 													</div>
 													<div class="session-action">
 														{#if session.kind === 'run' || session.kind === 'race'}<strong>
@@ -874,11 +841,10 @@
 																class={`log-button ${data.entries[session.id]?.status === 'done' ? 'is-done' : ''}`}
 																onclick={() => openLog(session)}
 															>
-																{#if data.entries[session.id]?.isImportedNote}Edit notes{:else if data.entries[session.id]?.status === 'done'}<Check
+																{#if data.entries[session.id]?.isNoteOnly}Edit notes{:else if data.entries[session.id]?.status === 'done'}<Check
 																		size={14}
 																	/> Logged{:else if data.entries[session.id]?.status === 'skipped'}Skipped
-																	· edit{:else if sessionActivities(session, data.activities ?? []).length}Add
-																	notes{:else}Log workout{/if}
+																	· edit{:else}Log workout{/if}
 															</Button>{/if}
 													</div>
 												</div>{/each}
@@ -1064,8 +1030,7 @@
 						</p>
 					</section>
 				{:else}
-					<ImportedActivities activities={data.activities ?? []} />
-					{#if journal.length === 0 && !data.activities?.length}<section class="empty-journal">
+					{#if journal.length === 0}<section class="empty-journal">
 							<Flag size={32} strokeWidth={1.5} />
 							<h2>Your first entry starts with the work</h2>
 							<p>
@@ -1091,14 +1056,14 @@
 										})}<span>
 											{entry.status === 'skipped'
 												? 'Skipped'
-												: entry.isImportedNote
-													? 'Personal notes · activity from Strava'
-													: `${entry.minutes} min · RPE ${entry.rpe}`}
+												: entry.isNoteOnly
+													? 'Personal note'
+													: `${entry.minutes} min · ${entry.rpe === null ? 'effort not recorded' : `RPE ${entry.rpe}`}`}
 										</span>
 									</div>
 									<div>
 										<h2>{entry.title}</h2>
-										{#if !entry.isImportedNote && (entry.kind === 'run' || entry.kind === 'race')}<p
+										{#if !entry.isNoteOnly && (entry.kind === 'run' || entry.kind === 'race')}<p
 												class="journal-totals"
 											>
 												{number(entry.miles)} mi · {number(entry.gain)} ft gain
@@ -1132,7 +1097,7 @@
 						</div>{/if}
 				{/if}
 			{/if}
-			{#if isLoaded}<StravaConnection {data} onSync={persist} />{/if}
+
 			<section class="device-panel" aria-labelledby="device-title">
 				<div>
 					<h2 id="device-title">Device & backup</h2>
@@ -1204,6 +1169,25 @@
 			</footer>
 		</main>
 	</div>
+	<nav class="bottom-appbar" aria-label="App navigation">
+		{#each navigationItems as item (item.id)}<Button
+				type="button"
+				class={`appbar-button ${view === item.id && !isSetupOpen ? 'is-active' : ''}`}
+				aria-current={view === item.id && !isSetupOpen ? 'page' : undefined}
+				onclick={() => selectAppView(item.id)}
+			>
+				<item.icon size={20} strokeWidth={1.5} /><span>{item.appLabel}</span>
+			</Button>{/each}
+		<Button
+			type="button"
+			class={`appbar-button ${isSetupOpen ? 'is-active' : ''}`}
+			aria-expanded={isSetupOpen}
+			aria-controls="plan-settings"
+			onclick={openAppSettings}
+		>
+			<Settings2 size={20} strokeWidth={1.5} /><span>Settings</span>
+		</Button>
+	</nav>
 </div>
 <dialog
 	class="log-dialog"
@@ -1230,8 +1214,8 @@
 			</Button>
 		</div>
 		<p class="muted">
-			{isImportedLog
-				? 'Strava supplies the recorded totals. These optional notes do not duplicate the activity or verify its workout intent.'
+			{isNoteOnlyLog
+				? 'Edit this personal note. Notes do not add mileage or mark a workout complete.'
 				: 'Record what you actually did. Planned totals are not filled in for you.'}
 		</p>
 		<form
@@ -1241,7 +1225,7 @@
 			}}
 			class="log-form"
 		>
-			{#if !isImportedLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<label>
+			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<label>
 						Actual distance · mi<Input
 							type="number"
 							min="0"
@@ -1291,7 +1275,7 @@
 				<Button
 					type="button"
 					class="text-button"
-					disabled={isImportedLog}
+					disabled={isNoteOnlyLog}
 					onclick={() => saveLog('skipped')}
 				>
 					Mark skipped

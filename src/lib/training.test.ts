@@ -6,7 +6,8 @@ import {
 	parseBackup,
 	profileError,
 	suggestTraining,
-	resolvePlanProfile
+	resolvePlanProfile,
+	recordedTotals
 } from './training.ts';
 
 void test('the April Friday race lands on its actual date and is excluded from weekly training', () => {
@@ -261,4 +262,84 @@ void test('available time, manual override, taper, and low-mileage daily trainin
 	assert.equal(daily.sessions.filter((session) => session.kind === 'run').length, 7);
 	assert.equal(daily.miles, 5);
 	assert.ok(profileError({ ...profile, peakRunHours: 1, trailPace: 40 }));
+});
+
+void test('legacy cached workouts become local entries without duplicate mileage or lost notes', () => {
+	const activity = {
+		id: '123',
+		date: '2026-12-09',
+		title: 'Trail loop',
+		kind: 'run',
+		miles: 6,
+		gain: 900,
+		minutes: 80
+	};
+	const data = parseBackup(
+		JSON.stringify({
+			version: 1,
+			profile: defaultProfile('2026-12-09'),
+			entries: {
+				'2026-12-09-run': {
+					date: '2026-12-09',
+					title: 'Easy trail',
+					kind: 'run',
+					status: 'done',
+					miles: 5,
+					gain: 800,
+					minutes: 70,
+					rpe: 4,
+					notes: 'Felt good'
+				}
+			},
+			activities: [activity, activity],
+			lastSync: 'old',
+			stravaAthleteId: 'old'
+		})
+	);
+	assert.equal(Object.keys(data.entries).length, 1);
+	assert.deepEqual(recordedTotals(Object.values(data.entries)), { miles: 6, gain: 900 });
+	assert.equal(data.entries['2026-12-09-run'].notes, 'Felt good');
+	assert.equal(data.entries['2026-12-09-run'].rpe, 4);
+	assert.equal('activities' in data, false);
+	assert.equal('stravaAthleteId' in data, false);
+	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
+});
+
+void test('cached workouts preserve unknown effort and orphan notes do not count as training', () => {
+	const data = parseBackup(
+		JSON.stringify({
+			version: 1,
+			profile: defaultProfile('2026-12-09'),
+			entries: {
+				'2026-12-08-run': {
+					date: '2026-12-08',
+					title: 'Old note',
+					kind: 'run',
+					status: 'done',
+					miles: 10,
+					gain: 500,
+					minutes: 60,
+					rpe: 3,
+					notes: 'Keep this note',
+					isImportedNote: true
+				}
+			},
+			activities: [
+				{
+					id: '456',
+					date: '2026-12-09',
+					title: 'Hike',
+					kind: 'hike',
+					miles: 4,
+					gain: 1200,
+					minutes: 90
+				}
+			]
+		})
+	);
+	assert.equal(data.entries['2026-12-08-run'].isNoteOnly, true);
+	assert.equal('isImportedNote' in data.entries['2026-12-08-run'], false);
+	assert.equal(data.entries['2026-12-09-run'].rpe, null);
+	assert.deepEqual(recordedTotals(Object.values(data.entries)), { miles: 4, gain: 1200 });
+	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
 });

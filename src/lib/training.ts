@@ -45,15 +45,15 @@ export type Week = {
 };
 
 export type Entry = {
-	isImportedNote?: boolean;
+	isNoteOnly?: boolean;
 	date: string;
 	title: string;
-	kind: Session['kind'];
+	kind: Session['kind'] | 'other';
 	status: 'done' | 'skipped';
 	miles: number;
 	gain: number;
 	minutes: number;
-	rpe: number;
+	rpe: number | null;
 	notes: string;
 };
 
@@ -61,12 +61,9 @@ export type TrainingData = {
 	version: 1;
 	profile: Profile;
 	entries: Record<string, Entry>;
-	activities?: ImportedActivity[];
-	lastSync?: string;
-	stravaAthleteId?: number;
 };
 
-export type ImportedActivity = {
+type LegacyActivity = {
 	id: string;
 	date: string;
 	title: string;
@@ -706,7 +703,7 @@ export const strengthWorkouts = [
 export const parseBackup = (raw: string): TrainingData => {
 	const value: unknown = JSON.parse(raw);
 	if (!value || typeof value !== 'object') throw new Error('Invalid backup.');
-	const data = value as Partial<TrainingData>;
+	const data = value as Partial<TrainingData> & { activities?: unknown };
 	// Additive migration for backups saved before goals became configurable.
 	if (data.profile && typeof data.profile === 'object') {
 		const defaults = defaultProfile('2026-12-09');
@@ -738,52 +735,47 @@ export const parseBackup = (raw: string): TrainingData => {
 		throw new Error('This file is not a valid Ultra Coach v1 backup.');
 	const entries: Record<string, Entry> = {};
 	for (const [id, entry] of Object.entries(data.entries)) {
+		const legacyEntry = entry as Entry & { isImportedNote?: boolean };
+		const isNoteOnly = entry?.isNoteOnly ?? legacyEntry?.isImportedNote;
 		if (
-			!/^\d{4}-\d{2}-\d{2}-(run|strength[A-G]|rest|race)$/.test(id) ||
+			!/^\d{4}-\d{2}-\d{2}-(run|strength[A-G]|rest|race|activity-\d+)$/.test(id) ||
 			!entry ||
 			!isDate(entry.date) ||
 			!id.startsWith(entry.date) ||
 			typeof entry.title !== 'string' ||
-			!['run', 'strength', 'rest', 'race'].includes(entry.kind) ||
+			!['run', 'strength', 'rest', 'race', 'other'].includes(entry.kind) ||
 			!['done', 'skipped'].includes(entry.status) ||
-			!isNumberInRange(entry.miles, 0, 200) ||
-			!isNumberInRange(entry.gain, 0, 100000) ||
-			!isNumberInRange(entry.minutes, 0, 10000) ||
-			!isNumberInRange(entry.rpe, 1, 10) ||
-			(entry.isImportedNote !== undefined && typeof entry.isImportedNote !== 'boolean') ||
+			!isNumberInRange(entry.miles, 0, 10000) ||
+			!isNumberInRange(entry.gain, 0, 2000000) ||
+			!isNumberInRange(entry.minutes, 0, 1000000) ||
+			(entry.rpe !== null && !isNumberInRange(entry.rpe, 1, 10)) ||
+			(isNoteOnly !== undefined && typeof isNoteOnly !== 'boolean') ||
 			typeof entry.notes !== 'string'
 		)
 			throw new Error('A workout entry in this backup is invalid.');
-		entries[id] = { ...entry };
+		entries[id] = {
+			date: entry.date,
+			title: entry.title,
+			kind: entry.kind,
+			status: entry.status,
+			miles: entry.miles,
+			gain: entry.gain,
+			minutes: entry.minutes,
+			rpe: entry.rpe,
+			notes: entry.notes,
+			...(isNoteOnly ? { isNoteOnly: true } : {})
+		};
 	}
-	if (
-		data.activities !== undefined &&
-		(!Array.isArray(data.activities) || !data.activities.every(isImportedActivity))
-	)
-		throw new Error('Imported activities are invalid.');
-	if (
-		data.lastSync !== undefined &&
-		(typeof data.lastSync !== 'string' || !Number.isFinite(Date.parse(data.lastSync)))
-	)
-		throw new Error('Sync timestamp is invalid.');
-	if (data.stravaAthleteId !== undefined && !Number.isSafeInteger(data.stravaAthleteId))
-		throw new Error('Invalid athlete identifier.');
-	return {
-		version: 1,
-		profile: { ...data.profile },
-		entries,
-		...(data.activities ? { activities: data.activities } : {}),
-		...(data.lastSync ? { lastSync: data.lastSync } : {}),
-		...(data.stravaAthleteId ? { stravaAthleteId: data.stravaAthleteId } : {})
-	};
+	migrateLegacyActivities(entries, data.activities);
+	return { version: 1, profile: { ...data.profile }, entries };
 };
 
-export const isImportedActivity = (value: unknown): value is ImportedActivity => {
+const isLegacyActivity = (value: unknown): value is LegacyActivity => {
 	if (!value || typeof value !== 'object') return false;
-	const activity = value as ImportedActivity;
+	const activity = value as LegacyActivity;
 	return (
 		typeof activity.id === 'string' &&
-		/^strava-\d+$/.test(activity.id) &&
+		activity.id.length > 0 &&
 		isDate(activity.date) &&
 		typeof activity.title === 'string' &&
 		['run', 'hike', 'strength', 'other'].includes(activity.kind) &&
@@ -793,58 +785,56 @@ export const isImportedActivity = (value: unknown): value is ImportedActivity =>
 	);
 };
 
-export const sessionActivities = (session: Session, activities: ImportedActivity[]) =>
-	activities.filter(
-		(activity) =>
-			activity.date === session.date &&
-			(session.kind === 'run' || session.kind === 'race'
-				? activity.kind === 'run' || activity.kind === 'hike'
-				: session.kind === 'strength' && activity.kind === 'strength')
-	);
-
-export const recordedTotals = (entries: Entry[], activities: ImportedActivity[]) => {
-	const endurance = activities.filter(
-		(activity) => activity.kind === 'run' || activity.kind === 'hike'
-	);
-	const manual = entries.filter(
-		(entry) =>
-			entry.status === 'done' &&
-			!entry.isImportedNote &&
-			(entry.kind === 'run' || entry.kind === 'race') &&
-			!endurance.some((activity) => activity.date === entry.date)
-	);
-	return {
-		miles: [...manual, ...endurance].reduce((sum, item) => sum + item.miles, 0),
-		gain: [...manual, ...endurance].reduce((sum, item) => sum + item.gain, 0)
-	};
+const migrateLegacyActivities = (entries: Record<string, Entry>, value: unknown) => {
+	if (value === undefined) return;
+	if (!Array.isArray(value) || !value.every(isLegacyActivity))
+		throw new Error('Cached activity records are invalid.');
+	const unique = new Map(value.map((activity) => [activity.id, activity]));
+	const groups = new Map<string, LegacyActivity[]>();
+	for (const activity of unique.values()) {
+		const kind = activity.kind === 'hike' ? 'run' : activity.kind;
+		const key = `${activity.date}-${kind}`;
+		groups.set(key, [...(groups.get(key) ?? []), activity]);
+	}
+	for (const activities of groups.values()) {
+		const first = activities[0];
+		const kind = first.kind === 'hike' ? 'run' : first.kind;
+		const existing = Object.entries(entries).filter(
+			([, entry]) =>
+				entry.date === first.date &&
+				(kind === 'run' ? entry.kind === 'run' || entry.kind === 'race' : entry.kind === kind)
+		);
+		const previous = existing[0]?.[1];
+		const id =
+			existing[0]?.[0] ??
+			`${first.date}-${kind === 'strength' ? 'strengthA' : kind === 'other' ? 'activity-0' : 'run'}`;
+		const notes = [...new Set(existing.map(([, entry]) => entry.notes).filter(Boolean))].join(
+			'\n\n'
+		);
+		for (const [key] of existing) delete entries[key];
+		entries[id] = {
+			date: first.date,
+			title: previous?.title ?? activities.map((activity) => activity.title).join(' / '),
+			kind: previous?.kind ?? kind,
+			status: 'done',
+			miles: Math.round(activities.reduce((sum, activity) => sum + activity.miles, 0) * 100) / 100,
+			gain: activities.reduce((sum, activity) => sum + activity.gain, 0),
+			minutes: activities.reduce((sum, activity) => sum + activity.minutes, 0),
+			rpe: previous && !previous.isNoteOnly ? previous.rpe : null,
+			notes
+		};
+	}
 };
 
-export const activityBaseline = (activities: ImportedActivity[], today: string) => {
-	const end = mondayOf(today);
-	const start = addDays(end, -42);
-	const recent = activities.filter(
-		(activity) =>
-			(activity.kind === 'run' || activity.kind === 'hike') &&
-			activity.date >= start &&
-			activity.date < end
+export const recordedTotals = (entries: Entry[]) => {
+	const recorded = entries.filter(
+		(entry) =>
+			entry.status === 'done' &&
+			!entry.isNoteOnly &&
+			(entry.kind === 'run' || entry.kind === 'race')
 	);
 	return {
-		start,
-		end: addDays(end, -1),
-		weeklyMiles: Math.round(recent.reduce((sum, activity) => sum + activity.miles, 0) / 6),
-		weeklyGain: Math.round(recent.reduce((sum, activity) => sum + activity.gain, 0) / 6 / 50) * 50,
-		longestRun: Math.round(
-			Math.max(
-				0,
-				...activities
-					.filter(
-						(activity) =>
-							activity.kind === 'run' &&
-							activity.date >= addDays(today, -30) &&
-							activity.date <= today
-					)
-					.map((activity) => activity.miles)
-			)
-		)
+		miles: recorded.reduce((sum, entry) => sum + entry.miles, 0),
+		gain: recorded.reduce((sum, entry) => sum + entry.gain, 0)
 	};
 };

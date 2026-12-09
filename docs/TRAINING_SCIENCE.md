@@ -1,4 +1,4 @@
-# Training evidence and implementation limits
+﻿# Training evidence and implementation limits
 
 Reviewed December 9, 2026. The app is a configurable planning tool. It has not been prospectively tested as a training intervention or validated as a predictor of finishing.
 
@@ -18,10 +18,10 @@ Reviewed December 9, 2026. The app is a configurable planning tool. It has not b
 - Whether a particular runner is ready for a particular race or cutoff.
 - Whether any selected mileage, gain, long-run duration, or strength dose is optimal or safe for that runner.
 - Whether available kettlebells provide sufficient load to reproduce research protocols.
-- Whether a Strava activity met a session's intent, fueling practice, or prescribed sets.
+- Whether a logged activity met a session's intent, fueling practice, or prescribed sets.
 - How injury history, symptoms, sleep, life stress, and available training hours should change tomorrow's prescription.
 
-Race distance and gain now drive the goal display and race session. Running frequency, peak mileage/gain, and progression are configurable; the exercise split and recovery pattern remain a template rather than a sport-specific model for every possible race. Imported history can inform a baseline, but incomplete history must not be mistaken for low fitness.
+Race distance and gain now drive the goal display and race session. Running frequency, peak mileage/gain, and progression are configurable; the exercise split and recovery pattern remain a template rather than a sport-specific model for every possible race. Recent training history should inform the entered baseline; incomplete history must not be mistaken for low fitness.
 
 The next personalization step is to review 4–6 weeks of actual running and hiking, recent longest outings and recovery, prior ultras, injury history, available hours, and the course's terrain, elevation, weather, and cutoff. Set a sustainable target from that evidence; do not raise mileage simply to match another athlete's peak.
 

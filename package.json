@@ -8,7 +8,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
-		"test": "node --test src/lib/training.test.ts src/lib/strava.test.ts",
+		"test": "node --test src/lib/training.test.ts",
 		"test:e2e": "playwright test --config tests/playwright.config.ts",
 		"dev": "vite dev",
 		"build": "vite build",

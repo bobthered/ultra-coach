@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 
 test('logs actual work, persists it, and reloads the installed shell offline', async ({
 	page,
@@ -134,64 +134,68 @@ test('daily running and strength use automatic goal-based targets without enteri
 	await page.screenshot({ path: 'test-results/daily-plan-settings-mobile.png', fullPage: true });
 });
 
-test('Strava sync deduplicates records, avoids manual double counting, and reflects source deletions', async ({
-	page
-}) => {
-	let syncCount = 0;
-	await page.route('**/api/strava/status', (route) =>
-		route.fulfill({ json: { isConfigured: true, isConnected: true, athleteId: 7 } })
-	);
-	const activity = {
-		id: 'strava-123',
-		date: '2026-12-08',
-		title: 'COROS ridge loop',
-		kind: 'run',
-		miles: 5.1,
-		gain: 1200,
-		minutes: 65
-	};
-	await page.route('**/api/strava/activities', (route) => {
-		syncCount++;
-		return route.fulfill({
-			json: {
-				athleteId: 7,
-				activities: syncCount === 1 ? [activity, activity] : [],
-				syncedAt: new Date().toISOString()
+for (const mode of ['standalone', 'ios'] as const) {
+	test(`${mode} installed mode uses bottom navigation with reachable settings`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.addInitScript((mode) => {
+			if (mode === 'ios') Object.defineProperty(navigator, 'standalone', { value: true });
+			else {
+				const nativeMatchMedia = window.matchMedia.bind(window);
+				window.matchMedia = (query) => {
+					const media = nativeMatchMedia(query);
+					if (query === '(display-mode: standalone)')
+						Object.defineProperty(media, 'matches', { value: true });
+					return media;
+				};
 			}
+		}, mode);
+		const apiRequests: string[] = [];
+		page.on('request', (request) => {
+			if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
 		});
+		await page.goto('/');
+		const navigation = page.getByRole('navigation', { name: 'App navigation' });
+		await expect(navigation).toBeVisible();
+		await expect(page.locator('.sidebar')).toBeHidden();
+		await expect(navigation.getByRole('button')).toHaveCount(5);
+		await navigation.getByRole('button', { name: 'Build', exact: true }).click();
+		await expect(page.getByRole('table')).toBeVisible();
+		await expect(navigation.getByRole('button', { name: 'Build', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await navigation.getByRole('button', { name: 'Strength', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Own the descent' })).toBeVisible();
+		await navigation.getByRole('button', { name: 'Journal', exact: true }).click();
+		await expect(navigation.getByRole('button', { name: 'Journal', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await navigation.getByRole('button', { name: 'Settings', exact: true }).click();
+		await expect(page.getByLabel('Race date')).toBeVisible();
+		await expect(navigation.getByRole('button', { name: 'Settings', exact: true })).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await navigation.getByRole('button', { name: 'Week', exact: true }).click();
+		await expect(page.getByLabel('Race date')).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
+		const bar = await navigation.boundingBox();
+		expect(bar!.y + bar!.height).toBe(844);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+		).toBe(true);
+		await page.screenshot({ path: `test-results/${mode}-bottom-navigation.png` });
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.screenshot({ path: `test-results/${mode}-bottom-navigation-dark.png` });
+		expect(apiRequests).toEqual([]);
 	});
-	await page.goto('/');
-	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Add notes', exact: true }).first().click();
-	await page.getByLabel('Notes').fill('Legs felt good on the descents.');
-	await page.getByRole('button', { name: 'Save workout' }).click();
-	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
-	await page.reload();
-	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Training journal', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'COROS ridge loop' })).toHaveCount(1);
-	await expect(page.getByText('Legs felt good on the descents.')).toBeVisible();
-	await page.getByRole('button', { name: 'Sync now', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'COROS ridge loop' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'This week', exact: true }).click();
-	await expect(page.getByText('0 mi logged', { exact: true })).toBeVisible();
-});
+}
 
-test('Strava endpoints keep configuration private and reject invalid authorization and cross-origin writes', async ({
-	request
-}) => {
-	const status = await request.get('/api/strava/status');
-	expect(status.status()).toBe(200);
-	expect(status.headers()['cache-control']).toContain('no-store');
-	expect(await status.json()).toMatchObject({ isConnected: false });
-	const unauthorized = await request.post('/api/strava/activities', {
-		headers: { Origin: 'https://other.example' }
-	});
-	expect(unauthorized.status()).toBe(403);
-	const callback = await request.get(
-		'/api/strava/callback?state=forged&code=should-not-be-exchanged',
-		{ maxRedirects: 0 }
-	);
-	expect(callback.status()).toBe(303);
-	expect(callback.headers()['location']).toContain('authorization-failed');
+test('browser tabs retain navigation without an app bar', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('.sidebar')).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'App navigation' })).toBeHidden();
 });

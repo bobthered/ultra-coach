@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 @import 'sveltewind/themes/palettes.css';
 
 @source '../../node_modules/sveltewind/dist';
@@ -50,44 +50,6 @@ select {
 	color: var(--ink);
 	font: inherit;
 }
-.strava-panel {
-	padding: 28px 24px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--surface);
-	margin-top: 40px;
-}
-.strava-panel > p {
-	color: var(--secondary);
-	font-size: 13px;
-	line-height: 1.8;
-	margin: 12px 0;
-}
-.strava-panel details {
-	font-size: 12px;
-	color: var(--secondary);
-	margin-top: 16px;
-}
-.strava-panel details p {
-	margin-top: 12px;
-}
-.sync-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 16px;
-	margin: 20px 0;
-}
-.sync-actions > a {
-	text-decoration: none;
-}
-.imported-label {
-	color: var(--accent-ink) !important;
-}
-.imported-journal {
-	margin-bottom: 32px;
-}
-
 .plan-recommendation {
 	padding: 24px;
 	border: 1px solid var(--line);
@@ -164,16 +126,6 @@ select {
 	margin: 16px 0;
 	line-height: 1.8;
 }
-@media (max-width: 720px) {
-	.strava-panel .section-heading {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-	.strava-panel {
-		padding: 20px;
-	}
-}
-
 * {
 	box-sizing: border-box;
 }
@@ -1581,5 +1533,88 @@ textarea {
 	*::after {
 		transition: none !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* Installed apps use a persistent tab bar rather than the browser navigation. */
+.bottom-appbar {
+	display: none;
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 20;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 4px;
+	padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+		max(8px, env(safe-area-inset-left));
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+.appbar-button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 52px;
+	min-width: 0;
+	padding: 4px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--secondary);
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 16px;
+}
+.appbar-button.is-active {
+	background: var(--accent-soft);
+	color: var(--accent-ink);
+}
+.appbar-button:hover {
+	background: var(--raised);
+}
+.appbar-button.is-active:hover {
+	background: var(--accent-soft);
+}
+.app-title {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--ink);
+}
+.app-shell.is-standalone {
+	grid-template-columns: minmax(0, 1fr);
+	padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+.is-standalone .sidebar {
+	display: none;
+}
+.is-standalone .bottom-appbar {
+	display: grid;
+}
+.is-standalone .topbar {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	padding-top: calc(16px + env(safe-area-inset-top));
+	background: var(--page);
+}
+/* Apply before hydration; the class above also supports iOS navigator.standalone. */
+@media (display-mode: standalone) {
+	.app-shell {
+		grid-template-columns: minmax(0, 1fr);
+		padding-bottom: calc(84px + env(safe-area-inset-bottom));
+	}
+	.sidebar {
+		display: none;
+	}
+	.bottom-appbar {
+		display: grid;
+	}
+	.topbar {
+		position: sticky;
+		top: 0;
+		z-index: 5;
+		padding-top: calc(16px + env(safe-area-inset-top));
+		background: var(--page);
 	}
 }
