@@ -12,6 +12,10 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	await page.getByLabel('Plan start').fill('2026-12-07');
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
 	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
 	await page.getByLabel('Actual distance').fill('4.2');
 	await page.getByLabel('Actual elevation gain').fill('350');
 	await page.getByLabel('Duration').fill('55');
@@ -160,6 +164,11 @@ for (const mode of ['standalone', 'ios'] as const) {
 		await expect(navigation).toBeVisible();
 		await expect(page.locator('.sidebar')).toBeHidden();
 		await expect(navigation.getByRole('button')).toHaveCount(5);
+		await expect(navigation.getByRole('button', { name: 'Week', exact: true })).toHaveCSS(
+			'font-size',
+			'11px'
+		);
+		await expect(page.getByRole('button', { name: 'Current week', exact: true })).toBeHidden();
 		await navigation.getByRole('button', { name: 'Build', exact: true }).click();
 		await expect(page.getByRole('table')).toBeVisible();
 		await expect(navigation.getByRole('button', { name: 'Build', exact: true })).toHaveAttribute(
@@ -196,6 +205,25 @@ for (const mode of ['standalone', 'ios'] as const) {
 
 test('browser tabs retain navigation without an app bar', async ({ page }) => {
 	await page.goto('/');
+	await expect(page).toHaveTitle(/Ultra Coach/);
+	await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute(
+		'href',
+		'/manifest.webmanifest'
+	);
+	await expect(page.locator('head meta[name="theme-color"]')).toHaveAttribute('content', '#e8c532');
 	await expect(page.locator('.sidebar')).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'App navigation' })).toBeHidden();
+	await expect(page.locator('.session:not(.rest-session) h3').first()).toHaveCSS(
+		'font-weight',
+		'600'
+	);
+	await expect(page.locator('.rest-session h3').first()).toHaveCSS('font-weight', '400');
+	await expect(page.locator('.session + .session').first()).toHaveCSS('border-top-style', 'dashed');
+	await expect(page.getByRole('button', { name: 'Log workout', exact: true }).first()).toHaveCSS(
+		'flex-direction',
+		'row'
+	);
+	const activeView = page.locator('.sidebar [aria-current="page"]');
+	await activeView.hover();
+	await expect(activeView).toHaveCSS('background-color', 'rgb(248, 241, 210)');
 });

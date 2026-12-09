@@ -34,6 +34,9 @@ Use npm for dependency management and commit the lockfile. No package scripts ar
 - Use PascalCase for component filenames and camelCase for functions and other variables.
 - Follow the repository's Prettier and linting rules for all code. Let Prettier control indentation and formatting; configure these tools when scaffolding.
 - Keep components focused and prefer Svelte 5 patterns over legacy Svelte syntax.
+- Style components and pages with Tailwind utility classes, including responsive, state, and dark-mode variants. Do not add component `<style>` blocks or inline `style` attributes. Keep global CSS limited to Tailwind imports, shared theme tokens, and document-wide resets/accessibility defaults.
+- Use components from `sveltewind/components` for every HTML element in application markup; use `sveltewind/icons` for icons. Do not write native HTML tags directly in pages or feature components. If sveltewind does not provide an element, create a primitive at `src/lib/components/Name/Name.svelte` following its structure: typed attributes, `$props`, bindable `element`, `isVisible`, theme/variants resolution, and a children snippet where appropriate. Only these primitive implementations may contain their underlying native tag. Framework tags such as `<script>` and `<svelte:head>`, and the required `src/app.html` document shell, are exempt.
+- Preserve native semantics, accessible labels, keyboard behavior, and bindings when using component wrappers. Use bindable component props (for example, `bind:element`) rather than `bind:this` when a DOM reference is needed.
 
 ## Testing & Pull Requests
 

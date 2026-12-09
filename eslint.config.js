@@ -37,6 +37,44 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['src/**/*.svelte'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'SvelteStyleElement',
+					message: 'Use Tailwind classes instead of component style blocks.'
+				},
+				{
+					selector: 'SvelteAttribute[key.name="style"], SvelteStyleDirective',
+					message: 'Use Tailwind classes instead of inline styles.'
+				}
+			]
+		}
+	},
+	{
+		files: ['src/**/*.svelte'],
+		ignores: ['src/lib/components/{Link,Meta,Title}/*.svelte'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'SvelteElement[kind="html"]',
+					message:
+						'Use a sveltewind component or an approved local primitive for every HTML element.'
+				},
+				{
+					selector: 'SvelteStyleElement',
+					message: 'Use Tailwind classes instead of component style blocks.'
+				},
+				{
+					selector: 'SvelteAttribute[key.name="style"], SvelteStyleDirective',
+					message: 'Use Tailwind classes instead of inline styles.'
+				}
+			]
+		}
+	},
+	{
 		// ESLint's project resolver needs a relative path to SvelteKit 3's worker config.
 		files: ['src/service-worker/**/*.ts'],
 		languageOptions: {

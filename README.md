@@ -88,7 +88,11 @@ In standalone PWA mode, a fixed bottom app bar provides Week, Build, Strength, J
 
 ## UI and contribution conventions
 
-The stack is SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4, and [sveltewind](https://sveltewind.com/). The layout initializes the `classic` sveltewind theme, with application styles for buttons. The root HTML selects `data-color="yellow"`. Tailwind's default `dark:` variant and the application's CSS media query follow `prefers-color-scheme`.
+The stack is SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4, and [sveltewind](https://sveltewind.com/). Use `sveltewind/components` for HTML elements and `sveltewind/icons` for icons. Missing metadata primitives live in `src/lib/components/`, following sveltewind's typed props, element bindings, theme resolution, and snippet conventions. Native tags belong only inside approved primitives and the required document shell.
+
+Component styling uses Tailwind utility classes; `src/lib/componentTheme.ts` supplies shared sveltewind element defaults. Global CSS contains only imports, shared palette tokens, document defaults, and accessibility resets. Do not add component style blocks or inline styles; ESLint enforces these rules. New native primitives need an explicit exception in `eslint.config.js`. The chart selects literal Tailwind height classes so its styling is included at build time.
+
+The layout clones the `classic` theme before applying the app defaults. The root HTML selects `data-color="yellow"`. Palette tokens follow `prefers-color-scheme`, preserving light and dark appearance.
 
 See sveltewind's [installation](https://sveltewind.com/getting-started/installation) and [theming](https://sveltewind.com/getting-started/theming) guides. Clone presets before customization, and keep request-specific data out of the shared theme.
 

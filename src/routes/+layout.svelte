@@ -1,23 +1,26 @@
 <script lang="ts">
+	import Link from '#lib/components/Link/Link.svelte';
+	import Meta from '#lib/components/Meta/Meta.svelte';
+
 	import './layout.css';
 	import type { LayoutProps } from './$types';
 	import { theme } from 'sveltewind/theme';
 	import { classic } from 'sveltewind/themes';
+	import { configureComponentTheme } from '#lib/componentTheme.js';
 
 	theme.set.theme(structuredClone(classic));
-	// Controls use the app's field-journal styles while retaining sveltewind behavior.
-	theme.set.base('button', 'cursor-pointer disabled:cursor-default');
+	configureComponentTheme();
 
 	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
-	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-	<link rel="manifest" href="/manifest.webmanifest" />
-	<meta name="theme-color" content="#e8c532" />
-	<meta name="apple-mobile-web-app-capable" content="yes" />
-	<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+	<Link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+	<Link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+	<Link rel="manifest" href="/manifest.webmanifest" />
+	<Meta name="theme-color" content="#e8c532" />
+	<Meta name="apple-mobile-web-app-capable" content="yes" />
+	<Meta name="apple-mobile-web-app-status-bar-style" content="default" />
 </svelte:head>
 
 {@render children()}

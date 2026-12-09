@@ -1,8 +1,45 @@
-﻿<script lang="ts">
+<script lang="ts">
+	import Title from '#lib/components/Title/Title.svelte';
+	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Button, Input, Textarea } from 'sveltewind/components';
+	import {
+		A,
+		Article,
+		Aside,
+		Br,
+		Button,
+		Caption,
+		Dialog,
+		Div,
+		Footer,
+		Form,
+		H1,
+		H2,
+		H3,
+		Header,
+		Input,
+		Label,
+		Main,
+		Nav,
+		Option,
+		P,
+		Progress,
+		Section,
+		Select,
+		Small,
+		Span,
+		Strong,
+		Table,
+		Tbody,
+		Td,
+		Textarea,
+		Th,
+		Thead,
+		Tr
+	} from 'sveltewind/components';
 	import TrainingEvidence from './TrainingEvidence.svelte';
+	import { chartBarHeight } from './chart';
 	import PlanRecommendation from './PlanRecommendation.svelte';
 	import {
 		ArrowDownToLine,
@@ -18,7 +55,7 @@
 		Settings2,
 		WifiOff,
 		X
-	} from '@lucide/svelte';
+	} from 'sveltewind/icons';
 	import {
 		addDays,
 		buildPlan,
@@ -72,7 +109,7 @@
 	let unreadableData = $state('');
 	let installPrompt = $state<InstallPrompt | null>(null);
 	let workerRegistration: ServiceWorkerRegistration | undefined;
-	let logDialog: HTMLDialogElement;
+	let isLogOpen = $state(false);
 	let activeSession = $state<Session | null>(null);
 	let isNoteOnlyLog = $state(false);
 	let actualMiles = $state(0);
@@ -81,7 +118,7 @@
 	let actualRpe = $state(3);
 	let notes = $state('');
 	let logError = $state('');
-	let fileInput: HTMLInputElement;
+	let fileInput = $state<HTMLInputElement | null>(null);
 
 	const weeks = $derived(buildPlan(data.profile));
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
@@ -248,7 +285,7 @@
 		actualRpe = entry?.rpe ?? 3;
 		notes = entry?.notes ?? '';
 		logError = '';
-		logDialog.showModal();
+		isLogOpen = true;
 	};
 	const saveLog = (status: Entry['status']) => {
 		if (!activeSession) return;
@@ -284,7 +321,7 @@
 			notes
 		};
 		persist({ ...data, entries: { ...data.entries, [activeSession.id]: entry } });
-		logDialog.close();
+		isLogOpen = false;
 		message =
 			status === 'done'
 				? 'Workout logged on this device.'
@@ -348,26 +385,44 @@
 </script>
 
 <svelte:head>
-	<title>Ultra Coach · {data.profile.raceName}</title>
-	<meta
+	<Title>Ultra Coach · {data.profile.raceName}</Title>
+	<Meta
 		name="description"
 		content="A local-first trail training planner with configurable race goals, kettlebell strength, and an offline journal."
 	/>
 </svelte:head>
 
-<a class="skip-link" href="#main">Skip to training</a>
-<div class="app-shell" class:is-standalone={isStandalone}>
-	<aside class="sidebar">
-		<a class="wordmark" href={resolve('/')} aria-label="Ultra Coach home">
-			<Mountain size={24} strokeWidth={1.5} /><span>
-				Ultra Coach<span class="wordmark-sub">The work behind your next start line</span>
-			</span>
-		</a>
-		<nav aria-label="Training views">
+<A
+	class="skip-link fixed top-[-80px] left-4 z-[10] bg-(--accent) px-5 py-3 text-[#272921] [&:focus]:top-4"
+	href="#main"
+>
+	Skip to training
+</A>
+<Div
+	class={`app-shell grid min-h-[100dvh] grid-cols-[248px_minmax(0,_1fr)] max-[1200px]:grid-cols-[216px_minmax(0,_1fr)] max-[960px]:grid-cols-1 [&.is-standalone]:grid-cols-1 [&.is-standalone]:pb-[calc(84px_+_env(safe-area-inset-bottom))] [@media(display-mode:_standalone)]:grid-cols-1 [@media(display-mode:_standalone)]:pb-[calc(84px_+_env(safe-area-inset-bottom))] ${isStandalone ? 'is-standalone' : ''}`}
+>
+	<Aside
+		class="sidebar sticky top-0 flex h-[100dvh] flex-col border-r border-r-(--line) bg-(--surface) px-5 pt-8 pb-5 max-[1200px]:px-4 max-[960px]:[position:static] max-[960px]:h-auto max-[960px]:border-r-0 max-[960px]:border-b max-[960px]:border-r-[color:currentColor] max-[960px]:border-b-(--line) max-[960px]:px-6 max-[960px]:pt-5 max-[960px]:pb-0 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-0 [&_nav]:mt-12 [&_nav]:grid [&_nav]:gap-1 max-[960px]:[&_nav]:mt-5 max-[960px]:[&_nav]:flex max-[960px]:[&_nav]:gap-2 max-[960px]:[&_nav]:overflow-x-auto max-[480px]:[&_nav]:mx-[-8px] max-[480px]:[&_nav]:gap-0 [.is-standalone_&]:hidden [@media(display-mode:_standalone)]:hidden"
+	>
+		<A
+			class="wordmark flex items-center gap-3 px-2 py-0 text-[19px] font-semibold tracking-[-0.5px] no-underline [&_>_svg]:text-(--accent-ink)"
+			href={resolve('/')}
+			aria-label="Ultra Coach home"
+		>
+			<Mountain size={24} strokeWidth={1.5} /><Span>
+				Ultra Coach<Span
+					class="wordmark-sub mt-1 block text-[11px] font-normal tracking-[0] text-(--secondary) max-[960px]:hidden"
+				>
+					The work behind your next start line
+				</Span>
+			</Span>
+		</A>
+		<Nav aria-label="Training views">
 			{#each navigationItems as item (item.id)}
 				<Button
 					type="button"
-					class={`nav-button ${view === item.id ? 'is-active' : ''}`}
+					class={`nav-button ${view === item.id ? 'is-active' : ''}` +
+						' flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink)'}
 					aria-current={view === item.id ? 'page' : undefined}
 					onclick={() => {
 						view = item.id;
@@ -376,63 +431,91 @@
 					<item.icon size={18} strokeWidth={1.5} />{item.label}
 				</Button>
 			{/each}
-		</nav>
-		<div class="sidebar-race">
-			<span class="small-label">The objective</span><span class="race-number">
-				{number(data.profile.raceMiles)}<span>mi</span>
-			</span><span>{number(data.profile.raceGain)} ft of climbing</span><strong>
+		</Nav>
+		<Div
+			class="sidebar-race mx-3 mt-12 mb-6 flex flex-col text-[13px] max-[960px]:hidden [&_strong]:mt-4 [&_strong]:font-normal"
+		>
+			<Span class="small-label mb-2 block text-[12px] text-(--secondary)">The objective</Span><Span
+				class="race-number [font-family:'Arial_Narrow',_'Helvetica_Neue',_sans-serif] text-[80px] leading-[1.2] font-medium tracking-[-6px] tabular-nums [&_span]:ml-2 [&_span]:[font-family:'Segoe_UI',_sans-serif] [&_span]:text-[18px] [&_span]:tracking-[0]"
+			>
+				{number(data.profile.raceMiles)}<Span>mi</Span>
+			</Span><Span>{number(data.profile.raceGain)} ft of climbing</Span><Strong>
 				{formatDate(data.profile.raceDate, { month: 'long', day: 'numeric', year: 'numeric' })}
-			</strong>
-			<div class="race-rule"></div>
-			<span class="muted">
+			</Strong>
+			<Div class="race-rule mx-0 mt-6 mb-4 h-[3px] w-10 bg-(--accent)"></Div>
+			<Span class="muted text-(--secondary)">
 				{daysToRace > 0
 					? `${daysToRace} days to the start line`
 					: daysToRace === 0
 						? 'Race day. Trust the work.'
 						: 'Beyond the finish line'}
-			</span>
-		</div>
-		<div class="sidebar-bottom">
-			<Button type="button" class="nav-button" onclick={openSetup} aria-expanded={isSetupOpen}>
+			</Span>
+		</Div>
+		<Div class="sidebar-bottom mt-auto max-[960px]:hidden">
+			<Button
+				type="button"
+				class="nav-button flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink)"
+				onclick={openSetup}
+				aria-expanded={isSetupOpen}
+			>
 				<Settings2 size={18} strokeWidth={1.5} />Plan settings
-			</Button><span class="device-note">
-				Your plan. Your device.<br />Saved locally. No subscription.
-			</span>
-		</div>
-	</aside>
-	<div class="workspace">
-		<header class="topbar">
-			<span>
-				{#if isStandalone}<strong class="app-title">Ultra Coach</strong>{:else}Training / {view ===
-					'week'
+			</Button><Span
+				class="device-note block px-3 pt-5 pb-1 text-[12px] leading-[1.7] text-(--secondary)"
+			>
+				Your plan. Your device.<Br />Saved locally. No subscription.
+			</Span>
+		</Div>
+	</Aside>
+	<Div class="workspace min-w-0">
+		<Header
+			class="topbar flex min-h-16 items-center justify-between border-b border-b-(--line) px-10 py-4 text-[12px] text-(--secondary) max-[1200px]:px-6 max-[960px]:min-h-12 max-[960px]:py-3 max-[480px]:px-4 max-[480px]:text-[10px] [.is-standalone_&]:sticky [.is-standalone_&]:top-0 [.is-standalone_&]:z-[5] [.is-standalone_&]:bg-(--page) [.is-standalone_&]:pt-[calc(16px_+_env(safe-area-inset-top))] [@media(display-mode:_standalone)]:sticky [@media(display-mode:_standalone)]:top-0 [@media(display-mode:_standalone)]:z-[5] [@media(display-mode:_standalone)]:bg-(--page) [@media(display-mode:_standalone)]:pt-[calc(16px_+_env(safe-area-inset-top))]"
+		>
+			<Span>
+				{#if isStandalone}<Strong class="app-title text-[16px] font-semibold text-(--ink)">
+						Ultra Coach
+					</Strong>{:else}Training / {view === 'week'
 						? 'Weekly plan'
 						: view === 'season'
 							? 'Season overview'
 							: view === 'strength'
 								? 'Strength library'
 								: 'Journal'}{/if}
-			</span><span class="connection">
+			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
-						· ready{/if}{:else}<span class="status-dot"></span>{isOfflineReady
-						? 'Available offline'
-						: 'On this device'}{/if}
-			</span>
-		</header>
-		<main id="main" class="main-content" tabindex="-1">
-			{#if storageIssue}<div class="notice warning" role="alert">{storageIssue}</div>{/if}
-			{#if isUpdateReady}<div class="notice">
+						· ready{/if}{:else}<Span
+						class="status-dot h-[6px] w-[6px] rounded-full bg-(--secondary)"
+					></Span>{isOfflineReady ? 'Available offline' : 'On this device'}{/if}
+			</Span>
+		</Header>
+		<Main
+			id="main"
+			class="main-content mx-auto my-0 max-w-360 px-10 py-8 max-[1200px]:px-6 max-[1200px]:py-8 max-[480px]:px-4 max-[480px]:py-6 min-[1600px]:pt-10"
+			tabindex={-1}
+		>
+			{#if storageIssue}<Div
+					class="notice warning mb-6 flex items-center justify-between gap-4 border border-l-[3px] border-solid border-(--line) border-l-(--accent) bg-(--raised) px-4 py-3 text-[13px]"
+					role="alert"
+				>
+					{storageIssue}
+				</Div>{/if}
+			{#if isUpdateReady}<Div
+					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+				>
 					A new version is ready. Your local logs will be kept.<Button
 						type="button"
-						class="text-button"
+						class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 						onclick={applyUpdate}
 					>
 						Update app
 					</Button>
-				</div>{/if}
-			{#if message}<div class="notice" role="status">
-					<span>{message}</span><Button
+				</Div>{/if}
+			{#if message}<Div
+					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+					role="status"
+				>
+					<Span>{message}</Span><Button
 						type="button"
-						class="icon-button"
+						class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 						aria-label="Dismiss message"
 						onclick={() => {
 							message = '';
@@ -440,26 +523,40 @@
 					>
 						<X size={16} />
 					</Button>
-				</div>{/if}
-			{#if !data.profile.isConfirmed}<div class="provisional">
-					<span>
-						<strong>A starting point, not a fitness assessment</strong>April 23, 2027 is assumed.
+				</Div>{/if}
+			{#if !data.profile.isConfirmed}<Div
+					class="provisional mb-10 flex items-center gap-8 border border-solid border-(--line) bg-(--accent-soft) px-6 py-5 text-[13px] text-(--secondary) max-[960px]:gap-6 max-[480px]:mb-8 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-4 max-[480px]:p-4 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-(--ink)"
+				>
+					<Span>
+						<Strong>A starting point, not a fitness assessment</Strong>April 23, 2027 is assumed.
 						Sample inputs: 25 mi/week, 1,500 ft gain, 10-mile long run, 16 peak running hours, and
 						15 min/mi trail pace. Confirm these before using the suggestions.
-					</span><Button type="button" class="button-primary" onclick={openSetup}>
+					</Span><Button
+						type="button"
+						class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+						onclick={openSetup}
+					>
 						Set my baseline <ChevronRight size={16} />
 					</Button>
-				</div>{/if}
+				</Div>{/if}
 			{#if isSetupOpen}
-				<section id="plan-settings" class="settings-panel" aria-labelledby="settings-title">
-					<div class="section-heading">
-						<div>
-							<span class="small-label">Make the plan yours</span>
-							<h2 id="settings-title">Race & training baseline</h2>
-						</div>
+				<Section
+					id="plan-settings"
+					class="settings-panel mb-10 rounded-lg border border-solid border-(--line) bg-(--surface) p-6 max-[480px]:p-5 [&_>_p]:mb-6 [&_>_p]:max-w-200 [&_>_p]:text-[13px] [&_>_p]:text-(--secondary)"
+					aria-labelledby="settings-title"
+				>
+					<Div
+						class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
+					>
+						<Div>
+							<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+								Make the plan yours
+							</Span>
+							<H2 id="settings-title">Race & training baseline</H2>
+						</Div>
 						<Button
 							type="button"
-							class="icon-button"
+							class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 							aria-label="Close plan settings"
 							onclick={() => {
 								isSetupOpen = false;
@@ -467,23 +564,26 @@
 						>
 							<X size={18} />
 						</Button>
-					</div>
-					<p>
+					</Div>
+					<P>
 						Use your consistent average from the last 4–6 weeks. Choose your race and running and
 						strength frequency. Suggested mode calculates peak targets for you from the goal,
 						baseline, time budget, and published-plan references. Seven strength days means two main
 						weighted days plus five light support days. Taper and race preparation reduce frequency.
-					</p>
-					<form onsubmit={saveProfile} class="profile-form">
-						<label class="form-wide">
+					</P>
+					<Form
+						onsubmit={saveProfile}
+						class="profile-form grid grid-cols-3 gap-5 max-[720px]:grid-cols-2 max-[480px]:grid-cols-1"
+					>
+						<Label class="form-wide col-[1_/_-1]">
 							Goal / race name<Input
 								type="text"
 								maxlength={100}
 								bind:value={draft.raceName}
 								required
 							/>
-						</label>
-						<label>
+						</Label>
+						<Label>
 							Race distance · mi<Input
 								type="number"
 								min="3"
@@ -492,8 +592,8 @@
 								bind:value={draft.raceMiles}
 								required
 							/>
-						</label>
-						<label>
+						</Label>
+						<Label>
 							Race elevation gain · ft<Input
 								type="number"
 								min="0"
@@ -502,42 +602,42 @@
 								bind:value={draft.raceGain}
 								required
 							/>
-						</label>
-						<label>
-							Running days / week<select bind:value={draft.runDays}>
-								<option value={4}>4 · Tue, Thu, Sat, Sun</option><option value={5}>
+						</Label>
+						<Label>
+							Running days / week<Select bind:value={draft.runDays}>
+								<Option value={4}>4 · Tue, Thu, Sat, Sun</Option><Option value={5}>
 									5 · Tue–Thu, Sat, Sun
-								</option><option value={6}>6 · Tue–Sun</option><option value={7}>
+								</Option><Option value={6}>6 · Tue–Sun</Option><Option value={7}>
 									7 · every day
-								</option>
-							</select>
-						</label>
-						<label>
-							Strength days / week<select bind:value={draft.strengthDays}>
-								{#each [0, 1, 2, 3, 4, 5, 6, 7] as count (count)}<option value={count}>
+								</Option>
+							</Select>
+						</Label>
+						<Label>
+							Strength days / week<Select bind:value={draft.strengthDays}>
+								{#each [0, 1, 2, 3, 4, 5, 6, 7] as count (count)}<Option value={count}>
 										{count}{count > 2
 											? ` · 2 main + ${count - 2} light support`
 											: count === 2
 												? ' · recommended main sessions'
 												: ''}
-									</option>{/each}
-							</select>
-						</label>
-						<label>
-							Goal focus<select bind:value={draft.goalFocus}>
-								<option value="finish">Finish-focused build</option><option value="strong">
+									</Option>{/each}
+							</Select>
+						</Label>
+						<Label>
+							Goal focus<Select bind:value={draft.goalFocus}>
+								<Option value="finish">Finish-focused build</Option><Option value="strong">
 									Stronger performance build
-								</option>
-							</select>
-						</label>
-						<label>
-							Plan targets<select bind:value={draft.targetMode}>
-								<option value="suggested">Suggest targets for me</option><option value="manual">
+								</Option>
+							</Select>
+						</Label>
+						<Label>
+							Plan targets<Select bind:value={draft.targetMode}>
+								<Option value="suggested">Suggest targets for me</Option><Option value="manual">
 									Set my own peak targets
-								</option>
-							</select>
-						</label>
-						<label>
+								</Option>
+							</Select>
+						</Label>
+						<Label>
 							Peak run / hike hours available<Input
 								type="number"
 								min="1"
@@ -546,8 +646,8 @@
 								bind:value={draft.peakRunHours}
 								required
 							/>
-						</label>
-						<label>
+						</Label>
+						<Label>
 							Typical trail pace · min/mi<Input
 								type="number"
 								min="5"
@@ -556,12 +656,12 @@
 								bind:value={draft.trailPace}
 								required
 							/>
-						</label>
-						<label>
+						</Label>
+						<Label>
 							Plan start<Input type="date" bind:value={draft.startDate} required />
-						</label><label>
+						</Label><Label>
 							Race date<Input type="date" bind:value={draft.raceDate} required />
-						</label><label>
+						</Label><Label>
 							Current weekly miles<Input
 								type="number"
 								min="5"
@@ -570,7 +670,7 @@
 								bind:value={draft.weeklyMiles}
 								required
 							/>
-						</label><label>
+						</Label><Label>
 							Current weekly gain · ft<Input
 								type="number"
 								min="0"
@@ -579,7 +679,7 @@
 								bind:value={draft.weeklyGain}
 								required
 							/>
-						</label><label>
+						</Label><Label>
 							Recent longest run · mi<Input
 								type="number"
 								min="1"
@@ -587,7 +687,7 @@
 								bind:value={draft.longestRun}
 								required
 							/>
-						</label>{#if draft.targetMode === 'manual'}<label>
+						</Label>{#if draft.targetMode === 'manual'}<Label>
 								Desired peak · mi/week<Input
 									type="number"
 									min="5"
@@ -595,8 +695,8 @@
 									bind:value={draft.peakMiles}
 									required
 								/>
-							</label>
-							<label>
+							</Label>
+							<Label>
 								Peak weekly gain · ft<Input
 									type="number"
 									min="0"
@@ -605,9 +705,9 @@
 									bind:value={draft.peakGain}
 									required
 								/>
-							</label>{/if}
-						<div class="form-wide"><PlanRecommendation profile={draft} /></div>
-						<label>
+							</Label>{/if}
+						<Div class="form-wide col-[1_/_-1]"><PlanRecommendation profile={draft} /></Div>
+						<Label>
 							Build progression · %<Input
 								type="number"
 								min="0"
@@ -616,38 +716,52 @@
 								bind:value={draft.growthPercent}
 								required
 							/>
-						</label>
-						<label class="form-wide">
+						</Label>
+						<Label class="form-wide col-[1_/_-1]">
 							Available kettlebells<Input
 								type="text"
 								maxlength={120}
 								bind:value={draft.kettlebells}
 								placeholder="e.g. 12 kg, 16 kg, 24 kg"
 							/>
-						</label>
-						<p class="form-wide form-hint">
+						</Label>
+						<P class="form-wide form-hint col-[1_/_-1] text-[12px] text-(--secondary)">
 							Peak is a ceiling, not a promise. Build progression is a configurable heuristic, not a
 							scientifically validated safety threshold. Every fourth week backs off. Elevation
 							grows separately. Keep a week steady or lower the baseline if recovery is poor; the
 							app never increases targets from your completion rate.
-						</p>
-						{#if setupError}<p class="form-wide error" role="alert">{setupError}</p>{/if}
-						<div class="form-wide">
-							<Button type="submit" class="button-primary">Save baseline & rebuild</Button>
-						</div>
-					</form>
-				</section>
+						</P>
+						{#if setupError}<P
+								class="form-wide error col-[1_/_-1] text-[13px] text-[#b34335]"
+								role="alert"
+							>
+								{setupError}
+							</P>{/if}
+						<Div class="form-wide col-[1_/_-1]">
+							<Button
+								type="submit"
+								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+							>
+								Save baseline & rebuild
+							</Button>
+						</Div>
+					</Form>
+				</Section>
 			{/if}
-			{#if !isLoaded}<p class="loading" role="status">Opening your training journal…</p>
+			{#if !isLoaded}<P class="loading px-0 py-20 text-(--secondary)" role="status">
+					Opening your training journal…
+				</P>
 			{:else if week}
-				<div class="page-heading">
-					<div>
-						<span class="eyebrow">
+				<Div
+					class="page-heading mb-10 flex items-end justify-between gap-8 max-[480px]:mb-8 [&_h1]:[font-family:Georgia,_'Times_New_Roman',_serif] [&_h1]:text-[clamp(32px,_3.3vw,_48px)] [&_h1]:leading-[1.12] [&_h1]:font-normal [&_h1]:tracking-[-1.5px] max-[480px]:[&_h1]:text-[36px] [&_p]:mt-3 [&_p]:text-[14px] [&_p]:text-(--secondary) max-[480px]:[&_p]:text-[13px]"
+				>
+					<Div>
+						<Span class="eyebrow mb-3 block text-[13px] text-(--secondary)">
 							{number(data.profile.raceMiles)} miles · {number(data.profile.raceGain)} ft · {formatDate(
 								data.profile.raceDate
 							)}
-						</span>
-						<h1>
+						</Span>
+						<H1>
 							{view === 'week'
 								? 'The work this week'
 								: view === 'season'
@@ -655,8 +769,8 @@
 									: view === 'strength'
 										? 'Strong up. Steady down.'
 										: 'Every mile has a story'}
-						</h1>
-						<p>
+						</H1>
+						<P>
 							{view === 'week'
 								? 'Build the engine. Strengthen the chassis. Leave room to recover.'
 								: view === 'season'
@@ -664,22 +778,28 @@
 									: view === 'strength'
 										? 'Main weighted sessions, supported by short, light practice on additional days.'
 										: 'Actual work, honest effort, and the things you learned.'}
-						</p>
-					</div>
-					<div class="heading-meta">
+						</P>
+					</Div>
+					<Div
+						class="heading-meta shrink-0 pb-1 text-right text-[11px] text-(--secondary) max-[1200px]:hidden [&_strong]:mt-2 [&_strong]:block [&_strong]:text-[12px] [&_strong]:font-normal [&_strong]:text-(--ink)"
+					>
 						{data.profile.isConfirmed
 							? 'Your training block'
-							: 'Provisional training block'}<strong>
+							: 'Provisional training block'}<Strong>
 							{formatDate(data.profile.startDate)} — {formatDate(data.profile.raceDate)}
-						</strong>
-					</div>
-				</div>
+						</Strong>
+					</Div>
+				</Div>
 				{#if view === 'week'}
-					<div class="week-toolbar">
-						<div class="week-selector">
+					<Div
+						class="week-toolbar flex items-center justify-between gap-6 border-b border-b-(--line) pb-6"
+					>
+						<Div
+							class="week-selector flex items-center gap-5 max-[480px]:gap-3 [&_>_div_>_span]:mt-1 [&_>_div_>_span]:block [&_>_div_>_span]:text-[12px] [&_>_div_>_span]:text-(--secondary) [&_h2]:text-[20px] [&_h2]:font-medium [&_h2]:tabular-nums [&_h2_span]:text-[14px] [&_h2_span]:text-(--secondary)"
+						>
 							<Button
 								type="button"
-								class="icon-button"
+								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 								aria-label="Previous week"
 								disabled={selectedWeek === 0}
 								onclick={() => {
@@ -688,15 +808,16 @@
 							>
 								<ChevronLeft size={18} />
 							</Button>
-							<div>
-								<h2>
-									Week {String(selectedWeek + 1).padStart(2, '0')} <span>/ {weeks.length}</span>
-								</h2>
-								<span>{formatDate(week.start)} – {formatDate(addDays(week.start, 6))}</span>
-							</div>
+							<Div>
+								<H2>
+									Week {String(selectedWeek + 1).padStart(2, '0')}
+									<Span>/ {weeks.length}</Span>
+								</H2>
+								<Span>{formatDate(week.start)} – {formatDate(addDays(week.start, 6))}</Span>
+							</Div>
 							<Button
 								type="button"
-								class="icon-button"
+								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 								aria-label="Next week"
 								disabled={selectedWeek >= weeks.length - 1}
 								onclick={() => {
@@ -705,140 +826,179 @@
 							>
 								<ChevronRight size={18} />
 							</Button>
-						</div>
-						<div class="week-phase">
-							<span class="phase-line"></span>{week.phase}<Button
+						</Div>
+						<Div
+							class="week-phase flex items-center gap-3 text-[12px] max-[720px]:gap-2 max-[480px]:text-[11px] [&_.action-link]:ml-4 [&_.action-link]:text-(--secondary) max-[720px]:[&_.action-link]:hidden"
+						>
+							<Span class="phase-line block h-[3px] w-5 bg-(--accent) max-[480px]:hidden"
+							></Span>{week.phase}<Button
 								type="button"
-								class="text-button"
+								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 								onclick={() => {
 									selectedWeek = currentWeekIndex(data.profile);
 								}}
 							>
 								Current week
 							</Button>
-						</div>
-					</div>
-					<div class="weekly-stats">
-						<div>
-							<span>Running distance</span><strong>
-								{number(week.miles)}<small>mi</small>
-							</strong><span>{number(actualWeekMiles)} mi logged</span>
-						</div>
-						<div>
-							<span>Elevation gain</span><strong>{number(week.gain)}<small>ft</small></strong><span>
+						</Div>
+					</Div>
+					<Div
+						class="weekly-stats grid grid-cols-4 px-0 pt-7 pb-8 max-[720px]:grid-cols-2 max-[720px]:gap-6 [&_>_div]:border-l [&_>_div]:border-l-(--line) [&_>_div]:pl-6 [&_>_div:first-child]:border-0 [&_>_div:first-child]:border-solid [&_>_div:first-child]:border-[color:currentColor] [&_>_div:first-child]:pl-0 max-[720px]:[&_>_div:nth-child(3)]:border-0 max-[720px]:[&_>_div:nth-child(3)]:border-solid max-[720px]:[&_>_div:nth-child(3)]:border-[color:currentColor] max-[720px]:[&_>_div:nth-child(3)]:pl-0 [&_small]:ml-2 [&_small]:text-[13px] [&_small]:font-normal [&_small]:tracking-[0] [&_small]:text-(--secondary) [&_span]:block [&_span]:text-[12px] [&_span]:text-(--secondary) [&_strong]:mx-0 [&_strong]:mt-2 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[32px] [&_strong]:leading-[1.5] [&_strong]:font-medium [&_strong]:tracking-[-1px] [&_strong]:tabular-nums max-[480px]:[&_strong]:text-[30px]"
+					>
+						<Div>
+							<Span>Running distance</Span><Strong>
+								{number(week.miles)}<Small>mi</Small>
+							</Strong><Span>{number(actualWeekMiles)} mi logged</Span>
+						</Div>
+						<Div>
+							<Span>Elevation gain</Span><Strong>{number(week.gain)}<Small>ft</Small></Strong><Span>
 								{number(actualWeekGain)} ft logged
-							</span>
-						</div>
-						<div>
-							<span>Strength sessions</span><strong>
-								{week.sessions.filter((session) => session.kind === 'strength').length}<small>
+							</Span>
+						</Div>
+						<Div>
+							<Span>Strength sessions</Span><Strong>
+								{week.sessions.filter((session) => session.kind === 'strength').length}<Small>
 									sessions
-								</small>
-							</strong><span>{completedStrength} completed</span>
-						</div>
-						<div>
-							<span>Workouts recorded</span><strong>
-								{doneSessions}<small>/ {totalSessions}</small>
-							</strong><progress
+								</Small>
+							</Strong><Span>{completedStrength} completed</Span>
+						</Div>
+						<Div>
+							<Span>Workouts recorded</Span><Strong>
+								{doneSessions}<Small>/ {totalSessions}</Small>
+							</Strong><Progress
 								value={doneSessions}
 								max={Math.max(1, totalSessions)}
 								aria-label="Weekly workouts completed"
-							></progress>
-						</div>
-					</div>
+							></Progress>
+						</Div>
+					</Div>
 				{/if}
 				{#if view === 'week' || view === 'season'}
-					<section class="build-chart" aria-labelledby="chart-title">
-						<div class="section-heading">
-							<div>
-								<span class="small-label">The bigger picture</span>
-								<h2 id="chart-title">Mileage across the build</h2>
-							</div>
-							<span class="chart-key"><span></span>Weekly running target</span>
-						</div>
-						<div class="chart-layout">
-							<div class="chart-axis">
-								<span>{peakMiles} mi</span><span>{Math.round(peakMiles / 2)}</span><span>0</span>
-							</div>
-							<div class="bars" style={`--week-count: ${weeks.length}`}>
-								{#each weeks as item (item.index)}<button
+					<Section
+						class="build-chart mb-10 rounded-lg border border-solid border-(--line) bg-(--surface) px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-4 max-[480px]:[&_h2]:text-[16px]"
+						aria-labelledby="chart-title"
+					>
+						<Div
+							class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
+						>
+							<Div>
+								<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+									The bigger picture
+								</Span>
+								<H2 id="chart-title">Mileage across the build</H2>
+							</Div>
+							<Span
+								class="chart-key flex items-center gap-2 text-[11px] text-(--secondary) max-[720px]:hidden [&_>_span]:h-2 [&_>_span]:w-2 [&_>_span]:bg-[#a3aa93]"
+							>
+								<Span></Span>Weekly running target
+							</Span>
+						</Div>
+						<Div class="chart-layout flex gap-4 pb-6 max-[480px]:gap-2">
+							<Div
+								class="chart-axis flex w-9 flex-col justify-between pb-0 [font-family:monospace] text-[10px] text-(--secondary) max-[480px]:w-8"
+							>
+								<Span>{peakMiles} mi</Span><Span>{Math.round(peakMiles / 2)}</Span><Span>0</Span>
+							</Div>
+							<Div
+								class="bars grid h-36 [flex:1] auto-cols-fr grid-flow-col gap-2 border-b border-b-(--line) [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--line)_50%_)] max-[720px]:h-32 max-[720px]:gap-1 max-[480px]:gap-[3px] min-[1600px]:h-44"
+							>
+								{#each weeks as item (item.index)}<Button
 										type="button"
-										class={`chart-bar ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''}`}
+										class={`chart-bar ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''}` +
+											' relative flex h-full min-w-0 flex-col items-stretch justify-end border-0 border-solid border-[color:currentColor] bg-[transparent] p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-[50%] [&_>_small]:[transform:translateX(-50%)] [&_>_small]:text-(--secondary) [&_>_small]:[font:10px_monospace] max-[480px]:[&_>_small]:text-[9px] [&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-[2px_2px_0_0] [&_>_span]:bg-[#a3aa93] [&.is-recovery_>_span]:bg-[#c0c5b5] [&.is-selected_>_span]:bg-(--accent) [&.is-selected:hover_>_span]:bg-(--accent) [&:hover_>_span]:bg-(--ink)'}
 										aria-label={`Week ${item.index + 1}: ${item.miles} miles, ${item.phase}`}
 										aria-pressed={item.index === selectedWeek}
 										onclick={() => {
 											selectedWeek = item.index;
 										}}
 									>
-										<span
-											style={`height: ${Math.max(3, (item.miles / Math.max(1, peakMiles)) * 100)}%`}
-										></span><small>
+										<Span class={chartBarHeight(item.miles, peakMiles)}></Span><Small>
 											{item.index === 0 ||
 											(item.index + 1) % 4 === 0 ||
 											item.index === weeks.length - 1
 												? item.index + 1
 												: ''}
-										</small>
-									</button>{/each}
-							</div>
-						</div>
-						<div class="chart-caption">
-							<span>
+										</Small>
+									</Button>{/each}
+							</Div>
+						</Div>
+						<Div
+							class="chart-caption mt-3 flex justify-between gap-4 border-t border-t-(--line) pt-3 text-[11px] text-(--secondary) max-[720px]:flex-col max-[720px]:gap-1 [&_>_span:first-child]:text-(--ink)"
+						>
+							<Span>
 								Week {selectedWeek + 1} · {week.phase} · {week.miles} mi · {number(week.gain)} ft
-							</span><span>Race mileage excluded · select a week to explore</span>
-						</div>
-					</section>
+							</Span><Span>Race mileage excluded · select a week to explore</Span>
+						</Div>
+					</Section>
 				{/if}
 				{#if view === 'week'}
-					<div class="training-grid">
-						<section aria-labelledby="schedule-title">
-							<div class="section-heading schedule-heading">
-								<h2 id="schedule-title">Seven days. A little stronger.</h2>
-								<span>
+					<Div
+						class="training-grid grid grid-cols-[minmax(0,_1fr)_248px] gap-8 max-[1200px]:grid-cols-[minmax(0,_1fr)_208px] max-[1200px]:gap-6 max-[960px]:grid-cols-[minmax(0,_1fr)_248px] max-[720px]:grid-cols-1"
+					>
+						<Section aria-labelledby="schedule-title">
+							<Div
+								class="section-heading schedule-heading mb-5 mb-6 flex items-center items-end justify-between gap-4 [&_.small-label]:mb-1 [&_>_span]:text-[11px] [&_>_span]:whitespace-nowrap [&_>_span]:text-(--secondary) max-[480px]:[&_h2]:text-[16px]"
+							>
+								<H2 id="schedule-title">Seven days. A little stronger.</H2>
+								<Span>
 									{week.sessions.filter((session) => session.kind === 'run').length} runs · {week.sessions.filter(
 										(session) => session.kind === 'strength'
 									).length} lifts
-								</span>
-							</div>
-							<div class="schedule">
+								</Span>
+							</Div>
+							<Div class="schedule border-t border-t-(--line)">
 								{#each Array.from(new Set(week.sessions.map((session) => session.date))) as date (date)}
-									<div class={`day-row ${date === today ? 'is-today' : ''}`}>
-										<div class="day-date">
-											<span>{formatDate(date, { weekday: 'short' })}</span><strong>
+									<Div
+										class={`day-row ${date === today ? 'is-today' : ''}` +
+											' flex gap-5 border-b border-b-(--line) px-0 py-6 max-[480px]:gap-3'}
+									>
+										<Div
+											class="day-date flex [flex:0_0_40px] flex-col items-center pt-1 max-[480px]:[flex-basis:32px] [&_>_span]:text-[12px] [&_>_span]:text-(--secondary) [&_>_strong]:text-[24px] [&_>_strong]:leading-[1.5] [&_>_strong]:font-normal [&_>_strong]:tabular-nums [&_small]:text-[10px] [&_small]:text-(--accent-ink) [.is-today_&_strong]:w-9 [.is-today_&_strong]:rounded-[4px] [.is-today_&_strong]:bg-(--accent) [.is-today_&_strong]:text-center [.is-today_&_strong]:text-[#272921]"
+										>
+											<Span>{formatDate(date, { weekday: 'short' })}</Span><Strong>
 												{formatDate(date, { day: 'numeric' })}
-											</strong>{#if date === today}<small>Today</small>{/if}
-										</div>
-										<div class="day-sessions">
-											{#each week.sessions.filter((session) => session.date === date) as session (session.id)}<div
-													class={`session ${session.kind === 'rest' ? 'rest-session' : ''}`}
+											</Strong>{#if date === today}<Small>Today</Small>{/if}
+										</Div>
+										<Div class="day-sessions min-w-0 [flex:1]">
+											{#each week.sessions.filter((session) => session.date === date) as session (session.id)}<Div
+													class={`session ${session.kind === 'rest' ? 'rest-session' : ''}` +
+														' flex justify-between gap-5 max-[1200px]:gap-3 max-[480px]:flex-col max-[480px]:gap-3 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:[border-top-style:dashed] [&_+_.session]:border-t-(--line) [&_+_.session]:pt-5 [&.rest-session_.session-action]:justify-center [&.rest-session_.session-main_h3]:font-normal'}
 												>
-													<div class="session-main">
-														<div class="session-title">
-															<span class={`session-mark ${session.kind}`}></span>
-															<h3>{session.title}</h3>
-														</div>
-														<p>{session.detail}</p>
-													</div>
-													<div class="session-action">
-														{#if session.kind === 'run' || session.kind === 'race'}<strong>
+													<Div
+														class="session-main min-w-0 [flex:1] [&_p]:mt-2 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-[14px] [&_p]:text-[12px] [&_p]:leading-[1.7] [&_p]:text-(--secondary)"
+													>
+														<Div class="session-title flex items-center gap-2">
+															<Span
+																class={`session-mark ${session.kind}` +
+																	' h-[6px] w-[6px] shrink-0 rounded-full bg-[#8f9a7b] [&.race]:bg-(--accent) [&.rest]:border [&.rest]:border-solid [&.rest]:border-(--secondary) [&.rest]:bg-transparent [&.strength]:rounded-[1px] [&.strength]:bg-(--accent-ink)'}
+															></Span>
+															<H3>{session.title}</H3>
+														</Div>
+														<P>{session.detail}</P>
+													</Div>
+													<Div
+														class="session-action flex [flex:0_0_108px] flex-col items-end gap-1 text-right max-[480px]:[flex-basis:auto] max-[480px]:flex-row max-[480px]:items-center max-[480px]:gap-3 max-[480px]:pl-[14px] max-[480px]:text-left max-[480px]:[&_.log-button]:mt-0 max-[480px]:[&_.log-button]:ml-auto [&_>_span]:text-[11px] [&_>_span]:text-(--secondary) [&_>_strong]:text-[16px] [&_>_strong]:font-medium [&_>_strong]:tabular-nums max-[480px]:[&_strong]:text-[14px]"
+													>
+														{#if session.kind === 'run' || session.kind === 'race'}<Strong>
 																{session.miles} mi
-															</strong><span>
+															</Strong><Span>
 																{number(session.gain)} ft gain
-															</span>{:else if session.kind === 'strength'}<strong>
+															</Span>{:else if session.kind === 'strength'}<Strong>
 																{session.sets ?? week.strengthSets} sets
-															</strong><button
+															</Strong><Button
 																type="button"
-																class="inline-link"
+																class="inline-link border-0 border-solid border-[color:currentColor] bg-[transparent] p-0 text-[11px] text-(--secondary) underline [text-underline-offset:3px]"
 																onclick={() => {
 																	view = 'strength';
 																}}
 															>
 																View exercises
-															</button>{:else}<span>
+															</Button>{:else}<Span>
 																Recovery is training
-															</span>{/if}{#if session.kind !== 'rest'}<Button
+															</Span>{/if}{#if session.kind !== 'rest'}<Button
 																type="button"
-																class={`log-button ${data.entries[session.id]?.status === 'done' ? 'is-done' : ''}`}
+																class={`log-button ${data.entries[session.id]?.status === 'done' ? 'is-done' : ''}` +
+																	' mt-2 inline-flex min-h-8 items-center justify-center gap-2 rounded-md border border-solid border-(--line) bg-(--surface) px-3 py-1 text-[11px] leading-[20px] font-normal whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&.is-done]:border-(--accent-ink) [&.is-done]:bg-(--accent-soft) [&.is-done:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
 																onclick={() => openLog(session)}
 															>
 																{#if data.entries[session.id]?.isNoteOnly}Edit notes{:else if data.entries[session.id]?.status === 'done'}<Check
@@ -846,102 +1006,122 @@
 																	/> Logged{:else if data.entries[session.id]?.status === 'skipped'}Skipped
 																	· edit{:else}Log workout{/if}
 															</Button>{/if}
-													</div>
-												</div>{/each}
-										</div>
-									</div>
+													</Div>
+												</Div>{/each}
+										</Div>
+									</Div>
 								{/each}
-							</div>
-						</section>
-						<aside class="training-notes">
-							<section class="intent-note">
-								<span class="small-label">This week’s intent</span>
-								<h2>
+							</Div>
+						</Section>
+						<Aside
+							class="training-notes max-[720px]:grid max-[720px]:grid-cols-2 max-[720px]:gap-6 max-[480px]:grid-cols-1 max-[720px]:[&_.intent-note]:col-[1_/_-1]"
+						>
+							<Section
+								class="intent-note border-t-[3px] border-t-(--accent) bg-(--accent-soft) p-6 max-[1200px]:p-5 [&_h2]:mx-0 [&_h2]:my-4 [&_h2]:[font-family:Georgia,_serif] [&_h2]:text-[26px] [&_h2]:leading-[1.15] [&_h2]:font-normal max-[720px]:[&_h2]:mx-0 max-[720px]:[&_h2]:my-3 max-[720px]:[&_h2]:text-[28px] [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+							>
+								<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+									This week’s intent
+								</Span>
+								<H2>
 									{week.phase === 'Recovery'
 										? 'Make space for adaptation.'
 										: week.phase === 'Taper' || week.phase === 'Race week'
 											? 'Fresh legs are the goal.'
 											: 'Consistency over heroics.'}
-								</h2>
-								<p>{week.focus}</p>
-							</section>
-							<section class="note-section">
+								</H2>
+								<P>{week.focus}</P>
+							</Section>
+							<Section
+								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+							>
 								<Dumbbell size={20} strokeWidth={1.5} />
-								<h3>Strength that travels</h3>
-								<p>
+								<H3>Strength that travels</H3>
+								<P>
 									Climbing asks for force. Descending asks for control. Train both, with slow
 									lowering and single-leg work.
-								</p>
+								</P>
 								<Button
 									type="button"
-									class="text-button"
+									class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 									onclick={() => {
 										view = 'strength';
 									}}
 								>
 									Open kettlebell program <ChevronRight size={16} />
 								</Button>
-							</section>
-							<section class="note-section">
-								<h3>Keep the easy days easy</h3>
-								<p>
+							</Section>
+							<Section
+								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+							>
+								<H3>Keep the easy days easy</H3>
+								<P>
 									RPE 3–4 means full sentences. Hike the steep stuff. Mileage and gain are ceilings;
 									choose time and recovery over forcing both.
-								</p>
-							</section>
-							<section class="note-section">
-								<h3>Listen, then adjust</h3>
-								<p>
+								</P>
+							</Section>
+							<Section
+								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+							>
+								<H3>Listen, then adjust</H3>
+								<P>
 									If pain changes your stride, stop. Persistent pain or unusual fatigue calls for
 									rest and a qualified clinician or coach. Never cram missed sessions into the next
 									week.
-								</p>
-							</section>
-						</aside>
-					</div>
+								</P>
+							</Section>
+						</Aside>
+					</Div>
 				{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
-					<div class="season-summary">
-						<p><strong>{peakMiles} mi</strong> projected peak week</p>
-						<p><strong>{number(peakGain)} ft</strong> projected peak gain</p>
-						<p>
-							<strong>{data.profile.raceMiles >= 50 ? 3 : 2} weeks</strong> taper including race week
-						</p>
-					</div>
-					{#if peakMiles < data.profile.peakMiles}<p class="notice">
+					<Div
+						class="season-summary grid grid-cols-3 gap-6 pb-8 max-[720px]:gap-4 [&_p]:text-[12px] [&_p]:text-(--secondary) [&_strong]:block [&_strong]:text-[24px] [&_strong]:font-medium [&_strong]:text-(--ink) [&_strong]:tabular-nums max-[720px]:[&_strong]:text-[20px]"
+					>
+						<P><Strong>{peakMiles} mi</Strong> projected peak week</P>
+						<P><Strong>{number(peakGain)} ft</Strong> projected peak gain</P>
+						<P>
+							<Strong>{data.profile.raceMiles >= 50 ? 3 : 2} weeks</Strong> taper including race week
+						</P>
+					</Div>
+					{#if peakMiles < data.profile.peakMiles}<P
+							class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+						>
 							The available build reaches {peakMiles} mi/week, below your requested {data.profile
 								.peakMiles}. The schedule will not force a late mileage jump.
-						</p>{/if}
-					<p class="notice">
+						</P>{/if}
+					<P
+						class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+					>
 						Course climbing averages {number(data.profile.raceGain / data.profile.raceMiles)} ft/mi. Projected
 						peak-week gain is {number(peakGain)} ft; targets do not establish race readiness. Review terrain,
 						time on feet, fueling, and recovery alongside mileage.
-					</p>
-					<div class="table-scroll">
-						<table class="season-table">
-							<caption>
+					</P>
+					<Div class="table-scroll overflow-x-auto">
+						<Table
+							class="season-table w-full border-collapse text-left text-[13px] whitespace-nowrap [&_.is-selected]:bg-(--accent-soft) [&_caption]:px-0 [&_caption]:pt-0 [&_caption]:pb-4 [&_caption]:text-left [&_caption]:text-[12px] [&_caption]:text-(--secondary) [&_td]:border-b [&_td]:border-b-(--line) [&_td]:p-3 [&_td]:tabular-nums [&_td:first-child]:pl-0 [&_th]:border-b [&_th]:border-b-(--line) [&_th]:p-3 [&_th]:text-[11px] [&_th]:font-normal [&_th]:text-(--secondary) [&_th:first-child]:pl-0"
+						>
+							<Caption>
 								Weekly targets · race distance is listed separately from training
-							</caption><thead>
-								<tr>
-									<th>Week</th><th>Dates</th><th>Focus</th><th>Running</th><th>Gain</th><th>
+							</Caption><Thead>
+								<Tr>
+									<Th>Week</Th><Th>Dates</Th><Th>Focus</Th><Th>Running</Th><Th>Gain</Th><Th>
 										Strength
-									</th><th></th>
-								</tr>
-							</thead><tbody>
-								{#each weeks as item (item.index)}<tr
-										class:is-selected={selectedWeek === item.index}
+									</Th><Th></Th>
+								</Tr>
+							</Thead><Tbody>
+								{#each weeks as item (item.index)}<Tr
+										class={`${selectedWeek === item.index ? 'is-selected' : ''}`}
 									>
-										<td>{String(item.index + 1).padStart(2, '0')}</td><td>
+										<Td>{String(item.index + 1).padStart(2, '0')}</Td><Td>
 											{formatDate(item.start)}
-										</td><td>{item.phase}</td><td>
+										</Td><Td>{item.phase}</Td><Td>
 											{item.miles} mi{#if item.phase === 'Race week'}
 												+ {number(data.profile.raceMiles)} race{/if}
-										</td><td>{number(item.gain)} ft</td><td>
+										</Td><Td>{number(item.gain)} ft</Td><Td>
 											{item.sessions.filter((session) => session.kind === 'strength').length} sessions
-										</td><td>
+										</Td><Td>
 											<Button
 												type="button"
-												class="text-button"
+												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 												aria-label={`Open week ${item.index + 1}`}
 												onclick={() => {
 													selectedWeek = item.index;
@@ -950,131 +1130,161 @@
 											>
 												View <ChevronRight size={14} />
 											</Button>
-										</td>
-									</tr>{/each}
-							</tbody>
-						</table>
-					</div>
+										</Td>
+									</Tr>{/each}
+							</Tbody>
+						</Table>
+					</Div>
 				{:else if view === 'strength'}
-					<div class="strength-intro">
-						<p>
+					<Div
+						class="strength-intro mx-0 mt-0 mb-8 grid grid-cols-[2fr_1fr] gap-12 border-t border-b border-t-(--line) border-b-(--line) px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-6 [&_>_div]:border-l [&_>_div]:border-l-(--line) [&_>_div]:pl-6 max-[720px]:[&_>_div]:border-0 max-[720px]:[&_>_div]:border-solid max-[720px]:[&_>_div]:border-[color:currentColor] max-[720px]:[&_>_div]:p-0 [&_>_div_strong]:block [&_>_div_strong]:text-[14px] [&_>_div_strong]:font-medium [&_>_p]:text-[14px] [&_>_p]:leading-[1.8] [&_>_p]:text-(--secondary)"
+					>
+						<P>
 							For main sessions A and B, warm up for 5–8 minutes with walking, bodyweight squats,
-							and unloaded hinges. Use a weight that leaves <strong>
+							and unloaded hinges. Use a weight that leaves <Strong>
 								2–3 clean reps in reserve
-							</strong>. Rest 90–120 seconds between sets. Support sessions C–G are shorter and
+							</Strong>. Rest 90–120 seconds between sets. Support sessions C–G are shorter and
 							lighter, with at least four reps in reserve.
-						</p>
-						<div>
-							<span class="small-label">Your equipment</span><strong>
+						</P>
+						<Div>
+							<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+								Your equipment
+							</Span><Strong>
 								{data.profile.kettlebells}
-							</strong><Button type="button" class="text-button" onclick={openSetup}>
+							</Strong><Button
+								type="button"
+								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+								onclick={openSetup}
+							>
 								Edit weights
 							</Button>
-						</div>
-					</div>
-					<div class="strength-columns">
-						{#each strengthWorkouts.filter((workout) => workout.id === 'A' || workout.id === 'B' || weeks.some( (item) => item.sessions.some((session) => session.workout === workout.id) )) as workout (workout.id)}<section
-								class="workout-panel"
+						</Div>
+					</Div>
+					<Div class="strength-columns grid grid-cols-2 gap-6 max-[1200px]:grid-cols-1">
+						{#each strengthWorkouts.filter((workout) => workout.id === 'A' || workout.id === 'B' || weeks.some( (item) => item.sessions.some((session) => session.workout === workout.id) )) as workout (workout.id)}<Section
+								class="workout-panel rounded-lg border border-solid border-(--line) bg-(--surface) p-6 max-[480px]:p-5"
 							>
-								<div class="workout-heading">
-									<span>{workout.id}</span>
-									<div>
-										<h2>{workout.name}</h2>
-										<p>{workout.subtitle}</p>
-									</div>
-								</div>
-								{#each workout.exercises as exercise, index (exercise.name)}<div class="exercise">
-										<span class="exercise-index">{String(index + 1).padStart(2, '0')}</span>
-										<div>
-											<div class="exercise-heading">
-												<h3>{exercise.name}</h3>
-												<strong>{exercise.dose}</strong>
-											</div>
-											<p>{exercise.cue}</p>
-										</div>
-									</div>{/each}
-							</section>{/each}
-					</div>
-					<section class="method-panel">
-						<h2>Progress the load, protect the run</h2>
-						<div class="method-grid">
-							<div>
-								<h3>Foundation & recovery</h3>
-								<p>
+								<Div
+									class="workout-heading flex items-center gap-4 border-b border-b-(--line) pb-6 [&_>_span]:text-(--accent-ink) [&_>_span]:[font:32px_Georgia,_serif] [&_p]:mt-1 [&_p]:text-[11px] [&_p]:text-(--secondary)"
+								>
+									<Span>{workout.id}</Span>
+									<Div>
+										<H2>{workout.name}</H2>
+										<P>{workout.subtitle}</P>
+									</Div>
+								</Div>
+								{#each workout.exercises as exercise, index (exercise.name)}<Div
+										class="exercise grid grid-cols-[20px_1fr] gap-3 border-b border-b-(--line) px-0 py-6 [&_p]:mt-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary) [&:last-child]:border-0 [&:last-child]:border-solid [&:last-child]:border-[color:currentColor] [&:last-child]:pb-0"
+									>
+										<Span class="exercise-index pt-1 text-(--secondary) [font:11px_monospace]">
+											{String(index + 1).padStart(2, '0')}
+										</Span>
+										<Div>
+											<Div
+												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-[13px] [&_strong]:text-[11px] [&_strong]:font-normal [&_strong]:whitespace-nowrap [&_strong]:text-(--accent-ink)"
+											>
+												<H3>{exercise.name}</H3>
+												<Strong>{exercise.dose}</Strong>
+											</Div>
+											<P>{exercise.cue}</P>
+										</Div>
+									</Div>{/each}
+							</Section>{/each}
+					</Div>
+					<Section
+						class="method-panel px-0 py-8 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-(--secondary)"
+					>
+						<H2>Progress the load, protect the run</H2>
+						<Div
+							class="method-grid mx-0 my-6 grid grid-cols-3 gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-6 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+						>
+							<Div>
+								<H3>Foundation & recovery</H3>
+								<P>
 									Start with 2 sets. Learn the patterns with a light bell or bodyweight. Recovery
 									weeks use 2 lighter sets.
-								</p>
-							</div>
-							<div>
-								<h3>Build & race-specific</h3>
-								<p>
+								</P>
+							</Div>
+							<Div>
+								<H3>Build & race-specific</H3>
+								<P>
 									Main sessions use 3 sets in the build, then 2 during race-specific high mileage.
 									Support days use 1–2 light sets. Add load or reps only when recovered and
 									controlled; never increase both at once.
-								</p>
-							</div>
-							<div>
-								<h3>Taper</h3>
-								<p>
+								</P>
+							</Div>
+							<Div>
+								<H3>Taper</H3>
+								<P>
 									Three weeks out: 2 comfortable main sets. Final two weeks: no main weighted
 									sessions. Selected support days drop to one light set and stop in the final two
 									days of racing.
-								</p>
-							</div>
-						</div>
-						<p class="muted">
+								</P>
+							</Div>
+						</Div>
+						<P class="muted text-(--secondary)">
 							Kettlebell weights are recorded for reference; the app does not prescribe a load in
 							kilograms. Seven-day strength is an option, not a recommendation for seven hard
 							workouts. Log your actual weight and reps in workout notes. Start step-downs
 							unweighted and use a stable support.
-						</p>
-					</section>
+						</P>
+					</Section>
 				{:else}
-					{#if journal.length === 0}<section class="empty-journal">
+					{#if journal.length === 0}<Section
+							class="empty-journal border border-solid border-(--line) bg-(--surface) px-6 py-16 text-center [&_h2]:[font:28px_Georgia,_serif] [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-6 [&_p]:max-w-110 [&_p]:text-(--secondary) [&_svg]:mx-auto [&_svg]:mt-0 [&_svg]:mb-6 [&_svg]:text-(--accent-ink)"
+						>
 							<Flag size={32} strokeWidth={1.5} />
-							<h2>Your first entry starts with the work</h2>
-							<p>
+							<H2>Your first entry starts with the work</H2>
+							<P>
 								Log a run or kettlebell session from your weekly plan. Actual mileage, gain, time,
 								effort, and notes will live here.
-							</p>
+							</P>
 							<Button
 								type="button"
-								class="button-primary"
+								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
 								onclick={() => {
 									view = 'week';
 								}}
 							>
 								Open this week
 							</Button>
-						</section>{:else}<div class="journal-list">
-							{#each journal as [id, entry] (id)}<article class="journal-entry">
-									<div class="journal-date">
+						</Section>{:else}<Div class="journal-list ">
+							{#each journal as [id, entry] (id)}<Article
+									class="journal-entry grid grid-cols-[132px_1fr_auto] gap-6 border-t border-t-(--line) px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-3 [&_h2]:text-[15px]"
+								>
+									<Div
+										class="journal-date text-[12px] tabular-nums [&_span]:mt-2 [&_span]:block [&_span]:text-[11px] [&_span]:text-(--secondary) max-[720px]:[&_span]:ml-3 max-[720px]:[&_span]:[display:inline]"
+									>
 										{formatDate(entry.date, {
 											month: 'short',
 											day: 'numeric',
 											year: 'numeric'
-										})}<span>
+										})}<Span>
 											{entry.status === 'skipped'
 												? 'Skipped'
 												: entry.isNoteOnly
 													? 'Personal note'
 													: `${entry.minutes} min · ${entry.rpe === null ? 'effort not recorded' : `RPE ${entry.rpe}`}`}
-										</span>
-									</div>
-									<div>
-										<h2>{entry.title}</h2>
-										{#if !entry.isNoteOnly && (entry.kind === 'run' || entry.kind === 'race')}<p
-												class="journal-totals"
+										</Span>
+									</Div>
+									<Div>
+										<H2>{entry.title}</H2>
+										{#if !entry.isNoteOnly && (entry.kind === 'run' || entry.kind === 'race')}<P
+												class="journal-totals mt-2 text-[13px] text-(--accent-ink)"
 											>
 												{number(entry.miles)} mi · {number(entry.gain)} ft gain
-											</p>{/if}{#if entry.notes}<p class="journal-notes">{entry.notes}</p>{/if}
-									</div>
-									<div class="journal-actions">
+											</P>{/if}{#if entry.notes}<P
+												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-(--secondary)"
+											>
+												{entry.notes}
+											</P>{/if}
+									</Div>
+									<Div class="journal-actions flex items-start gap-4">
 										{#if weeks
 											.flatMap((item) => item.sessions)
 											.find((session) => session.id === id)}<Button
 												type="button"
-												class="text-button"
+												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 												onclick={() => {
 													const session = weeks
 														.flatMap((item) => item.sessions)
@@ -1085,38 +1295,43 @@
 												Edit
 											</Button>{/if}<Button
 											type="button"
-											class="text-button"
+											class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 											onclick={() => {
 												if (window.confirm('Remove this workout log?')) removeLog(id);
 											}}
 										>
 											Remove
 										</Button>
-									</div>
-								</article>{/each}
-						</div>{/if}
+									</Div>
+								</Article>{/each}
+						</Div>{/if}
 				{/if}
 			{/if}
 
-			<section class="device-panel" aria-labelledby="device-title">
-				<div>
-					<h2 id="device-title">Device & backup</h2>
-					<p>
+			<Section
+				class="device-panel mt-12 flex items-center justify-between gap-8 border-t border-b border-t-(--line) border-b-(--line) px-0 py-7 max-[1200px]:items-start max-[720px]:flex-col max-[720px]:gap-5 [&_.install-hint]:mt-2 [&_.install-hint]:text-[11px] [&_h2]:mb-2 [&_h2]:text-[14px] [&_p]:max-w-160 [&_p]:text-[12px] [&_p]:text-(--secondary)"
+				aria-labelledby="device-title"
+			>
+				<Div>
+					<H2 id="device-title">Device & backup</H2>
+					<P>
 						{isOfflineReady
 							? 'App cached for offline use.'
 							: 'Offline caching becomes available after opening a production build online.'} Logs stay
 						in this browser. Clearing site data removes them. Export regularly, or import a backup on
 						another device.
-					</p>
-					{#if !isInstalled && !installPrompt}<p class="install-hint">
+					</P>
+					{#if !isInstalled && !installPrompt}<P class="install-hint ">
 							Install from your browser menu. On iPhone: Share → Add to Home Screen. Installation
 							needs HTTPS or localhost.
-						</p>{/if}
-				</div>
-				<div class="backup-actions">
+						</P>{/if}
+				</Div>
+				<Div
+					class="backup-actions flex max-w-80 shrink-0 [flex-wrap:wrap] justify-end gap-2 max-[1200px]:max-w-40 max-[720px]:max-w-[none] max-[720px]:justify-start [&_button]:min-h-9 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[11px]"
+				>
 					{#if installPrompt && !isInstalled}<Button
 							type="button"
-							class="button-primary"
+							class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
 							onclick={() => {
 								void install();
 							}}
@@ -1124,30 +1339,34 @@
 							Install app
 						</Button>{/if}<Button
 						type="button"
-						class="button-secondary"
+						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
 						onclick={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
 					>
 						<ArrowDownToLine size={16} />Export backup
-					</Button><Button type="button" class="button-secondary" onclick={() => fileInput.click()}>
+					</Button><Button
+						type="button"
+						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
+						onclick={() => fileInput?.click()}
+					>
 						<ArrowUpFromLine size={16} />Import backup
-					</Button><input
-						class="visually-hidden"
+					</Button><Input
+						class="visually-hidden absolute h-[1px] w-[1px] overflow-hidden p-0 whitespace-nowrap [clip-path:inset(50%)]"
 						type="file"
 						accept="application/json,.json"
-						bind:this={fileInput}
+						bind:element={fileInput}
 						onchange={(event) => {
 							void importBackup(event);
 						}}
 						aria-label="Import training backup"
 					/>{#if unreadableData}<Button
 							type="button"
-							class="button-secondary"
+							class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
 							onclick={() => download(unreadableData, 'ultra-coach-recovery.json')}
 						>
 							Download unreadable data
 						</Button><Button
 							type="button"
-							class="text-button"
+							class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 							onclick={() => {
 								if (
 									window.confirm(
@@ -1161,71 +1380,77 @@
 						>
 							Clear unreadable data
 						</Button>{/if}
-				</div>
-			</section>
-			<footer class="app-footer">
-				<span>Train with purpose. Arrive with something left.</span>
+				</Div>
+			</Section>
+			<Footer
+				class="app-footer flex items-start justify-between gap-8 px-0 py-6 text-[11px] text-(--secondary) max-[720px]:flex-col max-[720px]:gap-4 [&_details]:max-w-130 [&_p]:mt-3 [&_summary]:text-right max-[720px]:[&_summary]:text-left"
+			>
+				<Span>Train with purpose. Arrive with something left.</Span>
 				<TrainingEvidence />
-			</footer>
-		</main>
-	</div>
-	<nav class="bottom-appbar" aria-label="App navigation">
+			</Footer>
+		</Main>
+	</Div>
+	<Nav
+		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-5 gap-1 border-t border-t-(--line) bg-(--surface) pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
+		aria-label="App navigation"
+	>
 		{#each navigationItems as item (item.id)}<Button
 				type="button"
-				class={`appbar-button ${view === item.id && !isSetupOpen ? 'is-active' : ''}`}
+				class={`appbar-button ${view === item.id && !isSetupOpen ? 'is-active' : ''}` +
+					' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
 				aria-current={view === item.id && !isSetupOpen ? 'page' : undefined}
 				onclick={() => selectAppView(item.id)}
 			>
-				<item.icon size={20} strokeWidth={1.5} /><span>{item.appLabel}</span>
+				<item.icon size={20} strokeWidth={1.5} /><Span>{item.appLabel}</Span>
 			</Button>{/each}
 		<Button
 			type="button"
-			class={`appbar-button ${isSetupOpen ? 'is-active' : ''}`}
+			class={`appbar-button ${isSetupOpen ? 'is-active' : ''}` +
+				' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
 			aria-expanded={isSetupOpen}
 			aria-controls="plan-settings"
 			onclick={openAppSettings}
 		>
-			<Settings2 size={20} strokeWidth={1.5} /><span>Settings</span>
+			<Settings2 size={20} strokeWidth={1.5} /><Span>Settings</Span>
 		</Button>
-	</nav>
-</div>
-<dialog
-	class="log-dialog"
-	bind:this={logDialog}
-	onclose={() => {
-		activeSession = null;
-	}}
+	</Nav>
+</Div>
+<Dialog
+	class="log-dialog m-auto max-h-[calc(100dvh_-_48px)] w-[min(560px,_calc(100%_-_32px))] rounded-xl border border-solid border-(--line) bg-(--surface) p-7 text-(--ink) max-[480px]:px-5 max-[480px]:py-6 [&_>_p]:mb-6 [&_>_p]:text-[12px] max-[480px]:[&_h2]:text-[17px] [&::backdrop]:[background:rgb(0_0_0_/_55%)]"
+	bind:isVisible={isLogOpen}
 	aria-labelledby="log-title"
 >
-	{#if activeSession}<div class="section-heading">
-			<div>
-				<span class="small-label">
+	{#if activeSession}<Div
+			class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
+		>
+			<Div>
+				<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
 					{formatDate(activeSession.date, { weekday: 'long', month: 'short', day: 'numeric' })}
-				</span>
-				<h2 id="log-title">{activeSession.title}</h2>
-			</div>
+				</Span>
+				<H2 id="log-title">{activeSession.title}</H2>
+			</Div>
 			<Button
 				type="button"
-				class="icon-button"
+				class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 				aria-label="Close workout log"
-				onclick={() => logDialog.close()}
+				onclick={() => (isLogOpen = false)}
 			>
 				<X size={18} />
 			</Button>
-		</div>
-		<p class="muted">
+		</Div>
+		<P class="muted text-(--secondary)">
 			{isNoteOnlyLog
 				? 'Edit this personal note. Notes do not add mileage or mark a workout complete.'
 				: 'Record what you actually did. Planned totals are not filled in for you.'}
-		</p>
-		<form
+		</P>
+		<Form
 			onsubmit={(event) => {
 				event.preventDefault();
 				saveLog('done');
 			}}
-			class="log-form"
+			class="log-form grid grid-cols-2 gap-5"
 		>
-			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<label>
+			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<Label>
 						Actual distance · mi<Input
 							type="number"
 							min="0"
@@ -1234,7 +1459,7 @@
 							bind:value={actualMiles}
 							required
 						/>
-					</label><label>
+					</Label><Label>
 						Actual elevation gain · ft<Input
 							type="number"
 							min="0"
@@ -1243,7 +1468,7 @@
 							bind:value={actualGain}
 							required
 						/>
-					</label>{/if}<label>
+					</Label>{/if}<Label>
 					Duration · minutes<Input
 						type="number"
 						min="1"
@@ -1252,7 +1477,7 @@
 						bind:value={actualMinutes}
 						required
 					/>
-				</label>{/if}<label>
+				</Label>{/if}<Label>
 				Effort · RPE 1–10<Input
 					type="number"
 					min="1"
@@ -1261,7 +1486,7 @@
 					bind:value={actualRpe}
 					required
 				/>
-			</label><label class="form-wide">
+			</Label><Label class="form-wide col-[1_/_-1]">
 				Notes<Textarea
 					bind:value={notes}
 					rows={4}
@@ -1270,18 +1495,28 @@
 						? 'Bell weight, sets, reps, and how the legs felt…'
 						: 'Trail, fueling, sleep, soreness, and what to change…'}
 				/>
-			</label>{#if logError}<p class="error form-wide" role="alert">{logError}</p>{/if}
-			<div class="dialog-actions form-wide">
+			</Label>{#if logError}<P
+					class="error form-wide col-[1_/_-1] text-[13px] text-[#b34335]"
+					role="alert"
+				>
+					{logError}
+				</P>{/if}
+			<Div
+				class="dialog-actions form-wide col-[1_/_-1] mt-2 flex items-center justify-between gap-4"
+			>
 				<Button
 					type="button"
-					class="text-button"
+					class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 					disabled={isNoteOnlyLog}
 					onclick={() => saveLog('skipped')}
 				>
 					Mark skipped
-				</Button><Button type="submit" class="button-primary">
+				</Button><Button
+					type="submit"
+					class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+				>
 					Save workout <Check size={16} />
 				</Button>
-			</div>
-		</form>{/if}
-</dialog>
+			</Div>
+		</Form>{/if}
+</Dialog>
