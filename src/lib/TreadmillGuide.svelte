@@ -6,9 +6,9 @@
 </script>
 
 <Details
-	class="mb-6 rounded-lg border border-(--line) bg-(--surface) p-5 text-[13px] text-(--secondary) [&_p]:mt-3 [&_p]:leading-relaxed"
+	class="mb-6 rounded-lg border border-gray-200 bg-white p-5 text-[13px] text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 [&_p]:mt-3 [&_p]:leading-relaxed"
 >
-	<Summary class="font-medium text-(--ink)">
+	<Summary class="font-medium text-gray-900 dark:text-gray-100">
 		Winter weekdays · {profile.weekdayRunMode === 'treadmill' ? 'treadmill setup' : 'outdoor setup'}
 	</Summary>
 	<P>

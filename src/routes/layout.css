@@ -2,39 +2,32 @@
 @import 'sveltewind/themes/palettes.css';
 @source '../../node_modules/sveltewind/dist';
 
-/* Shared palette, document defaults, and accessibility resets only. */
+/* Warm grays with subtle olive undertones, exposed through gray-* utilities. */
+@theme {
+	--color-gray-50: #f8f8f5;
+	--color-gray-100: #f0f0eb;
+	--color-gray-200: #dedfd7;
+	--color-gray-300: #c4c7bb;
+	--color-gray-400: #afb3a5;
+	--color-gray-500: #8b907f;
+	--color-gray-600: #66695e;
+	--color-gray-700: #363b30;
+	--color-gray-800: #292d25;
+	--color-gray-900: #1d201b;
+	--color-gray-950: #171916;
+}
+
+/* Document defaults and accessibility resets; colors use Tailwind's shade scales. */
 
 :root {
 	color-scheme: light dark;
 	font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
 	font-synthesis: none;
-	--page: #f8f8f5;
-	--surface: #ffffff;
-	--raised: #f0f0eb;
-	--ink: #272921;
-	--secondary: #66695e;
-	--line: #dedfd7;
-	--accent: #e8c532;
-	--accent-soft: #f8f1d2;
-	--accent-ink: #6b5710;
-}
-@media (prefers-color-scheme: dark) {
-	:root {
-		--page: #171916;
-		--surface: #1d201b;
-		--raised: #292d25;
-		--ink: #eeeee5;
-		--secondary: #afb3a5;
-		--line: #363b30;
-		--accent-soft: #33301e;
-		--accent-ink: #e8ce5d;
-	}
 }
 
 body {
 	margin: 0;
-	background: var(--page);
-	color: var(--ink);
+	@apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 	font-size: 14px;
 	line-height: 1.55;
 }
@@ -42,12 +35,10 @@ body {
 	box-sizing: border-box;
 }
 :focus-visible {
-	outline: 2px solid var(--accent-ink);
-	outline-offset: 4px;
+	@apply outline-2 outline-offset-4 outline-yellow-900 outline-solid dark:outline-yellow-300;
 }
 ::selection {
-	background: var(--accent);
-	color: #272921;
+	@apply bg-yellow-400 text-gray-950;
 }
 svg {
 	flex-shrink: 0;

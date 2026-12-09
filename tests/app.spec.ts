@@ -1,5 +1,20 @@
 ﻿import { expect, test } from '@playwright/test';
 
+import type { Page } from '@playwright/test';
+
+const shadeColor = (page: Page, property: string, shade: string) =>
+	page.evaluate(
+		({ property, shade }) => {
+			const probe = document.createElement('span');
+			probe.style.setProperty(property, `var(--color-${shade})`);
+			document.body.append(probe);
+			const color = getComputedStyle(probe).getPropertyValue(property);
+			probe.remove();
+			return color;
+		},
+		{ property, shade }
+	);
+
 test('logs actual work, persists it, and reloads the installed shell offline', async ({
 	page,
 	context
@@ -225,7 +240,57 @@ test('browser tabs retain navigation without an app bar', async ({ page }) => {
 	);
 	const activeView = page.locator('.sidebar [aria-current="page"]');
 	await activeView.hover();
-	await expect(activeView).toHaveCSS('background-color', 'rgb(248, 241, 210)');
+	await expect(activeView).toHaveCSS(
+		'background-color',
+		await shadeColor(page, 'background-color', 'yellow-50')
+	);
+});
+
+test('warm gray shades and yellow states follow light and dark appearance', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 245)');
+	await expect(page.locator('.build-chart')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+	await expect(page.locator('.eyebrow')).toHaveCSS(
+		'color',
+		await shadeColor(page, 'color', 'gray-600')
+	);
+	await page.getByRole('button', { name: /^Week 4:/ }).click();
+	const selectedBar = page.locator('.chart-bar.is-selected > span');
+	await expect(selectedBar).toHaveCSS(
+		'background-color',
+		await shadeColor(page, 'background-color', 'yellow-400')
+	);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(23, 25, 22)');
+	await expect(page.locator('.build-chart')).toHaveCSS(
+		'background-color',
+		await shadeColor(page, 'background-color', 'gray-900')
+	);
+	await expect(page.locator('.build-chart')).toHaveCSS(
+		'border-top-color',
+		await shadeColor(page, 'border-top-color', 'gray-700')
+	);
+	await expect(page.locator('.eyebrow')).toHaveCSS(
+		'color',
+		await shadeColor(page, 'color', 'gray-400')
+	);
+	await expect(selectedBar).toHaveCSS(
+		'background-color',
+		await shadeColor(page, 'background-color', 'yellow-400')
+	);
+	const activeView = page.locator('.sidebar [aria-current="page"]');
+	await activeView.hover();
+	await expect(activeView).toHaveCSS(
+		'background-color',
+		await shadeColor(page, 'background-color', 'yellow-950')
+	);
+	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
+	await page.getByLabel('Current weekly miles').focus();
+	await expect(page.getByLabel('Current weekly miles')).toHaveCSS(
+		'outline-color',
+		await shadeColor(page, 'outline-color', 'yellow-300')
+	);
 });
 
 const routes = [

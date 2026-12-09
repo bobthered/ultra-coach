@@ -420,7 +420,7 @@
 </svelte:head>
 
 <A
-	class="skip-link fixed top-[-80px] left-4 z-[10] bg-(--accent) px-5 py-3 text-[#272921] [&:focus]:top-4"
+	class="skip-link fixed top-[-80px] left-4 z-[10] bg-yellow-400 px-5 py-3 text-gray-950 dark:bg-yellow-400 [&:focus]:top-4"
 	href="#main"
 >
 	Skip to training
@@ -429,16 +429,16 @@
 	class={`app-shell grid min-h-[100dvh] grid-cols-[248px_minmax(0,_1fr)] max-[1200px]:grid-cols-[216px_minmax(0,_1fr)] max-[960px]:grid-cols-1 [&.is-standalone]:grid-cols-1 [&.is-standalone]:pb-[calc(84px_+_env(safe-area-inset-bottom))] [@media(display-mode:_standalone)]:grid-cols-1 [@media(display-mode:_standalone)]:pb-[calc(84px_+_env(safe-area-inset-bottom))] ${isStandalone ? 'is-standalone' : ''}`}
 >
 	<Aside
-		class="sidebar sticky top-0 flex h-[100dvh] flex-col border-r border-r-(--line) bg-(--surface) px-5 pt-8 pb-5 max-[1200px]:px-4 max-[960px]:[position:static] max-[960px]:h-auto max-[960px]:border-r-0 max-[960px]:border-b max-[960px]:border-r-[color:currentColor] max-[960px]:border-b-(--line) max-[960px]:px-6 max-[960px]:pt-5 max-[960px]:pb-0 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-0 [&_nav]:mt-12 [&_nav]:grid [&_nav]:gap-1 max-[960px]:[&_nav]:mt-5 max-[960px]:[&_nav]:flex max-[960px]:[&_nav]:gap-2 max-[960px]:[&_nav]:overflow-x-auto max-[480px]:[&_nav]:mx-[-8px] max-[480px]:[&_nav]:gap-0 [.is-standalone_&]:hidden [@media(display-mode:_standalone)]:hidden"
+		class="sidebar sticky top-0 flex h-[100dvh] flex-col border-r border-r-gray-200 bg-white px-5 pt-8 pb-5 max-[1200px]:px-4 max-[960px]:[position:static] max-[960px]:h-auto max-[960px]:border-r-0 max-[960px]:border-b max-[960px]:border-r-[color:currentColor] max-[960px]:border-b-gray-200 max-[960px]:px-6 max-[960px]:pt-5 max-[960px]:pb-0 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-0 dark:border-r-gray-700 dark:bg-gray-900 max-[960px]:dark:border-b-gray-700 [&_nav]:mt-12 [&_nav]:grid [&_nav]:gap-1 max-[960px]:[&_nav]:mt-5 max-[960px]:[&_nav]:flex max-[960px]:[&_nav]:gap-2 max-[960px]:[&_nav]:overflow-x-auto max-[480px]:[&_nav]:mx-[-8px] max-[480px]:[&_nav]:gap-0 [.is-standalone_&]:hidden [@media(display-mode:_standalone)]:hidden"
 	>
 		<A
-			class="wordmark flex items-center gap-3 px-2 py-0 text-[19px] font-semibold tracking-[-0.5px] no-underline [&_>_svg]:text-(--accent-ink)"
+			class="wordmark flex items-center gap-3 px-2 py-0 text-[19px] font-semibold tracking-[-0.5px] no-underline [&_>_svg]:text-yellow-900 [&_>_svg]:dark:text-yellow-300"
 			href={resolve('/')}
 			aria-label="Ultra Coach home"
 		>
 			<Mountain size={24} strokeWidth={1.5} /><Span>
 				Ultra Coach<Span
-					class="wordmark-sub mt-1 block text-[11px] font-normal tracking-[0] text-(--secondary) max-[960px]:hidden"
+					class="wordmark-sub mt-1 block text-[11px] font-normal tracking-[0] text-gray-600 max-[960px]:hidden dark:text-gray-400"
 				>
 					The work behind your next start line
 				</Span>
@@ -448,7 +448,7 @@
 			{#each navigationItems as item (item.id)}
 				<A
 					class={`nav-button ${view === item.id ? 'is-active' : ''}` +
-						' flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink)'}
+						' flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-transparent p-3 text-left text-[14px] leading-[20px] font-normal text-gray-600 max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] dark:text-gray-400 max-[480px]:[&_svg]:hidden [&.is-active]:bg-yellow-50 [&.is-active]:text-gray-900 [&.is-active]:[box-shadow:inset_3px_0_var(--color-yellow-400)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-transparent max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--color-yellow-400)] [&.is-active]:dark:bg-yellow-950 [&.is-active]:dark:text-gray-100 max-[960px]:[&.is-active]:dark:bg-transparent max-[960px]:[&.is-active]:dark:bg-transparent [&.is-active:hover]:bg-yellow-50 max-[960px]:[&.is-active:hover]:bg-transparent [&.is-active:hover]:dark:bg-yellow-950 max-[960px]:[&.is-active:hover]:dark:bg-transparent [&:hover]:bg-gray-100 [&:hover]:text-gray-900 [&:hover]:dark:bg-gray-800 [&:hover]:dark:text-gray-100'}
 					aria-current={view === item.id ? 'page' : undefined}
 					href={resolve(item.href)}
 				>
@@ -456,7 +456,7 @@
 				</A>
 			{/each}
 			<A
-				class="nav-button hidden items-center gap-2 px-3 py-3 text-[12px] whitespace-nowrap text-(--secondary) max-[960px]:flex max-[480px]:px-2 max-[480px]:text-[11px]"
+				class="nav-button hidden items-center gap-2 px-3 py-3 text-[12px] whitespace-nowrap text-gray-600 max-[960px]:flex max-[480px]:px-2 max-[480px]:text-[11px] dark:text-gray-400"
 				href={resolve('/settings')}
 				aria-current={isSetupOpen ? 'page' : undefined}
 			>
@@ -466,15 +466,17 @@
 		<Div
 			class="sidebar-race mx-3 mt-12 mb-6 flex flex-col text-[13px] max-[960px]:hidden [&_strong]:mt-4 [&_strong]:font-normal"
 		>
-			<Span class="small-label mb-2 block text-[12px] text-(--secondary)">The objective</Span><Span
+			<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+				The objective
+			</Span><Span
 				class="race-number [font-family:'Arial_Narrow',_'Helvetica_Neue',_sans-serif] text-[80px] leading-[1.2] font-medium tracking-[-6px] tabular-nums [&_span]:ml-2 [&_span]:[font-family:'Segoe_UI',_sans-serif] [&_span]:text-[18px] [&_span]:tracking-[0]"
 			>
 				{number(data.profile.raceMiles)}<Span>mi</Span>
 			</Span><Span>{number(data.profile.raceGain)} ft of climbing</Span><Strong>
 				{formatDate(data.profile.raceDate, { month: 'long', day: 'numeric', year: 'numeric' })}
 			</Strong>
-			<Div class="race-rule mx-0 mt-6 mb-4 h-[3px] w-10 bg-(--accent)"></Div>
-			<Span class="muted text-(--secondary)">
+			<Div class="race-rule mx-0 mt-6 mb-4 h-[3px] w-10 bg-yellow-400 dark:bg-yellow-400"></Div>
+			<Span class="muted text-gray-600 dark:text-gray-400">
 				{daysToRace > 0
 					? `${daysToRace} days to the start line`
 					: daysToRace === 0
@@ -484,13 +486,13 @@
 		</Div>
 		<Div class="sidebar-bottom mt-auto max-[960px]:hidden">
 			<A
-				class={`nav-button flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink) ${isSetupOpen ? 'is-active' : ''}`}
+				class={`nav-button flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-transparent p-3 text-left text-[14px] leading-[20px] font-normal text-gray-600 max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] dark:text-gray-400 max-[480px]:[&_svg]:hidden [&.is-active]:bg-yellow-50 [&.is-active]:text-gray-900 [&.is-active]:[box-shadow:inset_3px_0_var(--color-yellow-400)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-transparent max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--color-yellow-400)] [&.is-active]:dark:bg-yellow-950 [&.is-active]:dark:text-gray-100 max-[960px]:[&.is-active]:dark:bg-transparent max-[960px]:[&.is-active]:dark:bg-transparent [&.is-active:hover]:bg-yellow-50 max-[960px]:[&.is-active:hover]:bg-transparent [&.is-active:hover]:dark:bg-yellow-950 max-[960px]:[&.is-active:hover]:dark:bg-transparent [&:hover]:bg-gray-100 [&:hover]:text-gray-900 [&:hover]:dark:bg-gray-800 [&:hover]:dark:text-gray-100 ${isSetupOpen ? 'is-active' : ''}`}
 				aria-current={isSetupOpen ? 'page' : undefined}
 				href={resolve('/settings')}
 			>
 				<Settings2 size={18} strokeWidth={1.5} />Plan settings
 			</A><Span
-				class="device-note block px-3 pt-5 pb-1 text-[12px] leading-[1.7] text-(--secondary)"
+				class="device-note block px-3 pt-5 pb-1 text-[12px] leading-[1.7] text-gray-600 dark:text-gray-400"
 			>
 				Your plan. Your device.<Br />Saved locally. No subscription.
 			</Span>
@@ -498,10 +500,12 @@
 	</Aside>
 	<Div class="workspace min-w-0">
 		<Header
-			class="topbar flex min-h-16 items-center justify-between border-b border-b-(--line) px-10 py-4 text-[12px] text-(--secondary) max-[1200px]:px-6 max-[960px]:min-h-12 max-[960px]:py-3 max-[480px]:px-4 max-[480px]:text-[10px] [.is-standalone_&]:sticky [.is-standalone_&]:top-0 [.is-standalone_&]:z-[5] [.is-standalone_&]:bg-(--page) [.is-standalone_&]:pt-[calc(16px_+_env(safe-area-inset-top))] [@media(display-mode:_standalone)]:sticky [@media(display-mode:_standalone)]:top-0 [@media(display-mode:_standalone)]:z-[5] [@media(display-mode:_standalone)]:bg-(--page) [@media(display-mode:_standalone)]:pt-[calc(16px_+_env(safe-area-inset-top))]"
+			class="topbar flex min-h-16 items-center justify-between border-b border-b-gray-200 px-10 py-4 text-[12px] text-gray-600 max-[1200px]:px-6 max-[960px]:min-h-12 max-[960px]:py-3 max-[480px]:px-4 max-[480px]:text-[10px] dark:border-b-gray-700 dark:text-gray-400 [.is-standalone_&]:sticky [.is-standalone_&]:top-0 [.is-standalone_&]:z-[5] [.is-standalone_&]:bg-gray-50 [.is-standalone_&]:pt-[calc(16px_+_env(safe-area-inset-top))] [.is-standalone_&]:dark:bg-gray-950 [@media(display-mode:_standalone)]:sticky [@media(display-mode:_standalone)]:top-0 [@media(display-mode:_standalone)]:z-[5] [@media(display-mode:_standalone)]:bg-gray-50 [@media(display-mode:_standalone)]:pt-[calc(16px_+_env(safe-area-inset-top))] [@media(display-mode:_standalone)]:dark:bg-gray-950"
 		>
 			<Span>
-				{#if isStandalone}<Strong class="app-title text-[16px] font-semibold text-(--ink)">
+				{#if isStandalone}<Strong
+						class="app-title text-[16px] font-semibold text-gray-900 dark:text-gray-100"
+					>
 						Ultra Coach
 					</Strong>{:else}Training / {view === 'week'
 						? 'Weekly plan'
@@ -515,7 +519,7 @@
 			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}{:else}<Span
-						class="status-dot h-[6px] w-[6px] rounded-full bg-(--secondary)"
+						class="status-dot h-[6px] w-[6px] rounded-full bg-gray-600 dark:bg-gray-400"
 					></Span>{isOfflineReady ? 'Available offline' : 'On this device'}{/if}
 			</Span>
 		</Header>
@@ -525,29 +529,29 @@
 			tabindex={-1}
 		>
 			{#if storageIssue}<Div
-					class="notice warning mb-6 flex items-center justify-between gap-4 border border-l-[3px] border-solid border-(--line) border-l-(--accent) bg-(--raised) px-4 py-3 text-[13px]"
+					class="notice warning mb-6 flex items-center justify-between gap-4 border border-l-[3px] border-solid border-gray-200 border-l-yellow-400 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:border-l-yellow-400 dark:bg-gray-800"
 					role="alert"
 				>
 					{storageIssue}
 				</Div>{/if}
 			{#if isUpdateReady}<Div
-					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
 				>
 					A new version is ready. Your local logs will be kept.<Button
 						type="button"
-						class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+						class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 						onclick={applyUpdate}
 					>
 						Update app
 					</Button>
 				</Div>{/if}
 			{#if message}<Div
-					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
 					role="status"
 				>
 					<Span>{message}</Span><Button
 						type="button"
-						class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
+						class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 						aria-label="Dismiss message"
 						onclick={() => {
 							message = '';
@@ -557,14 +561,14 @@
 					</Button>
 				</Div>{/if}
 			{#if !data.profile.isConfirmed && view !== 'settings'}<Div
-					class="provisional mb-10 flex items-center gap-8 border border-solid border-(--line) bg-(--accent-soft) px-6 py-5 text-[13px] text-(--secondary) max-[960px]:gap-6 max-[480px]:mb-8 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-4 max-[480px]:p-4 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-(--ink)"
+					class="provisional mb-10 flex items-center gap-8 border border-solid border-gray-200 bg-yellow-50 px-6 py-5 text-[13px] text-gray-600 max-[960px]:gap-6 max-[480px]:mb-8 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-4 max-[480px]:p-4 dark:border-gray-700 dark:bg-yellow-950 dark:text-gray-400 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-gray-900 [&_strong]:dark:text-gray-100"
 				>
 					<Span>
 						<Strong>A starting point, not a fitness assessment</Strong>April 23, 2027 is assumed.
 						Sample inputs: 25 mi/week, 1,500 ft gain, 10-mile long run, 16 peak running hours, and
 						15 min/mi trail pace. Confirm these before using the suggestions.
 					</Span><A
-						class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+						class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 						href={resolve('/settings')}
 					>
 						Set my baseline <ChevronRight size={16} />
@@ -573,20 +577,20 @@
 			{#if isSetupOpen}
 				<Section
 					id="plan-settings"
-					class="settings-panel mb-10 rounded-lg border border-solid border-(--line) bg-(--surface) p-6 max-[480px]:p-5 [&_>_p]:mb-6 [&_>_p]:max-w-200 [&_>_p]:text-[13px] [&_>_p]:text-(--secondary)"
+					class="settings-panel mb-10 rounded-lg border border-solid border-gray-200 bg-white p-6 max-[480px]:p-5 dark:border-gray-700 dark:bg-gray-900 [&_>_p]:mb-6 [&_>_p]:max-w-200 [&_>_p]:text-[13px] [&_>_p]:text-gray-600 [&_>_p]:dark:text-gray-400"
 					aria-labelledby="settings-title"
 				>
 					<Div
 						class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
 					>
 						<Div>
-							<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+							<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
 								Make the plan yours
 							</Span>
 							<H1 id="settings-title" class="text-[24px]">Race & training baseline</H1>
 						</Div>
 						<A
-							class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
+							class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 							aria-label="Close plan settings"
 							href={resolve('/')}
 						>
@@ -621,7 +625,7 @@
 								required
 							/>
 						</Label>
-						<P class="form-wide col-span-full text-[12px] text-(--secondary)">
+						<P class="form-wide col-span-full text-[12px] text-gray-600 dark:text-gray-400">
 							Enter your machine’s actual limit; 12% is only an editable starting value. This
 							setting changes weekday run instructions, not the mileage budget. Weekends retain
 							outdoor terrain goals. Change back to outdoors when the winter routine ends.
@@ -776,14 +780,16 @@
 								placeholder="e.g. 12 kg, 16 kg, 24 kg"
 							/>
 						</Label>
-						<P class="form-wide form-hint col-[1_/_-1] text-[12px] text-(--secondary)">
+						<P
+							class="form-wide form-hint col-[1_/_-1] text-[12px] text-gray-600 dark:text-gray-400"
+						>
 							Peak is a ceiling, not a promise. Build progression is a configurable heuristic, not a
 							scientifically validated safety threshold. Every fourth week backs off. Elevation
 							grows separately. Keep a week steady or lower the baseline if recovery is poor; the
 							app never increases targets from your completion rate.
 						</P>
 						{#if setupError}<P
-								class="form-wide error col-[1_/_-1] text-[13px] text-[#b34335]"
+								class="form-wide error col-[1_/_-1] text-[13px] text-red-700 dark:text-red-400"
 								role="alert"
 							>
 								{setupError}
@@ -791,7 +797,7 @@
 						<Div class="form-wide col-[1_/_-1]">
 							<Button
 								type="submit"
-								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 							>
 								Save baseline & rebuild
 							</Button>
@@ -801,10 +807,10 @@
 			{/if}
 			{#if week && view !== 'settings'}
 				<Div
-					class="page-heading mb-10 flex items-end justify-between gap-8 max-[480px]:mb-8 [&_h1]:[font-family:Georgia,_'Times_New_Roman',_serif] [&_h1]:text-[clamp(32px,_3.3vw,_48px)] [&_h1]:leading-[1.12] [&_h1]:font-normal [&_h1]:tracking-[-1.5px] max-[480px]:[&_h1]:text-[36px] [&_p]:mt-3 [&_p]:text-[14px] [&_p]:text-(--secondary) max-[480px]:[&_p]:text-[13px]"
+					class="page-heading mb-10 flex items-end justify-between gap-8 max-[480px]:mb-8 [&_h1]:[font-family:Georgia,_'Times_New_Roman',_serif] [&_h1]:text-[clamp(32px,_3.3vw,_48px)] [&_h1]:leading-[1.12] [&_h1]:font-normal [&_h1]:tracking-[-1.5px] max-[480px]:[&_h1]:text-[36px] [&_p]:mt-3 [&_p]:text-[14px] [&_p]:text-gray-600 max-[480px]:[&_p]:text-[13px] [&_p]:dark:text-gray-400"
 				>
 					<Div>
-						<Span class="eyebrow mb-3 block text-[13px] text-(--secondary)">
+						<Span class="eyebrow mb-3 block text-[13px] text-gray-600 dark:text-gray-400">
 							{number(data.profile.raceMiles)} miles · {number(data.profile.raceGain)} ft · {formatDate(
 								data.profile.raceDate
 							)}
@@ -829,7 +835,7 @@
 						</P>
 					</Div>
 					<Div
-						class="heading-meta shrink-0 pb-1 text-right text-[11px] text-(--secondary) max-[1200px]:hidden [&_strong]:mt-2 [&_strong]:block [&_strong]:text-[12px] [&_strong]:font-normal [&_strong]:text-(--ink)"
+						class="heading-meta shrink-0 pb-1 text-right text-[11px] text-gray-600 max-[1200px]:hidden dark:text-gray-400 [&_strong]:mt-2 [&_strong]:block [&_strong]:text-[12px] [&_strong]:font-normal [&_strong]:text-gray-900 [&_strong]:dark:text-gray-100"
 					>
 						{data.profile.isConfirmed
 							? 'Your training block'
@@ -840,14 +846,14 @@
 				</Div>
 				{#if view === 'week'}
 					<Div
-						class="week-toolbar flex items-center justify-between gap-6 border-b border-b-(--line) pb-6"
+						class="week-toolbar flex items-center justify-between gap-6 border-b border-b-gray-200 pb-6 dark:border-b-gray-700"
 					>
 						<Div
-							class="week-selector flex items-center gap-5 max-[480px]:gap-3 [&_>_div_>_span]:mt-1 [&_>_div_>_span]:block [&_>_div_>_span]:text-[12px] [&_>_div_>_span]:text-(--secondary) [&_h2]:text-[20px] [&_h2]:font-medium [&_h2]:tabular-nums [&_h2_span]:text-[14px] [&_h2_span]:text-(--secondary)"
+							class="week-selector flex items-center gap-5 max-[480px]:gap-3 [&_>_div_>_span]:mt-1 [&_>_div_>_span]:block [&_>_div_>_span]:text-[12px] [&_>_div_>_span]:text-gray-600 [&_>_div_>_span]:dark:text-gray-400 [&_h2]:text-[20px] [&_h2]:font-medium [&_h2]:tabular-nums [&_h2_span]:text-[14px] [&_h2_span]:text-gray-600 [&_h2_span]:dark:text-gray-400"
 						>
 							<Button
 								type="button"
-								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
+								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 								aria-label="Previous week"
 								disabled={selectedWeek === 0}
 								onclick={() => {
@@ -865,7 +871,7 @@
 							</Div>
 							<Button
 								type="button"
-								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
+								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 								aria-label="Next week"
 								disabled={selectedWeek >= weeks.length - 1}
 								onclick={() => {
@@ -876,12 +882,13 @@
 							</Button>
 						</Div>
 						<Div
-							class="week-phase flex items-center gap-3 text-[12px] max-[720px]:gap-2 max-[480px]:text-[11px] [&_.action-link]:ml-4 [&_.action-link]:text-(--secondary) max-[720px]:[&_.action-link]:hidden"
+							class="week-phase flex items-center gap-3 text-[12px] max-[720px]:gap-2 max-[480px]:text-[11px] [&_.action-link]:ml-4 [&_.action-link]:text-gray-600 max-[720px]:[&_.action-link]:hidden [&_.action-link]:dark:text-gray-400"
 						>
-							<Span class="phase-line block h-[3px] w-5 bg-(--accent) max-[480px]:hidden"
+							<Span
+								class="phase-line block h-[3px] w-5 bg-yellow-400 max-[480px]:hidden dark:bg-yellow-400"
 							></Span>{week.phase}<Button
 								type="button"
-								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 								onclick={() => {
 									selectedWeek = currentWeekIndex(data.profile);
 								}}
@@ -891,7 +898,7 @@
 						</Div>
 					</Div>
 					<Div
-						class="weekly-stats grid grid-cols-4 px-0 pt-7 pb-8 max-[720px]:grid-cols-2 max-[720px]:gap-6 [&_>_div]:border-l [&_>_div]:border-l-(--line) [&_>_div]:pl-6 [&_>_div:first-child]:border-0 [&_>_div:first-child]:border-solid [&_>_div:first-child]:border-[color:currentColor] [&_>_div:first-child]:pl-0 max-[720px]:[&_>_div:nth-child(3)]:border-0 max-[720px]:[&_>_div:nth-child(3)]:border-solid max-[720px]:[&_>_div:nth-child(3)]:border-[color:currentColor] max-[720px]:[&_>_div:nth-child(3)]:pl-0 [&_small]:ml-2 [&_small]:text-[13px] [&_small]:font-normal [&_small]:tracking-[0] [&_small]:text-(--secondary) [&_span]:block [&_span]:text-[12px] [&_span]:text-(--secondary) [&_strong]:mx-0 [&_strong]:mt-2 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[32px] [&_strong]:leading-[1.5] [&_strong]:font-medium [&_strong]:tracking-[-1px] [&_strong]:tabular-nums max-[480px]:[&_strong]:text-[30px]"
+						class="weekly-stats grid grid-cols-4 px-0 pt-7 pb-8 max-[720px]:grid-cols-2 max-[720px]:gap-6 [&_>_div]:border-l [&_>_div]:border-l-gray-200 [&_>_div]:pl-6 [&_>_div]:dark:border-l-gray-700 [&_>_div:first-child]:border-0 [&_>_div:first-child]:border-solid [&_>_div:first-child]:border-[color:currentColor] [&_>_div:first-child]:pl-0 max-[720px]:[&_>_div:nth-child(3)]:border-0 max-[720px]:[&_>_div:nth-child(3)]:border-solid max-[720px]:[&_>_div:nth-child(3)]:border-[color:currentColor] max-[720px]:[&_>_div:nth-child(3)]:pl-0 [&_small]:ml-2 [&_small]:text-[13px] [&_small]:font-normal [&_small]:tracking-[0] [&_small]:text-gray-600 [&_small]:dark:text-gray-400 [&_span]:block [&_span]:text-[12px] [&_span]:text-gray-600 [&_span]:dark:text-gray-400 [&_strong]:mx-0 [&_strong]:mt-2 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[32px] [&_strong]:leading-[1.5] [&_strong]:font-medium [&_strong]:tracking-[-1px] [&_strong]:tabular-nums max-[480px]:[&_strong]:text-[30px]"
 					>
 						<Div>
 							<Span>Running distance</Span><Strong>
@@ -924,37 +931,37 @@
 				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
 				{#if view === 'week' || view === 'season'}
 					<Section
-						class="build-chart mb-10 rounded-lg border border-solid border-(--line) bg-(--surface) px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-4 max-[480px]:[&_h2]:text-[16px]"
+						class="build-chart mb-10 rounded-lg border border-solid border-gray-200 bg-white px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-4 dark:border-gray-700 dark:bg-gray-900 max-[480px]:[&_h2]:text-[16px]"
 						aria-labelledby="chart-title"
 					>
 						<Div
 							class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
 						>
 							<Div>
-								<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+								<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
 									The bigger picture
 								</Span>
 								<H2 id="chart-title">Mileage across the build</H2>
 							</Div>
 							<Span
-								class="chart-key flex items-center gap-2 text-[11px] text-(--secondary) max-[720px]:hidden [&_>_span]:h-2 [&_>_span]:w-2 [&_>_span]:bg-[#a3aa93]"
+								class="chart-key flex items-center gap-2 text-[11px] text-gray-600 max-[720px]:hidden dark:text-gray-400 [&_>_span]:h-2 [&_>_span]:w-2 [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500"
 							>
 								<Span></Span>Weekly running target
 							</Span>
 						</Div>
 						<Div class="chart-layout flex gap-4 pb-6 max-[480px]:gap-2">
 							<Div
-								class="chart-axis flex w-9 flex-col justify-between pb-0 [font-family:monospace] text-[10px] text-(--secondary) max-[480px]:w-8"
+								class="chart-axis flex w-9 flex-col justify-between pb-0 [font-family:monospace] text-[10px] text-gray-600 max-[480px]:w-8 dark:text-gray-400"
 							>
 								<Span>{peakMiles} mi</Span><Span>{Math.round(peakMiles / 2)}</Span><Span>0</Span>
 							</Div>
 							<Div
-								class="bars grid h-36 [flex:1] auto-cols-fr grid-flow-col gap-2 border-b border-b-(--line) [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--line)_50%_)] max-[720px]:h-32 max-[720px]:gap-1 max-[480px]:gap-[3px] min-[1600px]:h-44"
+								class="bars grid h-36 [flex:1] auto-cols-fr grid-flow-col gap-2 border-b border-b-gray-200 [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-200)_50%_)] max-[720px]:h-32 max-[720px]:gap-1 max-[480px]:gap-[3px] min-[1600px]:h-44 dark:border-b-gray-700 dark:[background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-700)_50%_)]"
 							>
 								{#each weeks as item (item.index)}<Button
 										type="button"
 										class={`chart-bar ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''}` +
-											' relative flex h-full min-w-0 flex-col items-stretch justify-end border-0 border-solid border-[color:currentColor] bg-[transparent] p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-[50%] [&_>_small]:[transform:translateX(-50%)] [&_>_small]:text-(--secondary) [&_>_small]:[font:10px_monospace] max-[480px]:[&_>_small]:text-[9px] [&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-[2px_2px_0_0] [&_>_span]:bg-[#a3aa93] [&.is-recovery_>_span]:bg-[#c0c5b5] [&.is-selected_>_span]:bg-(--accent) [&.is-selected:hover_>_span]:bg-(--accent) [&:hover_>_span]:bg-(--ink)'}
+											' relative flex h-full min-w-0 flex-col items-stretch justify-end border-0 border-solid border-[color:currentColor] bg-transparent p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-[50%] [&_>_small]:[transform:translateX(-50%)] [&_>_small]:text-gray-600 [&_>_small]:[font:10px_monospace] max-[480px]:[&_>_small]:text-[9px] [&_>_small]:dark:text-gray-400 [&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-[2px_2px_0_0] [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500 [&.is-recovery_>_span]:bg-gray-300 [&.is-recovery_>_span]:dark:bg-gray-700 [&.is-selected_>_span]:bg-yellow-400 [&.is-selected_>_span]:dark:bg-yellow-400 [&.is-selected:hover_>_span]:bg-yellow-400 [&.is-selected:hover_>_span]:dark:bg-yellow-400 [&:hover_>_span]:bg-gray-900 [&:hover_>_span]:dark:bg-gray-100'}
 										aria-label={`Week ${item.index + 1}: ${item.miles} miles, ${item.phase}`}
 										aria-pressed={item.index === selectedWeek}
 										onclick={() => {
@@ -972,7 +979,7 @@
 							</Div>
 						</Div>
 						<Div
-							class="chart-caption mt-3 flex justify-between gap-4 border-t border-t-(--line) pt-3 text-[11px] text-(--secondary) max-[720px]:flex-col max-[720px]:gap-1 [&_>_span:first-child]:text-(--ink)"
+							class="chart-caption mt-3 flex justify-between gap-4 border-t border-t-gray-200 pt-3 text-[11px] text-gray-600 max-[720px]:flex-col max-[720px]:gap-1 dark:border-t-gray-700 dark:text-gray-400 [&_>_span:first-child]:text-gray-900 [&_>_span:first-child]:dark:text-gray-100"
 						>
 							<Span>
 								Week {selectedWeek + 1} · {week.phase} · {week.miles} mi · {number(week.gain)} ft
@@ -986,7 +993,7 @@
 					>
 						<Section aria-labelledby="schedule-title">
 							<Div
-								class="section-heading schedule-heading mb-5 mb-6 flex items-center items-end justify-between gap-4 [&_.small-label]:mb-1 [&_>_span]:text-[11px] [&_>_span]:whitespace-nowrap [&_>_span]:text-(--secondary) max-[480px]:[&_h2]:text-[16px]"
+								class="section-heading schedule-heading mb-5 mb-6 flex items-center items-end justify-between gap-4 [&_.small-label]:mb-1 [&_>_span]:text-[11px] [&_>_span]:whitespace-nowrap [&_>_span]:text-gray-600 [&_>_span]:dark:text-gray-400 max-[480px]:[&_h2]:text-[16px]"
 							>
 								<H2 id="schedule-title">Seven days. A little stronger.</H2>
 								<Span>
@@ -995,14 +1002,14 @@
 									).length} lifts
 								</Span>
 							</Div>
-							<Div class="schedule border-t border-t-(--line)">
+							<Div class="schedule border-t border-t-gray-200 dark:border-t-gray-700">
 								{#each Array.from(new Set(week.sessions.map((session) => session.date))) as date (date)}
 									<Div
 										class={`day-row ${date === today ? 'is-today' : ''}` +
-											' flex gap-5 border-b border-b-(--line) px-0 py-6 max-[480px]:gap-3'}
+											' flex gap-5 border-b border-b-gray-200 px-0 py-6 max-[480px]:gap-3 dark:border-b-gray-700'}
 									>
 										<Div
-											class="day-date flex [flex:0_0_40px] flex-col items-center pt-1 max-[480px]:[flex-basis:32px] [&_>_span]:text-[12px] [&_>_span]:text-(--secondary) [&_>_strong]:text-[24px] [&_>_strong]:leading-[1.5] [&_>_strong]:font-normal [&_>_strong]:tabular-nums [&_small]:text-[10px] [&_small]:text-(--accent-ink) [.is-today_&_strong]:w-9 [.is-today_&_strong]:rounded-[4px] [.is-today_&_strong]:bg-(--accent) [.is-today_&_strong]:text-center [.is-today_&_strong]:text-[#272921]"
+											class="day-date flex [flex:0_0_40px] flex-col items-center pt-1 max-[480px]:[flex-basis:32px] [&_>_span]:text-[12px] [&_>_span]:text-gray-600 [&_>_span]:dark:text-gray-400 [&_>_strong]:text-[24px] [&_>_strong]:leading-[1.5] [&_>_strong]:font-normal [&_>_strong]:tabular-nums [&_small]:text-[10px] [&_small]:text-yellow-900 [&_small]:dark:text-yellow-300 [.is-today_&_strong]:w-9 [.is-today_&_strong]:rounded-[4px] [.is-today_&_strong]:bg-yellow-400 [.is-today_&_strong]:text-center [.is-today_&_strong]:text-gray-950 [.is-today_&_strong]:dark:bg-yellow-400"
 										>
 											<Span>{formatDate(date, { weekday: 'short' })}</Span><Strong>
 												{formatDate(date, { day: 'numeric' })}
@@ -1011,22 +1018,22 @@
 										<Div class="day-sessions min-w-0 [flex:1]">
 											{#each week.sessions.filter((session) => session.date === date) as session (session.id)}<Div
 													class={`session ${session.kind === 'rest' ? 'rest-session' : ''}` +
-														' flex justify-between gap-5 max-[1200px]:gap-3 max-[480px]:flex-col max-[480px]:gap-3 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:[border-top-style:dashed] [&_+_.session]:border-t-(--line) [&_+_.session]:pt-5 [&.rest-session_.session-action]:justify-center [&.rest-session_.session-main_h3]:font-normal'}
+														' flex justify-between gap-5 max-[1200px]:gap-3 max-[480px]:flex-col max-[480px]:gap-3 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:[border-top-style:dashed] [&_+_.session]:border-t-gray-200 [&_+_.session]:pt-5 [&_+_.session]:dark:border-t-gray-700 [&.rest-session_.session-action]:justify-center [&.rest-session_.session-main_h3]:font-normal'}
 												>
 													<Div
-														class="session-main min-w-0 [flex:1] [&_p]:mt-2 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-[14px] [&_p]:text-[12px] [&_p]:leading-[1.7] [&_p]:text-(--secondary)"
+														class="session-main min-w-0 [flex:1] [&_p]:mt-2 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-[14px] [&_p]:text-[12px] [&_p]:leading-[1.7] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 													>
 														<Div class="session-title flex items-center gap-2">
 															<Span
 																class={`session-mark ${session.kind}` +
-																	' h-[6px] w-[6px] shrink-0 rounded-full bg-[#8f9a7b] [&.race]:bg-(--accent) [&.rest]:border [&.rest]:border-solid [&.rest]:border-(--secondary) [&.rest]:bg-transparent [&.strength]:rounded-[1px] [&.strength]:bg-(--accent-ink)'}
+																	' h-[6px] w-[6px] shrink-0 rounded-full bg-gray-500 dark:bg-gray-400 [&.race]:bg-yellow-400 [&.race]:dark:bg-yellow-400 [&.rest]:border [&.rest]:border-solid [&.rest]:border-gray-600 [&.rest]:bg-transparent [&.rest]:dark:border-gray-400 [&.strength]:rounded-[1px] [&.strength]:bg-yellow-900 [&.strength]:dark:bg-yellow-300'}
 															></Span>
 															<H3>{session.title}</H3>
 														</Div>
 														<P>{session.detail}</P>
 													</Div>
 													<Div
-														class="session-action flex [flex:0_0_108px] flex-col items-end gap-1 text-right max-[480px]:[flex-basis:auto] max-[480px]:flex-row max-[480px]:items-center max-[480px]:gap-3 max-[480px]:pl-[14px] max-[480px]:text-left max-[480px]:[&_.log-button]:mt-0 max-[480px]:[&_.log-button]:ml-auto [&_>_span]:text-[11px] [&_>_span]:text-(--secondary) [&_>_strong]:text-[16px] [&_>_strong]:font-medium [&_>_strong]:tabular-nums max-[480px]:[&_strong]:text-[14px]"
+														class="session-action flex [flex:0_0_108px] flex-col items-end gap-1 text-right max-[480px]:[flex-basis:auto] max-[480px]:flex-row max-[480px]:items-center max-[480px]:gap-3 max-[480px]:pl-[14px] max-[480px]:text-left max-[480px]:[&_.log-button]:mt-0 max-[480px]:[&_.log-button]:ml-auto [&_>_span]:text-[11px] [&_>_span]:text-gray-600 [&_>_span]:dark:text-gray-400 [&_>_strong]:text-[16px] [&_>_strong]:font-medium [&_>_strong]:tabular-nums max-[480px]:[&_strong]:text-[14px]"
 													>
 														{#if session.kind === 'run' || session.kind === 'race'}<Strong>
 																{session.miles} mi
@@ -1035,7 +1042,7 @@
 															</Span>{:else if session.kind === 'strength'}<Strong>
 																{session.sets ?? week.strengthSets} sets
 															</Strong><A
-																class="inline-link border-0 border-solid border-[color:currentColor] bg-[transparent] p-0 text-[11px] text-(--secondary) underline [text-underline-offset:3px]"
+																class="inline-link border-0 border-solid border-[color:currentColor] bg-transparent p-0 text-[11px] text-gray-600 underline [text-underline-offset:3px] dark:text-gray-400"
 																href={resolve('/strength')}
 															>
 																View exercises
@@ -1044,7 +1051,7 @@
 															</Span>{/if}{#if session.kind !== 'rest'}<Button
 																type="button"
 																class={`log-button ${data.entries[session.id]?.status === 'done' ? 'is-done' : ''}` +
-																	' mt-2 inline-flex min-h-8 items-center justify-center gap-2 rounded-md border border-solid border-(--line) bg-(--surface) px-3 py-1 text-[11px] leading-[20px] font-normal whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&.is-done]:border-(--accent-ink) [&.is-done]:bg-(--accent-soft) [&.is-done:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
+																	' mt-2 inline-flex min-h-8 items-center justify-center gap-2 rounded-md border border-solid border-gray-200 bg-white px-3 py-1 text-[11px] leading-[20px] font-normal whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&.is-done]:border-yellow-900 [&.is-done]:bg-yellow-50 [&.is-done]:dark:border-yellow-300 [&.is-done]:dark:bg-yellow-950 [&.is-done:hover]:bg-yellow-50 [&.is-done:hover]:dark:bg-yellow-950 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800'}
 																onclick={() => openLog(session)}
 															>
 																{#if data.entries[session.id]?.isNoteOnly}Edit notes{:else if data.entries[session.id]?.status === 'done'}<Check
@@ -1063,9 +1070,9 @@
 							class="training-notes max-[720px]:grid max-[720px]:grid-cols-2 max-[720px]:gap-6 max-[480px]:grid-cols-1 max-[720px]:[&_.intent-note]:col-[1_/_-1]"
 						>
 							<Section
-								class="intent-note border-t-[3px] border-t-(--accent) bg-(--accent-soft) p-6 max-[1200px]:p-5 [&_h2]:mx-0 [&_h2]:my-4 [&_h2]:[font-family:Georgia,_serif] [&_h2]:text-[26px] [&_h2]:leading-[1.15] [&_h2]:font-normal max-[720px]:[&_h2]:mx-0 max-[720px]:[&_h2]:my-3 max-[720px]:[&_h2]:text-[28px] [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+								class="intent-note border-t-[3px] border-t-yellow-400 bg-yellow-50 p-6 max-[1200px]:p-5 dark:border-t-yellow-400 dark:bg-yellow-950 [&_h2]:mx-0 [&_h2]:my-4 [&_h2]:[font-family:Georgia,_serif] [&_h2]:text-[26px] [&_h2]:leading-[1.15] [&_h2]:font-normal max-[720px]:[&_h2]:mx-0 max-[720px]:[&_h2]:my-3 max-[720px]:[&_h2]:text-[28px] [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 							>
-								<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+								<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
 									This week’s intent
 								</Span>
 								<H2>
@@ -1078,7 +1085,7 @@
 								<P>{week.focus}</P>
 							</Section>
 							<Section
-								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+								class="note-section border-b border-b-gray-200 px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 dark:border-b-gray-700 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-gray-600 [&_>_svg]:dark:text-gray-400 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 							>
 								<Dumbbell size={20} strokeWidth={1.5} />
 								<H3>Strength that travels</H3>
@@ -1087,14 +1094,14 @@
 									lowering and single-leg work.
 								</P>
 								<A
-									class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+									class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 									href={resolve('/strength')}
 								>
 									Open kettlebell program <ChevronRight size={16} />
 								</A>
 							</Section>
 							<Section
-								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+								class="note-section border-b border-b-gray-200 px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 dark:border-b-gray-700 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-gray-600 [&_>_svg]:dark:text-gray-400 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 							>
 								<H3>Keep the easy days easy</H3>
 								<P>
@@ -1103,7 +1110,7 @@
 								</P>
 							</Section>
 							<Section
-								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+								class="note-section border-b border-b-gray-200 px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 dark:border-b-gray-700 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-gray-600 [&_>_svg]:dark:text-gray-400 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 							>
 								<H3>Listen, then adjust</H3>
 								<P>
@@ -1117,7 +1124,7 @@
 				{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
 					<Div
-						class="season-summary grid grid-cols-3 gap-6 pb-8 max-[720px]:gap-4 [&_p]:text-[12px] [&_p]:text-(--secondary) [&_strong]:block [&_strong]:text-[24px] [&_strong]:font-medium [&_strong]:text-(--ink) [&_strong]:tabular-nums max-[720px]:[&_strong]:text-[20px]"
+						class="season-summary grid grid-cols-3 gap-6 pb-8 max-[720px]:gap-4 [&_p]:text-[12px] [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&_strong]:block [&_strong]:text-[24px] [&_strong]:font-medium [&_strong]:text-gray-900 [&_strong]:tabular-nums max-[720px]:[&_strong]:text-[20px] [&_strong]:dark:text-gray-100"
 					>
 						<P><Strong>{peakMiles} mi</Strong> projected peak week</P>
 						<P><Strong>{number(peakGain)} ft</Strong> projected peak gain</P>
@@ -1126,13 +1133,13 @@
 						</P>
 					</Div>
 					{#if peakMiles < data.profile.peakMiles}<P
-							class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+							class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
 						>
 							The available build reaches {peakMiles} mi/week, below your requested {data.profile
 								.peakMiles}. The schedule will not force a late mileage jump.
 						</P>{/if}
 					<P
-						class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-(--line) bg-(--raised) px-4 py-3 text-[13px]"
+						class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
 					>
 						Course climbing averages {number(data.profile.raceGain / data.profile.raceMiles)} ft/mi. Projected
 						peak-week gain is {number(peakGain)} ft; targets do not establish race readiness. Review terrain,
@@ -1140,7 +1147,7 @@
 					</P>
 					<Div class="table-scroll overflow-x-auto">
 						<Table
-							class="season-table w-full border-collapse text-left text-[13px] whitespace-nowrap [&_.is-selected]:bg-(--accent-soft) [&_caption]:px-0 [&_caption]:pt-0 [&_caption]:pb-4 [&_caption]:text-left [&_caption]:text-[12px] [&_caption]:text-(--secondary) [&_td]:border-b [&_td]:border-b-(--line) [&_td]:p-3 [&_td]:tabular-nums [&_td:first-child]:pl-0 [&_th]:border-b [&_th]:border-b-(--line) [&_th]:p-3 [&_th]:text-[11px] [&_th]:font-normal [&_th]:text-(--secondary) [&_th:first-child]:pl-0"
+							class="season-table w-full border-collapse text-left text-[13px] whitespace-nowrap [&_.is-selected]:bg-yellow-50 [&_.is-selected]:dark:bg-yellow-950 [&_caption]:px-0 [&_caption]:pt-0 [&_caption]:pb-4 [&_caption]:text-left [&_caption]:text-[12px] [&_caption]:text-gray-600 [&_caption]:dark:text-gray-400 [&_td]:border-b [&_td]:border-b-gray-200 [&_td]:p-3 [&_td]:tabular-nums [&_td]:dark:border-b-gray-700 [&_td:first-child]:pl-0 [&_th]:border-b [&_th]:border-b-gray-200 [&_th]:p-3 [&_th]:text-[11px] [&_th]:font-normal [&_th]:text-gray-600 [&_th]:dark:border-b-gray-700 [&_th]:dark:text-gray-400 [&_th:first-child]:pl-0"
 						>
 							<Caption>
 								Weekly targets · race distance is listed separately from training
@@ -1163,7 +1170,7 @@
 											{item.sessions.filter((session) => session.kind === 'strength').length} sessions
 										</Td><Td>
 											<A
-												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												aria-label={`Open week ${item.index + 1}`}
 												href={resolve('/') + '?week=' + (item.index + 1)}
 											>
@@ -1176,7 +1183,7 @@
 					</Div>
 				{:else if view === 'strength'}
 					<Div
-						class="strength-intro mx-0 mt-0 mb-8 grid grid-cols-[2fr_1fr] gap-12 border-t border-b border-t-(--line) border-b-(--line) px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-6 [&_>_div]:border-l [&_>_div]:border-l-(--line) [&_>_div]:pl-6 max-[720px]:[&_>_div]:border-0 max-[720px]:[&_>_div]:border-solid max-[720px]:[&_>_div]:border-[color:currentColor] max-[720px]:[&_>_div]:p-0 [&_>_div_strong]:block [&_>_div_strong]:text-[14px] [&_>_div_strong]:font-medium [&_>_p]:text-[14px] [&_>_p]:leading-[1.8] [&_>_p]:text-(--secondary)"
+						class="strength-intro mx-0 mt-0 mb-8 grid grid-cols-[2fr_1fr] gap-12 border-t border-b border-t-gray-200 border-b-gray-200 px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-6 dark:border-t-gray-700 dark:border-b-gray-700 [&_>_div]:border-l [&_>_div]:border-l-gray-200 [&_>_div]:pl-6 max-[720px]:[&_>_div]:border-0 max-[720px]:[&_>_div]:border-solid max-[720px]:[&_>_div]:border-[color:currentColor] max-[720px]:[&_>_div]:p-0 [&_>_div]:dark:border-l-gray-700 [&_>_div_strong]:block [&_>_div_strong]:text-[14px] [&_>_div_strong]:font-medium [&_>_p]:text-[14px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:dark:text-gray-400"
 					>
 						<P>
 							For main sessions A and B, warm up for 5–8 minutes with walking, bodyweight squats,
@@ -1186,12 +1193,12 @@
 							lighter, with at least four reps in reserve.
 						</P>
 						<Div>
-							<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+							<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
 								Your equipment
 							</Span><Strong>
 								{data.profile.kettlebells}
 							</Strong><A
-								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 								href={resolve('/settings')}
 							>
 								Edit weights
@@ -1200,10 +1207,10 @@
 					</Div>
 					<Div class="strength-columns grid grid-cols-2 gap-6 max-[1200px]:grid-cols-1">
 						{#each strengthWorkouts.filter((workout) => workout.id === 'A' || workout.id === 'B' || weeks.some( (item) => item.sessions.some((session) => session.workout === workout.id) )) as workout (workout.id)}<Section
-								class="workout-panel rounded-lg border border-solid border-(--line) bg-(--surface) p-6 max-[480px]:p-5"
+								class="workout-panel rounded-lg border border-solid border-gray-200 bg-white p-6 max-[480px]:p-5 dark:border-gray-700 dark:bg-gray-900"
 							>
 								<Div
-									class="workout-heading flex items-center gap-4 border-b border-b-(--line) pb-6 [&_>_span]:text-(--accent-ink) [&_>_span]:[font:32px_Georgia,_serif] [&_p]:mt-1 [&_p]:text-[11px] [&_p]:text-(--secondary)"
+									class="workout-heading flex items-center gap-4 border-b border-b-gray-200 pb-6 dark:border-b-gray-700 [&_>_span]:text-yellow-900 [&_>_span]:[font:32px_Georgia,_serif] [&_>_span]:dark:text-yellow-300 [&_p]:mt-1 [&_p]:text-[11px] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 								>
 									<Span>{workout.id}</Span>
 									<Div>
@@ -1212,14 +1219,16 @@
 									</Div>
 								</Div>
 								{#each workout.exercises as exercise, index (exercise.name)}<Div
-										class="exercise grid grid-cols-[20px_1fr] gap-3 border-b border-b-(--line) px-0 py-6 [&_p]:mt-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary) [&:last-child]:border-0 [&:last-child]:border-solid [&:last-child]:border-[color:currentColor] [&:last-child]:pb-0"
+										class="exercise grid grid-cols-[20px_1fr] gap-3 border-b border-b-gray-200 px-0 py-6 dark:border-b-gray-700 [&_p]:mt-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&:last-child]:border-0 [&:last-child]:border-solid [&:last-child]:border-[color:currentColor] [&:last-child]:pb-0"
 									>
-										<Span class="exercise-index pt-1 text-(--secondary) [font:11px_monospace]">
+										<Span
+											class="exercise-index pt-1 text-gray-600 [font:11px_monospace] dark:text-gray-400"
+										>
 											{String(index + 1).padStart(2, '0')}
 										</Span>
 										<Div>
 											<Div
-												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-[13px] [&_strong]:text-[11px] [&_strong]:font-normal [&_strong]:whitespace-nowrap [&_strong]:text-(--accent-ink)"
+												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-[13px] [&_strong]:text-[11px] [&_strong]:font-normal [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:dark:text-yellow-300"
 											>
 												<H3>{exercise.name}</H3>
 												<Strong>{exercise.dose}</Strong>
@@ -1230,11 +1239,11 @@
 							</Section>{/each}
 					</Div>
 					<Section
-						class="method-panel px-0 py-8 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-(--secondary)"
+						class="method-panel px-0 py-8 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:dark:text-gray-400"
 					>
 						<H2>Progress the load, protect the run</H2>
 						<Div
-							class="method-grid mx-0 my-6 grid grid-cols-3 gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-6 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
+							class="method-grid mx-0 my-6 grid grid-cols-3 gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-6 [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 						>
 							<Div>
 								<H3>Foundation & recovery</H3>
@@ -1260,7 +1269,7 @@
 								</P>
 							</Div>
 						</Div>
-						<P class="muted text-(--secondary)">
+						<P class="muted text-gray-600 dark:text-gray-400">
 							Kettlebell weights are recorded for reference; the app does not prescribe a load in
 							kilograms. Seven-day strength is an option, not a recommendation for seven hard
 							workouts. Log your actual weight and reps in workout notes. Start step-downs
@@ -1269,7 +1278,7 @@
 					</Section>
 				{:else}
 					{#if journal.length === 0}<Section
-							class="empty-journal border border-solid border-(--line) bg-(--surface) px-6 py-16 text-center [&_h2]:[font:28px_Georgia,_serif] [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-6 [&_p]:max-w-110 [&_p]:text-(--secondary) [&_svg]:mx-auto [&_svg]:mt-0 [&_svg]:mb-6 [&_svg]:text-(--accent-ink)"
+							class="empty-journal border border-solid border-gray-200 bg-white px-6 py-16 text-center dark:border-gray-700 dark:bg-gray-900 [&_h2]:[font:28px_Georgia,_serif] [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-6 [&_p]:max-w-110 [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&_svg]:mx-auto [&_svg]:mt-0 [&_svg]:mb-6 [&_svg]:text-yellow-900 [&_svg]:dark:text-yellow-300"
 						>
 							<Flag size={32} strokeWidth={1.5} />
 							<H2>Your first entry starts with the work</H2>
@@ -1278,17 +1287,17 @@
 								effort, and notes will live here.
 							</P>
 							<A
-								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 								href={resolve('/')}
 							>
 								Open this week
 							</A>
 						</Section>{:else}<Div class="journal-list ">
 							{#each journal as [id, entry] (id)}<Article
-									class="journal-entry grid grid-cols-[132px_1fr_auto] gap-6 border-t border-t-(--line) px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-3 [&_h2]:text-[15px]"
+									class="journal-entry grid grid-cols-[132px_1fr_auto] gap-6 border-t border-t-gray-200 px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-3 dark:border-t-gray-700 [&_h2]:text-[15px]"
 								>
 									<Div
-										class="journal-date text-[12px] tabular-nums [&_span]:mt-2 [&_span]:block [&_span]:text-[11px] [&_span]:text-(--secondary) max-[720px]:[&_span]:ml-3 max-[720px]:[&_span]:[display:inline]"
+										class="journal-date text-[12px] tabular-nums [&_span]:mt-2 [&_span]:block [&_span]:text-[11px] [&_span]:text-gray-600 max-[720px]:[&_span]:ml-3 max-[720px]:[&_span]:[display:inline] [&_span]:dark:text-gray-400"
 									>
 										{formatDate(entry.date, {
 											month: 'short',
@@ -1305,7 +1314,7 @@
 									<Div>
 										<H2>{entry.title}</H2>
 										{#if !entry.isNoteOnly && (entry.kind === 'run' || entry.kind === 'race')}<P
-												class="journal-totals mt-2 text-[13px] text-(--accent-ink)"
+												class="journal-totals mt-2 text-[13px] text-yellow-900 dark:text-yellow-300"
 											>
 												{entry.surface === 'treadmill'
 													? 'Treadmill · '
@@ -1315,7 +1324,7 @@
 													? ' · estimated ascent'
 													: ''}
 											</P>{/if}{#if entry.notes}<P
-												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-(--secondary)"
+												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-gray-600 dark:text-gray-400"
 											>
 												{entry.notes}
 											</P>{/if}
@@ -1325,7 +1334,7 @@
 											.flatMap((item) => item.sessions)
 											.find((session) => session.id === id)}<Button
 												type="button"
-												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												onclick={() => {
 													const session = weeks
 														.flatMap((item) => item.sessions)
@@ -1336,7 +1345,7 @@
 												Edit
 											</Button>{/if}<Button
 											type="button"
-											class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+											class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 											onclick={() => {
 												if (window.confirm('Remove this workout log?')) removeLog(id);
 											}}
@@ -1350,7 +1359,7 @@
 			{/if}
 
 			<Section
-				class="device-panel mt-12 flex items-center justify-between gap-8 border-t border-b border-t-(--line) border-b-(--line) px-0 py-7 max-[1200px]:items-start max-[720px]:flex-col max-[720px]:gap-5 [&_.install-hint]:mt-2 [&_.install-hint]:text-[11px] [&_h2]:mb-2 [&_h2]:text-[14px] [&_p]:max-w-160 [&_p]:text-[12px] [&_p]:text-(--secondary)"
+				class="device-panel mt-12 flex items-center justify-between gap-8 border-t border-b border-t-gray-200 border-b-gray-200 px-0 py-7 max-[1200px]:items-start max-[720px]:flex-col max-[720px]:gap-5 dark:border-t-gray-700 dark:border-b-gray-700 [&_.install-hint]:mt-2 [&_.install-hint]:text-[11px] [&_h2]:mb-2 [&_h2]:text-[14px] [&_p]:max-w-160 [&_p]:text-[12px] [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 				aria-labelledby="device-title"
 			>
 				<Div>
@@ -1372,7 +1381,7 @@
 				>
 					{#if installPrompt && !isInstalled}<Button
 							type="button"
-							class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+							class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 							onclick={() => {
 								void install();
 							}}
@@ -1380,13 +1389,13 @@
 							Install app
 						</Button>{/if}<Button
 						type="button"
-						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
+						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 						onclick={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
 					>
 						<ArrowDownToLine size={16} />Export backup
 					</Button><Button
 						type="button"
-						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
+						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 						onclick={() => fileInput?.click()}
 					>
 						<ArrowUpFromLine size={16} />Import backup
@@ -1401,13 +1410,13 @@
 						aria-label="Import training backup"
 					/>{#if unreadableData}<Button
 							type="button"
-							class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--surface) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-(--ink) [transition:background_150ms_ease-out] [&:hover]:bg-(--raised)"
+							class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 							onclick={() => download(unreadableData, 'ultra-coach-recovery.json')}
 						>
 							Download unreadable data
 						</Button><Button
 							type="button"
-							class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+							class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 							onclick={() => {
 								if (
 									window.confirm(
@@ -1424,7 +1433,7 @@
 				</Div>
 			</Section>
 			<Footer
-				class="app-footer flex items-start justify-between gap-8 px-0 py-6 text-[11px] text-(--secondary) max-[720px]:flex-col max-[720px]:gap-4 [&_details]:max-w-130 [&_p]:mt-3 [&_summary]:text-right max-[720px]:[&_summary]:text-left"
+				class="app-footer flex items-start justify-between gap-8 px-0 py-6 text-[11px] text-gray-600 max-[720px]:flex-col max-[720px]:gap-4 dark:text-gray-400 [&_details]:max-w-130 [&_p]:mt-3 [&_summary]:text-right max-[720px]:[&_summary]:text-left"
 			>
 				<Span>Train with purpose. Arrive with something left.</Span>
 				<TrainingEvidence />
@@ -1432,12 +1441,12 @@
 		</Main>
 	</Div>
 	<Nav
-		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-5 gap-1 border-t border-t-(--line) bg-(--surface) pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
+		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-5 gap-1 border-t border-t-gray-200 bg-white pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] dark:border-t-gray-700 dark:bg-gray-900 [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
 		aria-label="App navigation"
 	>
 		{#each navigationItems as item (item.id)}<A
 				class={`appbar-button ${view === item.id && !isSetupOpen ? 'is-active' : ''}` +
-					' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
+					' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-transparent p-1 text-[11px] leading-[16px] font-normal text-gray-600 dark:text-gray-400 [&.is-active]:bg-yellow-50 [&.is-active]:text-yellow-900 [&.is-active]:dark:bg-yellow-950 [&.is-active]:dark:text-yellow-300 [&.is-active:hover]:bg-yellow-50 [&.is-active:hover]:dark:bg-yellow-950 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800'}
 				aria-current={view === item.id && !isSetupOpen ? 'page' : undefined}
 				href={resolve(item.href)}
 			>
@@ -1445,7 +1454,7 @@
 			</A>{/each}
 		<A
 			class={`appbar-button ${isSetupOpen ? 'is-active' : ''}` +
-				' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
+				' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-transparent p-1 text-[11px] leading-[16px] font-normal text-gray-600 dark:text-gray-400 [&.is-active]:bg-yellow-50 [&.is-active]:text-yellow-900 [&.is-active]:dark:bg-yellow-950 [&.is-active]:dark:text-yellow-300 [&.is-active:hover]:bg-yellow-50 [&.is-active:hover]:dark:bg-yellow-950 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800'}
 			aria-current={isSetupOpen ? 'page' : undefined}
 			href={resolve('/settings')}
 		>
@@ -1454,7 +1463,7 @@
 	</Nav>
 </Div>
 <Dialog
-	class="log-dialog m-auto max-h-[calc(100dvh_-_48px)] w-[min(560px,_calc(100%_-_32px))] rounded-xl border border-solid border-(--line) bg-(--surface) p-7 text-(--ink) max-[480px]:px-5 max-[480px]:py-6 [&_>_p]:mb-6 [&_>_p]:text-[12px] max-[480px]:[&_h2]:text-[17px] [&::backdrop]:[background:rgb(0_0_0_/_55%)]"
+	class="log-dialog m-auto max-h-[calc(100dvh_-_48px)] w-[min(560px,_calc(100%_-_32px))] rounded-xl border border-solid border-gray-200 bg-white p-7 text-gray-900 backdrop:bg-black/55 max-[480px]:px-5 max-[480px]:py-6 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&_>_p]:mb-6 [&_>_p]:text-[12px] max-[480px]:[&_h2]:text-[17px]"
 	bind:isVisible={isLogOpen}
 	aria-labelledby="log-title"
 >
@@ -1462,21 +1471,21 @@
 			class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
 		>
 			<Div>
-				<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
+				<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
 					{formatDate(activeSession.date, { weekday: 'long', month: 'short', day: 'numeric' })}
 				</Span>
 				<H2 id="log-title">{activeSession.title}</H2>
 			</Div>
 			<Button
 				type="button"
-				class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
+				class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 				aria-label="Close workout log"
 				onclick={() => (isLogOpen = false)}
 			>
 				<X size={18} />
 			</Button>
 		</Div>
-		<P class="muted text-(--secondary)">
+		<P class="muted text-gray-600 dark:text-gray-400">
 			{isNoteOnlyLog
 				? 'Edit this personal note. Notes do not add mileage or mark a workout complete.'
 				: 'Record what you actually did. Planned totals are not filled in for you.'}
@@ -1514,7 +1523,7 @@
 					<Div class="self-end">
 						<Button
 							type="button"
-							class="min-h-11 rounded-md border border-(--line) px-3 text-[12px] hover:bg-(--raised)"
+							class="min-h-11 rounded-md border border-gray-200 px-3 text-[12px] hover:bg-gray-100 dark:border-gray-700 hover:dark:bg-gray-800"
 							disabled={actualMiles <= 0}
 							onclick={() => {
 								isGainEstimated = true;
@@ -1523,7 +1532,7 @@
 							Use incline estimate
 						</Button>
 					</Div>
-					<P class="col-span-full text-[12px] text-(--secondary)">
+					<P class="col-span-full text-[12px] text-gray-600 dark:text-gray-400">
 						Uses your actual belt miles and distance-weighted average incline. {isGainEstimated
 							? 'Ascent is marked as estimated and updates with miles/incline.'
 							: 'Enter measured ascent, or calculate an estimate after adding distance.'} This does not
@@ -1580,7 +1589,7 @@
 						: 'Trail, fueling, sleep, soreness, and what to change…'}
 				/>
 			</Label>{#if logError}<P
-					class="error form-wide col-[1_/_-1] text-[13px] text-[#b34335]"
+					class="error form-wide col-[1_/_-1] text-[13px] text-red-700 dark:text-red-400"
 					role="alert"
 				>
 					{logError}
@@ -1590,14 +1599,14 @@
 			>
 				<Button
 					type="button"
-					class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
+					class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 					disabled={isNoteOnlyLog}
 					onclick={() => saveLog('skipped')}
 				>
 					Mark skipped
 				</Button><Button
 					type="submit"
-					class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
+					class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 				>
 					Save workout <Check size={16} />
 				</Button>
