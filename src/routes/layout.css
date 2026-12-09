@@ -87,6 +87,76 @@ select {
 .imported-journal {
 	margin-bottom: 32px;
 }
+
+.plan-recommendation {
+	padding: 24px;
+	border: 1px solid var(--line);
+	border-left: 3px solid var(--accent);
+	background: var(--surface);
+	border-radius: 8px;
+	margin: 0 0 24px;
+}
+.plan-recommendation > p,
+.plan-recommendation details {
+	font-size: 12px;
+	color: var(--secondary);
+	line-height: 1.8;
+	margin-top: 16px;
+}
+.plan-recommendation details ul {
+	padding-left: 20px;
+}
+.plan-recommendation details li {
+	margin-top: 12px;
+}
+.recommendation-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 24px;
+}
+.recommendation-stats span {
+	font-size: 12px;
+	color: var(--secondary);
+}
+.recommendation-stats strong {
+	display: block;
+	font-size: 26px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	margin-top: 8px;
+}
+.recommendation-stats small {
+	font-size: 11px;
+	font-weight: 400;
+	color: var(--secondary);
+}
+.recommendation-stats p {
+	font-size: 11px;
+	color: var(--secondary);
+	margin-top: 8px;
+}
+.recommendation-gap {
+	padding: 12px 16px;
+	background: var(--accent-soft);
+}
+.recommendation-gap strong {
+	display: block;
+	color: var(--ink);
+	margin-bottom: 4px;
+}
+@media (max-width: 720px) {
+	.recommendation-stats {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
+	.plan-recommendation {
+		padding: 20px;
+	}
+	.plan-recommendation .section-heading {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+}
 .training-evidence ul {
 	padding-left: 20px;
 }

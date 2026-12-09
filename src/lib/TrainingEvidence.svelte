@@ -52,7 +52,7 @@
 		<li>
 			<strong>Taper:</strong> endurance-sport meta-analysis supports reducing volume before
 			competition, but it does not validate this app’s exact two- or three-week ultra taper or
-			stopping all loaded strength for two weeks.
+			stopping main weighted sessions for two weeks.
 			<a href="https://pubmed.ncbi.nlm.nih.gov/17762369/" target="_blank" rel="noreferrer">
 				Taper meta-analysis
 			</a>

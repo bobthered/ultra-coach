@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildPlan, defaultProfile, parseBackup, profileError } from './training.ts';
+import {
+	buildPlan,
+	defaultProfile,
+	parseBackup,
+	profileError,
+	suggestTraining,
+	resolvePlanProfile
+} from './training.ts';
 
 void test('the April Friday race lands on its actual date and is excluded from weekly training', () => {
 	const weeks = buildPlan(defaultProfile('2026-12-09'));
@@ -50,7 +57,7 @@ void test('targets sum to their sessions, IDs stay unique, and low baselines do 
 		const runs = week.sessions.filter((session) => session.kind === 'run');
 		assert.equal(
 			week.miles,
-			runs.reduce((sum, session) => sum + session.miles, 0)
+			Math.round(runs.reduce((sum, session) => sum + session.miles, 0) * 10) / 10
 		);
 		assert.equal(
 			week.gain,
@@ -143,11 +150,115 @@ void test('older saved profiles acquire configurable goal fields without losing 
 	const oldProfile = Object.fromEntries(
 		Object.entries(profile).filter(
 			([key]) =>
-				!['raceName', 'raceMiles', 'raceGain', 'peakGain', 'growthPercent', 'runDays'].includes(key)
+				![
+					'raceName',
+					'raceMiles',
+					'raceGain',
+					'peakGain',
+					'growthPercent',
+					'runDays',
+					'strengthDays',
+					'targetMode',
+					'goalFocus',
+					'peakRunHours',
+					'trailPace'
+				].includes(key)
 		)
 	);
 	const migrated = parseBackup(JSON.stringify({ version: 1, profile: oldProfile, entries: {} }));
 	assert.equal(migrated.profile.raceMiles, 100);
 	assert.equal(migrated.profile.raceGain, 18000);
 	assert.equal(migrated.profile.weeklyMiles, 25);
+	assert.equal(migrated.profile.targetMode, 'manual');
+	assert.equal(migrated.profile.strengthDays, 2);
+});
+
+void test('seven-day training produces seven runs and seven varied strength sessions without adding mileage', () => {
+	const profile = {
+		...defaultProfile('2026-12-09'),
+		targetMode: 'manual' as const,
+		weeklyMiles: 42,
+		longestRun: 16,
+		runDays: 7,
+		strengthDays: 7,
+		peakMiles: 70
+	};
+	const week = buildPlan(profile)[0];
+	assert.equal(week.sessions.filter((session) => session.kind === 'run').length, 7);
+	assert.equal(week.sessions.filter((session) => session.kind === 'strength').length, 7);
+	assert.equal(week.sessions.filter((session) => session.strengthStyle === 'main').length, 2);
+	assert.equal(week.sessions.filter((session) => session.strengthStyle === 'support').length, 5);
+	assert.equal(week.miles, 42);
+	assert.equal(buildPlan({ ...profile, runDays: 5 })[0].miles, 42);
+	assert.ok(
+		week.sessions
+			.filter((session) => session.strengthStyle === 'support')
+			.every((session) => session.sets! <= 2)
+	);
+});
+
+void test('strength frequency is independent of running and still schedules on non-running days', () => {
+	for (let strengthDays = 0; strengthDays <= 7; strengthDays++) {
+		const week = buildPlan({ ...defaultProfile('2026-12-09'), runDays: 4, strengthDays })[0];
+		assert.equal(week.sessions.filter((session) => session.kind === 'run').length, 4);
+		assert.equal(
+			week.sessions.filter((session) => session.kind === 'strength').length,
+			strengthDays
+		);
+	}
+});
+
+void test('suggested targets choose a goal reference without forcing it onto an unsupported baseline', () => {
+	const low = suggestTraining(defaultProfile('2026-12-09'))!;
+	assert.equal(low.referenceMiles, 80);
+	assert.ok(low.peakMiles < low.referenceMiles);
+	assert.ok(low.mileageGap > 0);
+	const prepared = {
+		...defaultProfile('2026-12-09'),
+		weeklyMiles: 45,
+		weeklyGain: 5000,
+		longestRun: 20,
+		peakRunHours: 22,
+		trailPace: 15,
+		runDays: 7,
+		strengthDays: 7
+	};
+	const strong = suggestTraining(prepared)!;
+	assert.equal(strong.peakMiles, 80);
+	assert.equal(suggestTraining({ ...prepared, goalFocus: 'finish' })!.peakMiles, 60);
+	assert.equal(strong.mainStrengthDays, 2);
+	assert.equal(strong.supportDays, 5);
+	assert.equal(resolvePlanProfile(prepared).peakMiles, 80);
+});
+
+void test('available time, manual override, taper, and low-mileage daily training are respected', () => {
+	const profile = {
+		...defaultProfile('2026-12-09'),
+		weeklyMiles: 45,
+		longestRun: 20,
+		peakRunHours: 10,
+		trailPace: 15,
+		strengthDays: 7
+	};
+	assert.ok(suggestTraining(profile)!.peakMiles <= 40);
+	assert.equal(
+		resolvePlanProfile({ ...profile, targetMode: 'manual', peakMiles: 88 }).peakMiles,
+		88
+	);
+	assert.ok(
+		buildPlan(profile)
+			.slice(-2)
+			.flatMap((week) => week.sessions)
+			.every((session) => session.strengthStyle !== 'main')
+	);
+	const daily = buildPlan({
+		...defaultProfile('2026-12-09'),
+		weeklyMiles: 5,
+		longestRun: 1,
+		runDays: 7,
+		strengthDays: 7
+	})[0];
+	assert.equal(daily.sessions.filter((session) => session.kind === 'run').length, 7);
+	assert.equal(daily.miles, 5);
+	assert.ok(profileError({ ...profile, peakRunHours: 1, trailPace: 40 }));
 });

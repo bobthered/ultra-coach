@@ -5,10 +5,11 @@ A local-first trail training planner with configurable race distance, climbing, 
 ## What is included
 
 - A configurable weekly plan with foundation, build, race-specific, recovery, and taper phases.
-- Four, five, or six running days and two kettlebell sessions in normal training weeks.
+- Four to seven running days and zero to seven strength days, independently configurable.
+- Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
 - COROS → Strava activity imports, automatic sync on opening/returning online, and recent-history baseline suggestions.
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
-- Two detailed kettlebell workouts for climbing force, downhill control, calf strength, and trunk stability.
+- Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
 - Local storage with validated JSON backup export/import for manual device transfers.
 - An installable PWA with an offline app shell, app icons, and an update prompt.
@@ -25,9 +26,15 @@ npm run dev
 
 On Windows, use `npm.cmd` if PowerShell blocks the `npm.ps1` launcher.
 
-Open **Set my baseline** before following the schedule. April 23, 2027 is a provisional race date. The initial 25 mi/week, 1,500 ft/week, and 10-mile longest run are example inputs, not an assessment of your fitness. Enter your consistent recent training, race date, desired mileage ceiling, and available kettlebell weights.
+Open **Set my baseline** before following the schedule. April 23, 2027 is a provisional race date. The initial 25 mi/week, 1,500 ft/week, 10-mile longest run, 16 available peak running hours, and 15 min/mi trail pace are example inputs, not an assessment of your fitness. Enter your recent training, goal, available running time, representative trail run–hike pace, frequencies, and kettlebell weights. You do not need to know your peak mileage.
 
-Goal settings include race name, distance, gain, date, running days, current mileage/gain, recent longest run, desired peaks, and a 0–8% build progression. The sample starts at **25 mi/week and projects up to 55**, rather than staying at 25. Entering a higher established baseline changes the build; 55 is an editable ceiling. Individual runs are limited by the recent long-run progression rather than redistributing excessive mileage into a midweek run.
+New plans default to **Suggest targets for me**. The app selects a goal reference, simulates a build using your baseline, recent long run, cutbacks, available weeks, and time budget, then uses the buildable peak mileage and gain as plan targets. For 100-mile goals, the finish-focused reference is 60 mi/week (rounded from a published 58-mile example); the stronger-performance reference is 80 (also near an observational median). These are app-selected references, not proven requirements. Other distance tiers are explicitly labeled extrapolations.
+
+The recommendation panel shows reference versus suggested peak, climbing gaps, estimated hours, main/support strength frequency, sustained-volume weeks, and sources. Time caps use `hours × 60 / trail pace`; the long-run ceiling also respects the five-hour cap at that entered pace. Strength time is additional to the running budget. Confirm that the pace represents your goal terrain. If the reference is not buildable, the app reports the gap rather than forcing a jump or asserting readiness.
+
+**Set my own peak targets** remains available. Older saved plans migrate into manual mode to preserve their prior targets; switch to suggested mode to adopt recommendations. Existing actual workout logs remain intact.
+
+Seven running days redistribute weekly mileage into shorter runs, including Monday and Friday recovery runs. They do not increase total mileage by themselves. Seven strength days schedule two main weighted sessions and five short, low-fatigue support routines. The recommendation is two main sessions, informed by running-strength research commonly using two to three; extra support days are an app-designed option, not evidence for seven hard lifting days. Frequency and volume decrease during taper/race preparation.
 
 The 7% default is a planning heuristic, **not a scientifically established safe increase**. The template backs off every fourth week and uses a three-week taper for goals of at least 50 miles, two weeks otherwise, including race week. Gain progresses separately toward an editable ceiling. Partial weeks include only available dates; race mileage is separate. These choices have not been validated together as a training program.
 
@@ -88,6 +95,7 @@ Logs belong to the current browser and origin. Clearing site data or using anoth
 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
 - `src/lib/training.ts`: typed plan generation, date helpers, exercises, and backup validation.
+- `src/lib/PlanRecommendation.svelte`: goal references, buildable target suggestions, gaps, and source explanations.
 - `src/lib/training.test.ts`: plan and data validation tests.
 - `src/lib/StravaConnection.svelte` and `src/lib/strava.ts`: activity sync controls and normalization.
 - `src/lib/server/` and `src/routes/api/strava/`: OAuth, encrypted session handling, token refresh, activity retrieval, and disconnect.

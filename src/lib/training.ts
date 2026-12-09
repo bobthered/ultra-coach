@@ -1,4 +1,4 @@
-export type Profile = {
+﻿export type Profile = {
 	raceName: string;
 	raceMiles: number;
 	raceGain: number;
@@ -8,9 +8,14 @@ export type Profile = {
 	weeklyGain: number;
 	longestRun: number;
 	peakMiles: number;
+	targetMode: 'suggested' | 'manual';
+	goalFocus: 'finish' | 'strong';
+	peakRunHours: number;
+	trailPace: number;
 	peakGain: number;
 	growthPercent: number;
 	runDays: number;
+	strengthDays: number;
 	kettlebells: string;
 	isConfirmed: boolean;
 };
@@ -23,7 +28,9 @@ export type Session = {
 	miles: number;
 	gain: number;
 	detail: string;
-	workout?: 'A' | 'B';
+	workout?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
+	strengthStyle?: 'main' | 'support';
+	sets?: number;
 };
 
 export type Week = {
@@ -95,9 +102,14 @@ export const defaultProfile = (today = dateKey(new Date())): Profile => ({
 	weeklyGain: 1500,
 	longestRun: 10,
 	peakMiles: 55,
+	targetMode: 'suggested',
+	goalFocus: 'strong',
+	peakRunHours: 16,
+	trailPace: 15,
 	peakGain: 10000,
 	growthPercent: 7,
 	runDays: 5,
+	strengthDays: 2,
 	kettlebells: 'Add your available weights',
 	isConfirmed: false
 });
@@ -115,11 +127,22 @@ export const profileError = (profile: Profile): string => {
 		return 'Use a goal name up to 100 characters.';
 	if (!isNumberInRange(profile.raceMiles, 3, 200)) return 'Race distance must be 3–200 miles.';
 	if (!isNumberInRange(profile.raceGain, 0, 100000)) return 'Race gain must be 0–100,000 ft.';
-	if (!isNumberInRange(profile.peakGain, profile.weeklyGain, 50000))
-		return 'Peak weekly gain must be at least your baseline and no more than 50,000 ft.';
+	if (!isNumberInRange(profile.peakGain, 0, 50000)) return 'Peak weekly gain must be 0–50,000 ft.';
+	if (!['suggested', 'manual'].includes(profile.targetMode))
+		return 'Choose suggested or manual targets.';
+	if (!['finish', 'strong'].includes(profile.goalFocus))
+		return 'Choose a finish or performance goal.';
+	if (!isNumberInRange(profile.peakRunHours, 1, 60))
+		return 'Available running time must be 1–60 hours per week.';
+	if (!isNumberInRange(profile.trailPace, 5, 40))
+		return 'Typical trail run–hike pace must be 5–40 minutes per mile.';
+	if (profile.targetMode === 'suggested' && (profile.peakRunHours * 60) / profile.trailPace < 5)
+		return 'Available time supports fewer than 5 miles/week at this pace; this running template cannot fit those inputs.';
 	if (!isNumberInRange(profile.growthPercent, 0, 8))
 		return 'Build progression must be 0–8%. This is a template setting, not an injury-risk threshold.';
-	if (![4, 5, 6].includes(profile.runDays)) return 'Choose 4, 5, or 6 running days.';
+	if (![4, 5, 6, 7].includes(profile.runDays)) return 'Choose 4–7 running days.';
+	if (!Number.isInteger(profile.strengthDays) || !isNumberInRange(profile.strengthDays, 0, 7))
+		return 'Choose 0–7 strength days.';
 	if (!isDate(profile.startDate) || !isDate(profile.raceDate)) return 'Enter valid dates.';
 	const days = daysBetween(profile.startDate, profile.raceDate);
 	if (days < 42 || days > 365) return 'Choose a start date 6–52 weeks before the race.';
@@ -127,26 +150,67 @@ export const profileError = (profile: Profile): string => {
 	if (!isNumberInRange(profile.weeklyGain, 0, 30000)) return 'Weekly gain must be 0–30,000 ft.';
 	if (!isNumberInRange(profile.longestRun, 1, Math.min(40, profile.weeklyMiles)))
 		return 'Longest recent run must be 1–40 miles and no more than weekly mileage.';
-	if (!isNumberInRange(profile.peakMiles, profile.weeklyMiles, 100))
-		return 'Peak mileage must be at least your baseline and no more than 100 miles.';
+	if (!isNumberInRange(profile.peakMiles, 5, 100)) return 'Peak mileage must be 5–100 miles.';
 	return '';
 };
 
-export const buildPlan = (profile: Profile): Week[] => {
+const roundMiles = (value: number) => Math.round(value * 10) / 10;
+const strengthDayOrder = [1, 3, 0, 2, 4, 6, 5];
+const dayWorkouts = ['C', 'A', 'D', 'B', 'E', 'F', 'G'] as const;
+
+const distributeMileage = (total: number, count: number, recentLong: number, longCap: number) => {
+	const active =
+		count === 4
+			? [1, 3, 5, 6]
+			: count === 5
+				? [1, 2, 3, 5, 6]
+				: count === 6
+					? [1, 2, 3, 4, 5, 6]
+					: [0, 1, 2, 3, 4, 5, 6];
+	const weights = [0.06, 0.15, 0.14, 0.17, 0.08, 0.36, 0.18];
+	const sum = active.reduce((value, day) => value + weights[day], 0);
+	const tenths = Math.round(total * 10);
+	const caps = weights.map((_, day) =>
+		Math.max(1, Math.floor(Math.min(recentLong, day === 5 ? longCap : recentLong) * 10))
+	);
+	const allocated = weights.map((weight, day) =>
+		active.includes(day) ? Math.min(caps[day], Math.floor((tenths * weight) / sum)) : 0
+	);
+	let remaining = tenths - allocated.reduce((value, distance) => value + distance, 0);
+	// Spread rounding and capped-long-run remainders across days; never exceed a daily cap.
+	while (remaining > 0) {
+		let isAllocated = false;
+		for (const day of active) {
+			if (remaining > 0 && allocated[day] < caps[day]) {
+				allocated[day]++;
+				remaining--;
+				isAllocated = true;
+			}
+		}
+		if (!isAllocated) break;
+	}
+	return allocated.map((distance) => distance / 10);
+};
+
+const buildPlanCore = (profile: Profile): Week[] => {
 	if (profileError(profile)) return [];
 	const start = mondayOf(profile.startDate);
 	const totalWeeks = Math.floor(daysBetween(start, mondayOf(profile.raceDate)) / 7) + 1;
 	const taperWeeks = profile.raceMiles >= 50 ? 3 : 2;
 	const buildWeeks = totalWeeks - taperWeeks;
-	let previousBuild = profile.weeklyMiles;
-	let previousGain = profile.weeklyGain;
+	let previousBuild = Math.min(profile.weeklyMiles, profile.peakMiles);
+	let previousGain = Math.min(profile.weeklyGain, profile.peakGain);
 	let previousLong = profile.longestRun;
 	let peak = previousBuild;
 	let peakGain = previousGain;
-	const longCeiling =
+	const longCeiling = Math.min(
+		300 / profile.trailPace,
 		profile.raceMiles < 26.2
 			? Math.max(10, profile.raceMiles)
-			: Math.min(26, profile.raceMiles * 0.7);
+			: Math.min(26, profile.raceMiles * 0.7)
+	);
+	previousLong = Math.min(previousLong, longCeiling);
+	const strengthDays = strengthDayOrder.slice(0, profile.strengthDays);
 	return Array.from({ length: totalWeeks }, (_, index) => {
 		const weekStart = addDays(start, index * 7);
 		const remaining = totalWeeks - index;
@@ -158,14 +222,13 @@ export const buildPlan = (profile: Profile): Week[] => {
 				profile.peakMiles,
 				previousBuild * (1 + profile.growthPercent / 100)
 			);
-			// Gain progresses separately; do not force race density onto a flat baseline.
 			previousGain = Math.min(profile.peakGain, previousGain + Math.max(200, previousGain * 0.1));
 			previousLong = Math.min(longCeiling, previousLong * 1.08);
 		}
 		peak = Math.max(peak, previousBuild);
 		peakGain = Math.max(peakGain, previousGain);
 		const taperFactor = remaining === 3 ? 0.75 : remaining === 2 ? 0.5 : 0.18;
-		const miles = Math.round(
+		const miles = Math.floor(
 			isTaper ? peak * taperFactor : previousBuild * (isRecovery ? 0.75 : 1)
 		);
 		const gain =
@@ -182,40 +245,30 @@ export const buildPlan = (profile: Profile): Week[] => {
 						: index < Math.ceil(buildWeeks * 0.7)
 							? 'Build'
 							: 'Race specific';
-		const strengthSets = isTaper ? (remaining === 3 ? 2 : 0) : isRecovery || index < 2 ? 2 : 3;
+		const strengthSets = isTaper
+			? remaining === 3
+				? 2
+				: 0
+			: isRecovery || index < 2 || phase === 'Race specific'
+				? 2
+				: 3;
 		const focus = isRaceWeek
-			? 'Arrive rested. No fitness chasing. Prepare kit, travel, and your pacing plan.'
+			? 'Arrive rested. No fitness chasing. Prepare kit, travel, and pacing.'
 			: isTaper
-				? 'Reduce volume, keep easy rhythm. No heavy lifting or hard descents in the final two weeks.'
+				? 'Reduce the load. Main weighted sessions stop in the final two weeks; support work is brief and optional.'
 				: isRecovery
-					? 'Absorb the work. Easy terrain, lighter kettlebells, and extra sleep. Do not make up missed miles.'
+					? 'Absorb the work. Lower mileage, lighter strength, and extra sleep. No catch-up workouts.'
 					: phase === 'Foundation'
-						? 'Conversational running, consistent strength, and short controlled descents. Build the habit first.'
+						? 'Conversational running, consistent strength, and gradually introduced descents.'
 						: phase === 'Build'
-							? 'Add sustained power hiking and controlled downhill exposure. Rehearse fueling on long runs.'
-							: 'Practice race terrain, gear, and run–hike pacing. One familiar night segment, with a safe route and light.';
-		const sessions: Session[] = [];
-		const longMiles = Math.min(
-			Math.round(miles * 0.36),
-			Math.round(previousLong),
-			Math.max(1, Math.round(longCeiling)),
-			isTaper ? Math.round(miles * 0.32) : 26
+							? 'Build easy volume and sustained power hiking. Rehearse fueling on long runs.'
+							: 'Practice race terrain, gear, and run–hike pacing. Maintain strength with less lifting volume.';
+		const runMiles = distributeMileage(
+			miles,
+			profile.runDays,
+			previousLong,
+			Math.min(longCeiling, previousLong, isTaper ? miles * 0.32 : 26)
 		);
-		const sundayMiles = Math.round(miles * 0.18);
-		const tuesdayMiles = Math.round(miles * 0.15);
-		const wednesdayMiles = profile.runDays >= 5 ? Math.round(miles * 0.14) : 0;
-		const fridayMiles = profile.runDays === 6 ? Math.round(miles * 0.08) : 0;
-		const thursdayMiles =
-			miles - longMiles - sundayMiles - tuesdayMiles - wednesdayMiles - fridayMiles;
-		const runMiles = [
-			0,
-			tuesdayMiles,
-			wednesdayMiles,
-			thursdayMiles,
-			fridayMiles,
-			longMiles,
-			sundayMiles
-		].map((distance) => Math.min(distance, Math.max(1, Math.round(previousLong))));
 		const allocatedGain =
 			Math.round(
 				(gain * runMiles.reduce((sum, distance) => sum + distance, 0)) / Math.max(1, miles) / 50
@@ -230,6 +283,7 @@ export const buildPlan = (profile: Profile): Week[] => {
 			0
 		];
 		runGain[6] = Math.max(0, allocatedGain - runGain[1] - runGain[3] - runGain[5]);
+		const sessions: Session[] = [];
 		for (let day = 0; day < 7; day++) {
 			const date = addDays(weekStart, day);
 			if (date < profile.startDate || date > profile.raceDate) continue;
@@ -239,7 +293,9 @@ export const buildPlan = (profile: Profile): Week[] => {
 				distance: number,
 				elevation: number,
 				detail: string,
-				workout?: 'A' | 'B'
+				workout?: Session['workout'],
+				strengthStyle?: Session['strengthStyle'],
+				sets?: number
 			) =>
 				sessions.push({
 					id: `${date}-${kind}${workout ?? ''}`,
@@ -249,7 +305,9 @@ export const buildPlan = (profile: Profile): Week[] => {
 					miles: distance,
 					gain: elevation,
 					detail,
-					workout
+					workout,
+					strengthStyle,
+					sets
 				});
 			if (date === profile.raceDate) {
 				pushSession(
@@ -257,12 +315,17 @@ export const buildPlan = (profile: Profile): Week[] => {
 					profile.raceName || 'Goal race',
 					profile.raceMiles,
 					profile.raceGain,
-					'Start conservatively. Hike climbs early, protect the quads, and use the fueling and gear you rehearsed.'
+					'Start conservatively. Use the pacing, gear, and fueling you rehearsed.'
 				);
 				continue;
 			}
-			if (daysBetween(date, profile.raceDate) <= 6) {
-				const daysToRace = daysBetween(date, profile.raceDate);
+			const daysToRace = daysBetween(date, profile.raceDate);
+			const isFinalWeek = daysToRace <= 6;
+			const isMainStrength = day === 1 || day === 3;
+			const isStrengthDay =
+				strengthDays.includes(day) &&
+				(isMainStrength ? strengthSets > 0 && !isFinalWeek : daysToRace >= 3);
+			if (isFinalWeek) {
 				if (daysToRace === 4 || daysToRace === 2)
 					pushSession(
 						'run',
@@ -271,71 +334,81 @@ export const buildPlan = (profile: Profile): Week[] => {
 						0,
 						'20–35 minutes easy at RPE 2–3. Stop fresh.'
 					);
-				else
+				else if (!isStrengthDay)
 					pushSession(
 						'rest',
 						'Rest & prepare',
 						0,
 						0,
-						'Prioritize sleep, familiar meals, kit, and logistics. No last-minute training.'
+						'Sleep, familiar meals, kit, and logistics. No last-minute training.'
 					);
-				continue;
-			}
-			if (!runMiles[day]) {
+			} else if (runMiles[day] > 0) {
+				const isEasyWeek = isRecovery || isTaper || index < 2;
+				const title =
+					day === 0 || day === 4
+						? 'Short recovery run'
+						: day === 1
+							? isEasyWeek
+								? 'Easy rolling trails'
+								: 'Uphill endurance'
+							: day === 2
+								? 'Easy aerobic run'
+								: day === 3
+									? 'Steady trail miles'
+									: day === 5
+										? 'Long trail run / hike'
+										: 'Easy time on feet';
+				const detail =
+					day === 0 || day === 4
+						? 'RPE 2–3. Short and genuinely easy. Seven days spreads volume; it does not add mileage. Replace with rest if recovery slips.'
+						: day === 1
+							? isEasyWeek
+								? 'RPE 3–4. Comfortable conversation; hike steep grades.'
+								: 'Warm up 15 min. Within the mileage, 4–6 × 3 min uphill at RPE 6 with easy recovery. Shorten reps if the total run cannot include a warm-up and cool-down.'
+							: day === 5
+								? 'RPE 3–4; run–hike on race-like terrain. Cap at 5 hours. Rehearse fuel and fluids. Add controlled descents gradually; do not force both time and mileage.'
+								: day === 6
+									? 'RPE 2–3. Easy time on feet only if recovered enough. Shorten, walk, or rest if gait changes or soreness persists.'
+									: 'RPE 3–4, full-sentence effort. Comfortable aerobic miles; use terrain you can recover from.';
+				pushSession('run', title, runMiles[day], runGain[day], detail);
+			} else if (!isStrengthDay)
 				pushSession(
 					'rest',
 					'Rest & mobility',
 					0,
 					0,
-					'Rest, or 10–15 minutes of comfortable ankle and hip mobility. No catch-up workouts.'
+					'Rest, or comfortable ankle and hip mobility. No catch-up workouts.'
 				);
-				continue;
-			}
-			const isEasyWeek = isRecovery || isTaper || index < 2;
-			const title =
-				day === 1
-					? isEasyWeek
-						? 'Easy rolling trails'
-						: 'Uphill endurance'
-					: day === 2
-						? 'Easy aerobic run'
-						: day === 3
-							? 'Steady trail miles'
-							: day === 5
-								? 'Long trail run / hike'
-								: 'Easy time on feet';
-			const detail =
-				day === 1
-					? isEasyWeek
-						? 'RPE 3–4. Comfortable conversation; hike steep grades.'
-						: 'Warm up 15 min. Within the mileage, 4–6 × 3 min uphill at RPE 6, easy walk/jog down; cool down. Hike if form fades.'
-					: day === 5
-						? 'RPE 3–4; run–hike on race-like terrain. Cap at 5 hours even if mileage is unfinished. Practice familiar fuel and fluids; log what worked. Add gentle descents gradually, never downhill sprints.'
-						: day === 6
-							? 'RPE 2–3. Easy run–hike on tired legs only if recovered enough. Shorten or walk if gait changes or soreness persists.'
-							: day === 4
-								? 'Short recovery run'
-								: day === 3
-									? 'RPE 3–4. Include relaxed power hiking and short, controlled descents. Keep it easy before strength.'
-									: 'RPE 3–4. Full-sentence effort on forgiving terrain. The purpose is aerobic volume, not pace.';
-			pushSession('run', title, runMiles[day], runGain[day], detail);
-			if (strengthSets && (day === 1 || day === 3))
+			if (isStrengthDay) {
+				const sets = isMainStrength ? strengthSets : isRecovery || isTaper ? 1 : 2;
+				const workout = dayWorkouts[day];
 				pushSession(
 					'strength',
-					day === 1 ? 'Kettlebell A · climbing' : 'Kettlebell B · descending',
+					isMainStrength
+						? day === 1
+							? 'Kettlebell A · climbing'
+							: 'Kettlebell B · descending'
+						: `Support ${workout} · ${day === 0 || day === 4 ? 'upper body & trunk' : day === 2 ? 'ankles & stability' : 'short strength practice'}`,
 					0,
 					0,
-					`${strengthSets} sets per exercise. 30–40 min after running, ideally separated by several hours. Leave 2–3 reps in reserve.`,
-					day === 1 ? 'A' : 'B'
+					isMainStrength
+						? `${sets} sets per exercise, 30–40 min. After running, ideally separated by several hours. Leave 2–3 reps in reserve.`
+						: `${sets} easy sets, 8–15 min. Light resistance and controlled trunk/stability work; leave at least 4 reps in reserve. Stop before fatigue. These are not extra heavy leg days.`,
+					workout,
+					isMainStrength ? 'main' : 'support',
+					sets
 				);
+			}
 		}
 		return {
 			index,
 			start: weekStart,
 			phase,
-			miles: sessions
-				.filter((session) => session.kind === 'run')
-				.reduce((sum, session) => sum + session.miles, 0),
+			miles: roundMiles(
+				sessions
+					.filter((session) => session.kind === 'run')
+					.reduce((sum, session) => sum + session.miles, 0)
+			),
 			gain: sessions
 				.filter((session) => session.kind === 'run')
 				.reduce((sum, session) => sum + session.gain, 0),
@@ -346,6 +419,113 @@ export const buildPlan = (profile: Profile): Week[] => {
 	});
 };
 
+export type TrainingSuggestion = {
+	referenceMiles: number;
+	referenceGain: number;
+	peakMiles: number;
+	peakGain: number;
+	peakRunHours: number;
+	mainStrengthDays: number;
+	supportDays: number;
+	mileageGap: number;
+	gainGap: number;
+	weeksAtReference: number;
+	specificHoursWeeks: number;
+	reasons: string[];
+};
+
+export const recommendationSources = [
+	{
+		title: 'Marathon Handbook · 100-mile finish plan (58-mile peak)',
+		url: 'https://marathonhandbook.com/wp-content/uploads/100-Mile-Training-Plan-Just-Finish-Miles.pdf'
+	},
+	{
+		title: 'SWAP · intermediate/advanced 100-mile plan (50–110-mile peak range)',
+		url: 'https://img1.wsimg.com/blobby/go/aed1457d-022a-41ed-950c-f06374c6ea2b/100%20Mile%20Race%20SWAP%20Plan.pdf'
+	},
+	{
+		title: 'Hoffman & Fogard · 100-mile finishers (about 80-mile median peak)',
+		url: 'https://www.wser.org/wp-content/uploads/research/Hoffman-Fogard.-Int-J-Sports-Physiol-Perform-2011.pdf'
+	},
+	{
+		title: 'CTS / Jason Koop · consistent training time for 100 miles',
+		url: 'https://trainright.com/how-much-do-you-need-to-train-for-a-100-mile-ultramarathon/'
+	},
+	{
+		title: 'Strength frequency · running-economy systematic review',
+		url: 'https://pubmed.ncbi.nlm.nih.gov/26694507/'
+	}
+] as const;
+
+export const suggestTraining = (profile: Profile): TrainingSuggestion | null => {
+	const tiers =
+		profile.raceMiles <= 13.1
+			? [30, 40]
+			: profile.raceMiles <= 26.2
+				? [40, 55]
+				: profile.raceMiles <= 40
+					? [45, 60]
+					: profile.raceMiles <= 62.2
+						? [55, 70]
+						: profile.raceMiles <= 110
+							? [60, 80]
+							: [65, 80];
+	const referenceMiles = Math.min(
+		100,
+		Math.max(profile.weeklyMiles, tiers[profile.goalFocus === 'strong' ? 1 : 0])
+	);
+	const hoursCap = Math.floor((profile.peakRunHours * 60) / profile.trailPace);
+	// A terrain-specific planning heuristic, not a published elevation prescription.
+	const referenceGain = Math.min(
+		50000,
+		Math.round((referenceMiles * profile.raceGain) / profile.raceMiles / 50) * 50
+	);
+	const candidate = {
+		...profile,
+		targetMode: 'manual' as const,
+		peakMiles: Math.min(referenceMiles, hoursCap),
+		peakGain: referenceGain
+	};
+	if (profileError(candidate)) return null;
+	const weeks = buildPlanCore(candidate);
+	const buildWeeks = weeks.filter((week) => !['Taper', 'Race week'].includes(week.phase));
+	const peakMiles = Math.floor(Math.max(5, ...buildWeeks.map((week) => week.miles)));
+	const peakGain = Math.max(0, ...buildWeeks.map((week) => week.gain));
+	const mainStrengthDays = 2;
+	const reasons = [
+		`Goal reference: ${referenceMiles} mi/week. ${profile.raceMiles >= 75 && profile.raceMiles <= 110 ? 'The 60-mile finish reference rounds the published 58-mile example; the 80-mile performance reference also aligns with an observational median. These are app choices, not research minimums.' : 'This distance tier is an app extrapolation, not a validated race-distance formula.'}`,
+		`Available time: ${profile.peakRunHours} run/hike hours at ${profile.trailPace} min/mi allows about ${hoursCap} miles. This estimate depends on your actual terrain pace; strength time is additional.`,
+		'Buildable mileage is simulated from your baseline, recent long run, cutbacks, and time to race. Frequency redistributes that volume rather than increasing it.',
+		'Elevation reference matches the course’s average gain per mile; it is a specificity heuristic, not a study-derived requirement. Progression can leave a substantial terrain gap.',
+		`Recommended: 2 main weighted sessions. Your selection schedules ${Math.min(2, profile.strengthDays)} main sessions plus ${Math.max(0, profile.strengthDays - mainStrengthDays)} light support days. Evidence supports main strength work around 2–3 times weekly; daily support is an app-designed option, not a proven superior protocol.`
+	];
+	return {
+		referenceMiles,
+		referenceGain,
+		peakMiles,
+		peakGain,
+		peakRunHours: roundMiles((peakMiles * profile.trailPace) / 60),
+		mainStrengthDays,
+		supportDays: Math.max(0, profile.strengthDays - mainStrengthDays),
+		mileageGap: roundMiles(Math.max(0, referenceMiles - peakMiles)),
+		gainGap: Math.max(0, referenceGain - peakGain),
+		weeksAtReference: buildWeeks.filter((week) => week.miles >= referenceMiles * 0.9).length,
+		specificHoursWeeks: weeks
+			.slice(-9, -3)
+			.filter((week) => (week.miles * profile.trailPace) / 60 >= 9).length,
+		reasons
+	};
+};
+
+export const resolvePlanProfile = (profile: Profile): Profile => {
+	if (profile.targetMode !== 'suggested') return profile;
+	const suggestion = suggestTraining(profile);
+	return suggestion
+		? { ...profile, peakMiles: suggestion.peakMiles, peakGain: suggestion.peakGain }
+		: profile;
+};
+
+export const buildPlan = (profile: Profile): Week[] => buildPlanCore(resolvePlanProfile(profile));
 export const strengthWorkouts = [
 	{
 		id: 'A',
@@ -410,6 +590,116 @@ export const strengthWorkouts = [
 				cue: 'Hold one bell in the rack; alternate slow knee lifts without arching the back.'
 			}
 		]
+	},
+	{
+		id: 'C',
+		name: 'Upper body & trunk',
+		subtitle: 'Monday · light support · 8–15 min',
+		exercises: [
+			{
+				name: 'Light kettlebell floor press',
+				dose: '6–8 / side',
+				cue: 'Press from the floor with a comfortable shoulder position. Use a light bell and stop well before fatigue.'
+			},
+			{
+				name: 'Supported kettlebell row',
+				dose: '6–8 / side',
+				cue: 'Support one hand on a stable surface. Keep the trunk still and the effort easy.'
+			},
+			{
+				name: 'Dead bug',
+				dose: '5–6 / side',
+				cue: 'Unweighted, slow opposite arm/leg reaches. Keep a comfortable, steady lower-back position.'
+			}
+		]
+	},
+	{
+		id: 'D',
+		name: 'Ankles & stability',
+		subtitle: 'Wednesday · light support · 8–12 min',
+		exercises: [
+			{
+				name: 'Supported calf raise',
+				dose: '6–8 / side',
+				cue: 'Use bodyweight or a very light bell. Smooth up and down; skip if calves are sore from running.'
+			},
+			{
+				name: 'Wall-supported toe raise',
+				dose: '10–12 reps',
+				cue: 'Lean against a wall with heels grounded and lift the forefoot. Keep the range comfortable.'
+			},
+			{
+				name: 'Light suitcase hold',
+				dose: '15–20 sec / side',
+				cue: 'Stand tall with a light bell. Breathe normally; stop before your posture changes.'
+			}
+		]
+	},
+	{
+		id: 'E',
+		name: 'Posture & carries',
+		subtitle: 'Friday · light support · 8–15 min',
+		exercises: [
+			{
+				name: 'Supported kettlebell row',
+				dose: '6–8 / side',
+				cue: 'Choose a light bell; no grinding reps. Brace gently and avoid rotating the trunk.'
+			},
+			{
+				name: 'Light front-rack hold',
+				dose: '15–20 sec / side',
+				cue: 'Hold a light bell in the rack. Keep the ribs and pelvis comfortably aligned.'
+			},
+			{
+				name: 'Short side plank',
+				dose: '10–20 sec / side',
+				cue: 'Use bent knees if needed. End the hold while your position is still steady.'
+			}
+		]
+	},
+	{
+		id: 'F',
+		name: 'Long-run day support',
+		subtitle: 'Saturday · brief practice · 5–10 min',
+		exercises: [
+			{
+				name: 'Easy glute bridge',
+				dose: '6–8 reps',
+				cue: 'Bodyweight only. Move comfortably and stop well before a burn develops.'
+			},
+			{
+				name: 'Dead bug',
+				dose: '4–5 / side',
+				cue: 'Slow and unweighted. This should leave you feeling fresh, not worked.'
+			},
+			{
+				name: 'Light farmer carry',
+				dose: '15–20 sec',
+				cue: 'Use light bells on level ground. Omit after a tiring long run or if balance is compromised.'
+			}
+		]
+	},
+	{
+		id: 'G',
+		name: 'Hip & trunk practice',
+		subtitle: 'Sunday · light support · 5–10 min',
+		exercises: [
+			{
+				name: 'Side-lying hip raise',
+				dose: '6–8 / side',
+				cue: 'Bodyweight hip abduction, small controlled range. Avoid rolling the pelvis.'
+			},
+			{
+				name: 'Light suitcase hold',
+				dose: '15–20 sec / side',
+				cue: 'Stand with a light bell and level shoulders. Skip when the weekend has left you fatigued.'
+			},
+			{
+				name: 'Bird dog',
+				dose: '4–5 / side',
+				cue: 'Slow opposite arm/leg reaches from hands and knees. Keep the trunk quiet.'
+			}
+		]
 	}
 ] as const;
 
@@ -427,7 +717,12 @@ export const parseBackup = (raw: string): TrainingData => {
 			raceGain: data.profile.raceGain ?? defaults.raceGain,
 			peakGain: data.profile.peakGain ?? Math.max(defaults.peakGain, data.profile.weeklyGain ?? 0),
 			growthPercent: data.profile.growthPercent ?? defaults.growthPercent,
-			runDays: data.profile.runDays ?? defaults.runDays
+			runDays: data.profile.runDays ?? defaults.runDays,
+			strengthDays: data.profile.strengthDays ?? defaults.strengthDays,
+			targetMode: data.profile.targetMode ?? 'manual',
+			goalFocus: data.profile.goalFocus ?? defaults.goalFocus,
+			peakRunHours: data.profile.peakRunHours ?? defaults.peakRunHours,
+			trailPace: data.profile.trailPace ?? defaults.trailPace
 		};
 	}
 	if (
@@ -444,7 +739,7 @@ export const parseBackup = (raw: string): TrainingData => {
 	const entries: Record<string, Entry> = {};
 	for (const [id, entry] of Object.entries(data.entries)) {
 		if (
-			!/^\d{4}-\d{2}-\d{2}-(run|strength[AB]|rest|race)$/.test(id) ||
+			!/^\d{4}-\d{2}-\d{2}-(run|strength[A-G]|rest|race)$/.test(id) ||
 			!entry ||
 			!isDate(entry.date) ||
 			!id.startsWith(entry.date) ||

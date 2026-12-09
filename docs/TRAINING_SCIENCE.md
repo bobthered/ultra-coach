@@ -24,3 +24,21 @@ Reviewed December 9, 2026. The app is a configurable planning tool. It has not b
 Race distance and gain now drive the goal display and race session. Running frequency, peak mileage/gain, and progression are configurable; the exercise split and recovery pattern remain a template rather than a sport-specific model for every possible race. Imported history can inform a baseline, but incomplete history must not be mistaken for low fitness.
 
 The next personalization step is to review 4–6 weeks of actual running and hiking, recent longest outings and recovery, prior ultras, injury history, available hours, and the course's terrain, elevation, weather, and cutoff. Set a sustainable target from that evidence; do not raise mileage simply to match another athlete's peak.
+
+## Published-plan references used for suggestions
+
+- [Marathon Handbook finish-focused 100-mile plan](https://marathonhandbook.com/wp-content/uploads/100-Mile-Training-Plan-Just-Finish-Miles.pdf): its highest non-race week is 58 miles. The app rounds this to a 60-mile finish-oriented reference, not a minimum.
+- [David and Megan Roche / SWAP intermediate–advanced 100-mile plan](https://img1.wsimg.com/blobby/go/aed1457d-022a-41ed-950c-f06374c6ea2b/100%20Mile%20Race%20SWAP%20Plan.pdf): its peak-week range is 50–110 miles, demonstrating how broadly such plans accommodate different runners. The app does not reproduce its schedule.
+- [CTS / Jason Koop on 100-mile training volume](https://trainright.com/how-much-do-you-need-to-train-for-a-100-mile-ultramarathon/): emphasizes sustained training time and uses six weeks at nine hours as a coaching reference for 100K/100-mile preparation. The app counts estimated qualifying weeks in its pre-taper block. This is not a laboratory-derived completion threshold.
+- [Balsalobre-Fernández et al., 2016 strength meta-analysis](https://pubmed.ncbi.nlm.nih.gov/26694507/): supports strength work around two to three times weekly for running economy in highly trained middle/long-distance runners. It does not establish seven-day heavy lifting or this app's support routines as superior for ultras.
+
+## How the recommendation becomes a plan
+
+1. The 100-mile reference is 60 mi/week for finishing or 80 for stronger performance. The latter also aligns approximately with the observed median peak in the Hoffman/Fogard sample. These choices are product heuristics informed by examples, not an optimal-dose equation. Higher established baseline volume can raise the reference, within the app's 100-mile/week ceiling. Other race-distance tiers are extrapolated app defaults.
+2. Available peak running hours and representative trail pace impose a mileage ceiling. Strength time is separate. The five-hour long-run limit is also converted to distance using that pace.
+3. The engine simulates baseline progression, existing cutbacks, recent-long-run constraints, and the remaining build. The resulting buildable mileage/gain become suggested-mode targets. It reports reference gaps rather than treating the lower feasible volume as proof of sufficient preparation.
+4. The gain reference uses course gain per mile multiplied by reference mileage. This is a terrain-specificity heuristic, not a study-derived weekly climbing requirement.
+5. The strength suggestion is two main sessions. A chosen frequency above two adds low-volume upper-body/trunk/stability work, not more main leg sessions. Main work uses two sets initially/recovery, three in the build, and two during the race-specific block; taper reduces or removes it. These exact doses remain app heuristics.
+6. Four to seven running days share the same weekly budget, with distances rounded to tenths and capped against recent long-run progression. Strength frequency is independent, so it can fall on non-running days. Race preparation still overrides normal frequency.
+
+Daily support routines are optional short resistance/stability practices, not a euphemism for seven demanding workouts. No source reviewed validates the generator's combined program, its individualized injury risk, or a guarantee of finishing.

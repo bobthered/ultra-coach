@@ -88,6 +88,7 @@ test('race settings change the goal and training targets', async ({ page }) => {
 	await page.getByLabel('Current weekly miles').fill('40');
 	await page.getByLabel('Current weekly gain').fill('3500');
 	await page.getByLabel('Recent longest run').fill('16');
+	await page.getByLabel('Plan targets').selectOption('manual');
 	await page.getByLabel('Desired peak').fill('70');
 	await page.getByLabel('Running days').selectOption('4');
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
@@ -98,6 +99,39 @@ test('race settings change the goal and training targets', async ({ page }) => {
 	).toBeVisible();
 	await page.reload();
 	await expect(page.locator('.eyebrow')).toContainText('31.1 miles');
+});
+
+test('daily running and strength use automatic goal-based targets without entering a peak', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Set my baseline' }).click();
+	await page.getByLabel('Running days').selectOption('7');
+	await page.getByLabel('Strength days').selectOption('7');
+	await page.getByLabel('Current weekly miles').fill('45');
+	await page.getByLabel('Current weekly gain').fill('5000');
+	await page.getByLabel('Recent longest run').fill('20');
+	await page.getByLabel('Peak run / hike hours available').fill('22');
+	await expect(page.getByLabel('Desired peak')).toHaveCount(0);
+	await expect(page.getByLabel('Training recommendation')).toContainText('80');
+	await expect(page.getByLabel('Training recommendation')).toContainText(
+		'2 main + 5 light support'
+	);
+	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
+	await expect(page.locator('.schedule .session-mark.run')).toHaveCount(7);
+	await expect(page.locator('.schedule .session-mark.strength')).toHaveCount(7);
+	await page.getByRole('button', { name: 'The full build', exact: true }).click();
+	await expect(page.locator('.season-summary')).toContainText('80 mi');
+	await page.reload();
+	await page.getByRole('button', { name: 'Plan settings', exact: true }).click();
+	await expect(page.getByLabel('Strength days')).toHaveValue('7');
+	await expect(page.getByLabel('Running days')).toHaveValue('7');
+	await expect(page.getByLabel('Plan targets')).toHaveValue('suggested');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+		true
+	);
+	await page.screenshot({ path: 'test-results/daily-plan-settings-mobile.png', fullPage: true });
 });
 
 test('Strava sync deduplicates records, avoids manual double counting, and reflects source deletions', async ({

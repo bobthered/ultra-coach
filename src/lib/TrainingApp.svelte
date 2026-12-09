@@ -4,6 +4,7 @@
 	import { Button, Input, Textarea } from 'sveltewind/components';
 	import StravaConnection from './StravaConnection.svelte';
 	import TrainingEvidence from './TrainingEvidence.svelte';
+	import PlanRecommendation from './PlanRecommendation.svelte';
 	import ImportedActivities from './ImportedActivities.svelte';
 	import {
 		ArrowDownToLine,
@@ -35,6 +36,7 @@
 		recordedTotals,
 		sessionActivities,
 		activityBaseline,
+		resolvePlanProfile,
 		type Entry,
 		type Profile,
 		type Session,
@@ -216,10 +218,11 @@
 
 	const saveProfile = (event: SubmitEvent) => {
 		event.preventDefault();
-		setupError = profileError(draft);
+		const resolved = resolvePlanProfile(draft);
+		setupError = profileError(resolved);
 		if (setupError) return;
-		persist({ ...data, profile: { ...draft, isConfirmed: true } });
-		selectedWeek = currentWeekIndex(draft);
+		persist({ ...data, profile: { ...resolved, isConfirmed: true } });
+		selectedWeek = currentWeekIndex(resolved);
 		isSetupOpen = false;
 		message = 'Plan updated. Existing workout logs are preserved.';
 	};
@@ -440,8 +443,8 @@
 			{#if !data.profile.isConfirmed}<div class="provisional">
 					<span>
 						<strong>A starting point, not a fitness assessment</strong>April 23, 2027 is assumed.
-						Sample baseline: 25 mi/week, 1,500 ft gain, 10-mile long run. Confirm your dates and
-						recent training before following this plan.
+						Sample inputs: 25 mi/week, 1,500 ft gain, 10-mile long run, 16 peak running hours, and
+						15 min/mi trail pace. Confirm these before using the suggestions.
 					</span><Button type="button" class="button-primary" onclick={openSetup}>
 						Set my baseline <ChevronRight size={16} />
 					</Button>
@@ -465,9 +468,10 @@
 						</Button>
 					</div>
 					<p>
-						Use your consistent average from the last 4–6 weeks. Choose your race and running
-						frequency. The template includes two kettlebell sessions and Monday rest. It does not
-						assess injury history or race readiness.
+						Use your consistent average from the last 4–6 weeks. Choose your race and running and
+						strength frequency. Suggested mode calculates peak targets for you from the goal,
+						baseline, time budget, and published-plan references. Seven strength days means two main
+						weighted days plus five light support days. Taper and race preparation reduce frequency.
 					</p>
 					<form onsubmit={saveProfile} class="profile-form">
 						{#if data.activities?.length}<div class="form-wide notice">
@@ -523,8 +527,55 @@
 							Running days / week<select bind:value={draft.runDays}>
 								<option value={4}>4 · Tue, Thu, Sat, Sun</option><option value={5}>
 									5 · Tue–Thu, Sat, Sun
-								</option><option value={6}>6 · Tue–Sun</option>
+								</option><option value={6}>6 · Tue–Sun</option><option value={7}>
+									7 · every day
+								</option>
 							</select>
+						</label>
+						<label>
+							Strength days / week<select bind:value={draft.strengthDays}>
+								{#each [0, 1, 2, 3, 4, 5, 6, 7] as count (count)}<option value={count}>
+										{count}{count > 2
+											? ` · 2 main + ${count - 2} light support`
+											: count === 2
+												? ' · recommended main sessions'
+												: ''}
+									</option>{/each}
+							</select>
+						</label>
+						<label>
+							Goal focus<select bind:value={draft.goalFocus}>
+								<option value="finish">Finish-focused build</option><option value="strong">
+									Stronger performance build
+								</option>
+							</select>
+						</label>
+						<label>
+							Plan targets<select bind:value={draft.targetMode}>
+								<option value="suggested">Suggest targets for me</option><option value="manual">
+									Set my own peak targets
+								</option>
+							</select>
+						</label>
+						<label>
+							Peak run / hike hours available<Input
+								type="number"
+								min="1"
+								max="60"
+								step="0.5"
+								bind:value={draft.peakRunHours}
+								required
+							/>
+						</label>
+						<label>
+							Typical trail pace · min/mi<Input
+								type="number"
+								min="5"
+								max="40"
+								step="0.5"
+								bind:value={draft.trailPace}
+								required
+							/>
 						</label>
 						<label>
 							Plan start<Input type="date" bind:value={draft.startDate} required />
@@ -556,25 +607,26 @@
 								bind:value={draft.longestRun}
 								required
 							/>
-						</label><label>
-							Desired peak · mi/week<Input
-								type="number"
-								min="5"
-								max="100"
-								bind:value={draft.peakMiles}
-								required
-							/>
-						</label>
-						<label>
-							Peak weekly gain · ft<Input
-								type="number"
-								min="0"
-								max="50000"
-								step="50"
-								bind:value={draft.peakGain}
-								required
-							/>
-						</label>
+						</label>{#if draft.targetMode === 'manual'}<label>
+								Desired peak · mi/week<Input
+									type="number"
+									min="5"
+									max="100"
+									bind:value={draft.peakMiles}
+									required
+								/>
+							</label>
+							<label>
+								Peak weekly gain · ft<Input
+									type="number"
+									min="0"
+									max="50000"
+									step="50"
+									bind:value={draft.peakGain}
+									required
+								/>
+							</label>{/if}
+						<div class="form-wide"><PlanRecommendation profile={draft} /></div>
 						<label>
 							Build progression · %<Input
 								type="number"
@@ -630,7 +682,7 @@
 								: view === 'season'
 									? `${weeks.length} weeks of endurance, strength, and deliberate recovery.`
 									: view === 'strength'
-										? 'Two purposeful sessions. One kettlebell is enough to start.'
+										? 'Main weighted sessions, supported by short, light practice on additional days.'
 										: 'Actual work, honest effort, and the things you learned.'}
 						</p>
 					</div>
@@ -698,7 +750,7 @@
 							</span>
 						</div>
 						<div>
-							<span>Kettlebell sessions</span><strong>
+							<span>Strength sessions</span><strong>
 								{week.sessions.filter((session) => session.kind === 'strength').length}<small>
 									sessions
 								</small>
@@ -806,7 +858,7 @@
 															</strong><span>
 																{number(session.gain)} ft gain
 															</span>{:else if session.kind === 'strength'}<strong>
-																{week.strengthSets} sets
+																{session.sets ?? week.strengthSets} sets
 															</strong><button
 																type="button"
 																class="inline-link"
@@ -882,6 +934,7 @@
 						</aside>
 					</div>
 				{:else if view === 'season'}
+					<PlanRecommendation profile={data.profile} />
 					<div class="season-summary">
 						<p><strong>{peakMiles} mi</strong> projected peak week</p>
 						<p><strong>{number(peakGain)} ft</strong> projected peak gain</p>
@@ -939,9 +992,11 @@
 				{:else if view === 'strength'}
 					<div class="strength-intro">
 						<p>
-							Warm up for 5–8 minutes with walking, bodyweight squats, and unloaded hinges. Use a
-							weight that leaves <strong>2–3 clean reps in reserve</strong>. Rest 90–120 seconds
-							between sets. This is strength work, not a breathless circuit.
+							For main sessions A and B, warm up for 5–8 minutes with walking, bodyweight squats,
+							and unloaded hinges. Use a weight that leaves <strong>
+								2–3 clean reps in reserve
+							</strong>. Rest 90–120 seconds between sets. Support sessions C–G are shorter and
+							lighter, with at least four reps in reserve.
 						</p>
 						<div>
 							<span class="small-label">Your equipment</span><strong>
@@ -952,7 +1007,9 @@
 						</div>
 					</div>
 					<div class="strength-columns">
-						{#each strengthWorkouts as workout (workout.id)}<section class="workout-panel">
+						{#each strengthWorkouts.filter((workout) => workout.id === 'A' || workout.id === 'B' || weeks.some( (item) => item.sessions.some((session) => session.workout === workout.id) )) as workout (workout.id)}<section
+								class="workout-panel"
+							>
 								<div class="workout-heading">
 									<span>{workout.id}</span>
 									<div>
@@ -985,21 +1042,24 @@
 							<div>
 								<h3>Build & race-specific</h3>
 								<p>
-									Use 3 sets if recovered. When every rep is controlled for two sessions, choose the
-									next manageable bell or add one rep within the range. Never increase both at once.
+									Main sessions use 3 sets in the build, then 2 during race-specific high mileage.
+									Support days use 1–2 light sets. Add load or reps only when recovered and
+									controlled; never increase both at once.
 								</p>
 							</div>
 							<div>
 								<h3>Taper</h3>
 								<p>
-									Three weeks out: 2 comfortable sets. Final two weeks: no loaded sessions. Use
-									gentle mobility and familiar easy running.
+									Three weeks out: 2 comfortable main sets. Final two weeks: no main weighted
+									sessions. Selected support days drop to one light set and stop in the final two
+									days of racing.
 								</p>
 							</div>
 						</div>
 						<p class="muted">
 							Kettlebell weights are recorded for reference; the app does not prescribe a load in
-							kilograms. Log your actual weight and reps in workout notes. Start step-downs
+							kilograms. Seven-day strength is an option, not a recommendation for seven hard
+							workouts. Log your actual weight and reps in workout notes. Start step-downs
 							unweighted and use a stable support.
 						</p>
 					</section>
