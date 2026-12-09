@@ -45,13 +45,13 @@ There is no automated test suite configured yet.
 
 The setup follows the [installation](https://sveltewind.com/getting-started/installation) and [theming](https://sveltewind.com/getting-started/theming) guides:
 
-- `src/routes/layout.css` imports Tailwind and `sveltewind/themes/palettes.css`, scans `../../node_modules/sveltewind/dist` for utility classes, and defines the attribute-based dark variant.
+- `src/routes/layout.css` imports Tailwind and `sveltewind/themes/palettes.css` and scans `../../node_modules/sveltewind/dist` for utility classes. Tailwind's default `dark:` variant follows the device's `prefers-color-scheme` setting; `color-scheme: light dark` also adapts native browser controls.
 - `src/routes/+layout.svelte` initializes the shared theme with `theme.set.theme(structuredClone(classic))`.
-- `src/app.html` selects the `violet` palette and `light` mode through `data-color` and `data-theme`.
+- `src/app.html` selects the `yellow` palette through `data-color`.
 
 Import UI components from `sveltewind/components`, attachments from `sveltewind/attachments`, and transitions from `sveltewind/transitions`. To change the style, replace `classic` with another preset such as `minimal`, `sharp`, `soft`, or `studio`. Clone presets before customizing them. Keep request-specific data out of the shared theme during server rendering.
 
-Change the root `data-color` attribute to select a palette, or set `data-theme="dark"` to enable dark styling. Preference controls and persistence are not implemented yet.
+Change the root `data-color` attribute to select a palette. Light and dark styling automatically track the device setting, including changes while the page is open, without JavaScript. An in-app appearance override is not implemented yet.
 
 ## Contributing
 
