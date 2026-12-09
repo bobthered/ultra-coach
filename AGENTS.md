@@ -40,3 +40,9 @@ Use npm for dependency management and commit the lockfile. No package scripts ar
 No testing framework, coverage threshold, or commit convention exists yet. Add tests for new behavior and bug fixes as tooling becomes available. Use descriptive names such as `feature.test.ts`.
 
 Write concise, imperative commit subjects. Pull requests should explain the change, link relevant issues, list validation performed, and include screenshots for visible UI changes. Verify responsive layouts and relevant PWA behavior, including installation and offline handling when implemented. Never commit secrets; keep private configuration on the server.
+
+## Agent Response Requirements
+
+After every user prompt, include a suggested Git commit message in the final response. Review the current working tree and summarize all outstanding changed work, including changes from earlier prompts that remain uncommitted. Use a concise, imperative subject and add a short body when needed to cover the full scope. If there are no changes, state that no commit is needed. Suggest the message without creating a commit unless explicitly requested.
+
+Every commit message must start with exactly one of these prefixes: `feat: `, `fix: `, or `refactor: `. Use `feat: ` for new functionality or requirements, `fix: ` for corrections, and `refactor: ` for restructuring without changing behavior. Apply this rule to both suggested messages and commits the user explicitly requests.

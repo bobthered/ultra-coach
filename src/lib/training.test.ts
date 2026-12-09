@@ -99,3 +99,55 @@ void test('backup validation round-trips logs and rejects corrupt records', () =
 		)
 	);
 });
+
+void test('goals and frequency change the actual race session and preserve taper before a Monday race', () => {
+	const profile = {
+		...defaultProfile('2026-12-09'),
+		raceName: 'Mountain 50K',
+		raceMiles: 31.1,
+		raceGain: 6500,
+		raceDate: '2027-04-26',
+		weeklyMiles: 40,
+		weeklyGain: 3500,
+		peakMiles: 70,
+		longestRun: 16,
+		runDays: 4
+	};
+	const weeks = buildPlan(profile);
+	assert.equal(weeks[0].sessions.filter((session) => session.kind === 'run').length, 4);
+	assert.equal(weeks[0].miles, 40);
+	const race = weeks.flatMap((week) => week.sessions).find((session) => session.kind === 'race')!;
+	assert.equal(race.title, 'Mountain 50K');
+	assert.equal(race.miles, 31.1);
+	assert.equal(race.gain, 6500);
+	assert.ok(
+		weeks
+			.flatMap((week) => week.sessions)
+			.filter((session) => session.date >= '2027-04-20' && session.kind === 'run')
+			.every((session) => session.miles <= 4)
+	);
+});
+
+void test('a short recent long run does not become an unbounded midweek workout', () => {
+	const weeks = buildPlan({ ...defaultProfile('2026-12-09'), weeklyMiles: 50, longestRun: 5 });
+	assert.ok(
+		weeks[0].sessions
+			.filter((session) => session.kind === 'run')
+			.every((session) => session.miles <= 5)
+	);
+	assert.ok(weeks[0].miles < 50);
+});
+
+void test('older saved profiles acquire configurable goal fields without losing logs', () => {
+	const profile = defaultProfile('2026-12-09');
+	const oldProfile = Object.fromEntries(
+		Object.entries(profile).filter(
+			([key]) =>
+				!['raceName', 'raceMiles', 'raceGain', 'peakGain', 'growthPercent', 'runDays'].includes(key)
+		)
+	);
+	const migrated = parseBackup(JSON.stringify({ version: 1, profile: oldProfile, entries: {} }));
+	assert.equal(migrated.profile.raceMiles, 100);
+	assert.equal(migrated.profile.raceGain, 18000);
+	assert.equal(migrated.profile.weeklyMiles, 25);
+});

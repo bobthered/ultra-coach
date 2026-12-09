@@ -40,6 +40,70 @@ body {
 	line-height: 1.55;
 }
 
+select {
+	width: 100%;
+	min-height: 44px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 10px 12px;
+	background: var(--page);
+	color: var(--ink);
+	font: inherit;
+}
+.strava-panel {
+	padding: 28px 24px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	margin-top: 40px;
+}
+.strava-panel > p {
+	color: var(--secondary);
+	font-size: 13px;
+	line-height: 1.8;
+	margin: 12px 0;
+}
+.strava-panel details {
+	font-size: 12px;
+	color: var(--secondary);
+	margin-top: 16px;
+}
+.strava-panel details p {
+	margin-top: 12px;
+}
+.sync-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	margin: 20px 0;
+}
+.sync-actions > a {
+	text-decoration: none;
+}
+.imported-label {
+	color: var(--accent-ink) !important;
+}
+.imported-journal {
+	margin-bottom: 32px;
+}
+.training-evidence ul {
+	padding-left: 20px;
+}
+.training-evidence li {
+	margin: 16px 0;
+	line-height: 1.8;
+}
+@media (max-width: 720px) {
+	.strava-panel .section-heading {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.strava-panel {
+		padding: 20px;
+	}
+}
+
 * {
 	box-sizing: border-box;
 }

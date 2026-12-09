@@ -78,3 +78,86 @@ test('manifest and icons are served with installable dimensions', async ({ reque
 		expect(`${image.readUInt32BE(16)}x${image.readUInt32BE(20)}`).toBe(icon.sizes);
 	}
 });
+
+test('race settings change the goal and training targets', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Set my baseline' }).click();
+	await page.getByLabel('Goal / race name').fill('Mountain 50K');
+	await page.getByLabel('Race distance').fill('31.1');
+	await page.getByLabel('Race elevation gain').fill('6500');
+	await page.getByLabel('Current weekly miles').fill('40');
+	await page.getByLabel('Current weekly gain').fill('3500');
+	await page.getByLabel('Recent longest run').fill('16');
+	await page.getByLabel('Desired peak').fill('70');
+	await page.getByLabel('Running days').selectOption('4');
+	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
+	await expect(page.locator('.eyebrow')).toContainText('31.1 miles');
+	await expect(page.locator('.eyebrow')).toContainText('6,500 ft');
+	await expect(
+		page.locator('.weekly-stats').getByText('40', { exact: false }).first()
+	).toBeVisible();
+	await page.reload();
+	await expect(page.locator('.eyebrow')).toContainText('31.1 miles');
+});
+
+test('Strava sync deduplicates records, avoids manual double counting, and reflects source deletions', async ({
+	page
+}) => {
+	let syncCount = 0;
+	await page.route('**/api/strava/status', (route) =>
+		route.fulfill({ json: { isConfigured: true, isConnected: true, athleteId: 7 } })
+	);
+	const activity = {
+		id: 'strava-123',
+		date: '2026-12-08',
+		title: 'COROS ridge loop',
+		kind: 'run',
+		miles: 5.1,
+		gain: 1200,
+		minutes: 65
+	};
+	await page.route('**/api/strava/activities', (route) => {
+		syncCount++;
+		return route.fulfill({
+			json: {
+				athleteId: 7,
+				activities: syncCount === 1 ? [activity, activity] : [],
+				syncedAt: new Date().toISOString()
+			}
+		});
+	});
+	await page.goto('/');
+	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Add notes', exact: true }).first().click();
+	await page.getByLabel('Notes').fill('Legs felt good on the descents.');
+	await page.getByRole('button', { name: 'Save workout' }).click();
+	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(page.getByText('5.1 mi logged', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Training journal', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'COROS ridge loop' })).toHaveCount(1);
+	await expect(page.getByText('Legs felt good on the descents.')).toBeVisible();
+	await page.getByRole('button', { name: 'Sync now', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'COROS ridge loop' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'This week', exact: true }).click();
+	await expect(page.getByText('0 mi logged', { exact: true })).toBeVisible();
+});
+
+test('Strava endpoints keep configuration private and reject invalid authorization and cross-origin writes', async ({
+	request
+}) => {
+	const status = await request.get('/api/strava/status');
+	expect(status.status()).toBe(200);
+	expect(status.headers()['cache-control']).toContain('no-store');
+	expect(await status.json()).toMatchObject({ isConnected: false });
+	const unauthorized = await request.post('/api/strava/activities', {
+		headers: { Origin: 'https://other.example' }
+	});
+	expect(unauthorized.status()).toBe(403);
+	const callback = await request.get(
+		'/api/strava/callback?state=forged&code=should-not-be-exchanged',
+		{ maxRedirects: 0 }
+	);
+	expect(callback.status()).toBe(303);
+	expect(callback.headers()['location']).toContain('authorization-failed');
+});

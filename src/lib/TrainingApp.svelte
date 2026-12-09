@@ -1,7 +1,10 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Button, Input, Textarea } from 'sveltewind/components';
+	import StravaConnection from './StravaConnection.svelte';
+	import TrainingEvidence from './TrainingEvidence.svelte';
+	import ImportedActivities from './ImportedActivities.svelte';
 	import {
 		ArrowDownToLine,
 		ArrowUpFromLine,
@@ -29,6 +32,9 @@
 		profileError,
 		STORAGE_KEY,
 		strengthWorkouts,
+		recordedTotals,
+		sessionActivities,
+		activityBaseline,
 		type Entry,
 		type Profile,
 		type Session,
@@ -63,6 +69,7 @@
 	let workerRegistration: ServiceWorkerRegistration | undefined;
 	let logDialog: HTMLDialogElement;
 	let activeSession = $state<Session | null>(null);
+	let isImportedLog = $state(false);
 	let actualMiles = $state(0);
 	let actualGain = $state(0);
 	let actualMinutes = $state(0);
@@ -74,6 +81,7 @@
 	const weeks = $derived(buildPlan(data.profile));
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
 	const daysToRace = $derived(daysBetween(today, data.profile.raceDate));
+	const importedBaseline = $derived(activityBaseline(data.activities ?? [], today));
 	const weekEntries = $derived(
 		week
 			? Object.values(data.entries).filter(
@@ -84,14 +92,23 @@
 				)
 			: []
 	);
-	const actualWeekMiles = $derived(
-		weekEntries.filter((entry) => entry.kind === 'run').reduce((sum, entry) => sum + entry.miles, 0)
+	const weekActivities = $derived(
+		(data.activities ?? []).filter(
+			(activity) => week && activity.date >= week.start && activity.date <= addDays(week.start, 6)
+		)
 	);
-	const actualWeekGain = $derived(
-		weekEntries.filter((entry) => entry.kind === 'run').reduce((sum, entry) => sum + entry.gain, 0)
-	);
+	const totals = $derived(recordedTotals(weekEntries, weekActivities));
+	const actualWeekMiles = $derived(totals.miles);
+	const actualWeekGain = $derived(totals.gain);
 	const completedStrength = $derived(
-		weekEntries.filter((entry) => entry.kind === 'strength').length
+		new Set([
+			...weekEntries
+				.filter((entry) => entry.kind === 'strength' && !entry.isImportedNote)
+				.map((entry) => entry.date),
+			...weekActivities
+				.filter((activity) => activity.kind === 'strength')
+				.map((activity) => activity.date)
+		]).size
 	);
 	const journal = $derived(
 		Object.entries(data.entries).sort(([, a], [, b]) => b.date.localeCompare(a.date))
@@ -100,7 +117,11 @@
 	const peakGain = $derived(Math.max(0, ...weeks.map((item) => item.gain)));
 	const doneSessions = $derived(
 		week?.sessions.filter(
-			(session) => session.kind !== 'rest' && data.entries[session.id]?.status === 'done'
+			(session) =>
+				session.kind !== 'rest' &&
+				((data.entries[session.id]?.status === 'done' &&
+					!data.entries[session.id]?.isImportedNote) ||
+					sessionActivities(session, data.activities ?? []).length > 0)
 		).length ?? 0
 	);
 	const totalSessions = $derived(
@@ -210,9 +231,17 @@
 	const openLog = (session: Session) => {
 		activeSession = session;
 		const entry = data.entries[session.id];
-		actualMiles = entry?.miles ?? 0;
-		actualGain = entry?.gain ?? 0;
-		actualMinutes = entry?.minutes ?? 0;
+		const imported = sessionActivities(session, data.activities ?? []);
+		isImportedLog = imported.length > 0 || entry?.isImportedNote === true;
+		actualMiles = imported.length
+			? imported.reduce((sum, activity) => sum + activity.miles, 0)
+			: (entry?.miles ?? 0);
+		actualGain = imported.length
+			? imported.reduce((sum, activity) => sum + activity.gain, 0)
+			: (entry?.gain ?? 0);
+		actualMinutes = imported.length
+			? imported.reduce((sum, activity) => sum + activity.minutes, 0)
+			: (entry?.minutes ?? 0);
 		actualRpe = entry?.rpe ?? 3;
 		notes = entry?.notes ?? '';
 		logError = '';
@@ -234,19 +263,20 @@
 			logError = 'Enter valid non-negative totals and an effort from 1–10.';
 			return;
 		}
-		if (status === 'done' && actualMinutes <= 0) {
+		if (status === 'done' && !isImportedLog && actualMinutes <= 0) {
 			logError = 'Add the actual time spent on this workout.';
 			return;
 		}
 		const isDistanceSession = activeSession.kind === 'run' || activeSession.kind === 'race';
 		const entry: Entry = {
+			...(isImportedLog ? { isImportedNote: true } : {}),
 			date: activeSession.date,
 			title: activeSession.title,
 			kind: activeSession.kind,
 			status,
-			miles: status === 'done' && isDistanceSession ? actualMiles : 0,
-			gain: status === 'done' && isDistanceSession ? actualGain : 0,
-			minutes: status === 'done' ? actualMinutes : 0,
+			miles: status === 'done' && isDistanceSession && !isImportedLog ? actualMiles : 0,
+			gain: status === 'done' && isDistanceSession && !isImportedLog ? actualGain : 0,
+			minutes: status === 'done' && !isImportedLog ? actualMinutes : 0,
 			rpe: actualRpe,
 			notes
 		};
@@ -315,10 +345,10 @@
 </script>
 
 <svelte:head>
-	<title>Ultra Coach · The road to 100</title>
+	<title>Ultra Coach · {data.profile.raceName}</title>
 	<meta
 		name="description"
-		content="A local-first 100-mile trail training plan, kettlebell strength program, and offline training journal."
+		content="A local-first trail training planner with configurable race goals, Strava activity sync, kettlebell strength, and an offline journal."
 	/>
 </svelte:head>
 
@@ -327,7 +357,7 @@
 	<aside class="sidebar">
 		<a class="wordmark" href={resolve('/')} aria-label="Ultra Coach home">
 			<Mountain size={24} strokeWidth={1.5} /><span>
-				Ultra Coach<span class="wordmark-sub">A hundred miles starts here</span>
+				Ultra Coach<span class="wordmark-sub">The work behind your next start line</span>
 			</span>
 		</a>
 		<nav aria-label="Training views">
@@ -346,8 +376,8 @@
 		</nav>
 		<div class="sidebar-race">
 			<span class="small-label">The objective</span><span class="race-number">
-				100<span>mi</span>
-			</span><span>18,000 ft of climbing</span><strong>
+				{number(data.profile.raceMiles)}<span>mi</span>
+			</span><span>{number(data.profile.raceGain)} ft of climbing</span><strong>
 				{formatDate(data.profile.raceDate, { month: 'long', day: 'numeric', year: 'numeric' })}
 			</strong>
 			<div class="race-rule"></div>
@@ -363,7 +393,7 @@
 			<Button type="button" class="nav-button" onclick={openSetup} aria-expanded={isSetupOpen}>
 				<Settings2 size={18} strokeWidth={1.5} />Plan settings
 			</Button><span class="device-note">
-				Your plan. Your device.<br />No account or cloud sync.
+				Your plan. Your device.<br />Optional Strava activity sync.
 			</span>
 		</div>
 	</aside>
@@ -435,11 +465,67 @@
 						</Button>
 					</div>
 					<p>
-						Use your consistent average from the last 4–6 weeks. This template assumes five running
-						days, two kettlebell sessions, and rest on Monday and Friday. It does not assess injury
-						history or race readiness.
+						Use your consistent average from the last 4–6 weeks. Choose your race and running
+						frequency. The template includes two kettlebell sessions and Monday rest. It does not
+						assess injury history or race readiness.
 					</p>
 					<form onsubmit={saveProfile} class="profile-form">
+						{#if data.activities?.length}<div class="form-wide notice">
+								<span>
+									Last six complete weeks ({formatDate(importedBaseline.start)}–{formatDate(
+										importedBaseline.end
+									)}): {importedBaseline.weeklyMiles} mi/week, {number(importedBaseline.weeklyGain)} ft/week
+									from runs and hikes. Missing days count as zero. Longest run in the last 30 days: {importedBaseline.longestRun}
+									mi. Check that your synced history is complete.
+								</span><Button
+									type="button"
+									class="button-secondary"
+									onclick={() => {
+										draft.weeklyMiles = importedBaseline.weeklyMiles;
+										draft.weeklyGain = importedBaseline.weeklyGain;
+										draft.longestRun = importedBaseline.longestRun;
+										draft.peakMiles = Math.max(draft.peakMiles, draft.weeklyMiles);
+										draft.peakGain = Math.max(draft.peakGain, draft.weeklyGain);
+									}}
+								>
+									Use recent training
+								</Button>
+							</div>{/if}
+						<label class="form-wide">
+							Goal / race name<Input
+								type="text"
+								maxlength={100}
+								bind:value={draft.raceName}
+								required
+							/>
+						</label>
+						<label>
+							Race distance · mi<Input
+								type="number"
+								min="3"
+								max="200"
+								step="0.1"
+								bind:value={draft.raceMiles}
+								required
+							/>
+						</label>
+						<label>
+							Race elevation gain · ft<Input
+								type="number"
+								min="0"
+								max="100000"
+								step="1"
+								bind:value={draft.raceGain}
+								required
+							/>
+						</label>
+						<label>
+							Running days / week<select bind:value={draft.runDays}>
+								<option value={4}>4 · Tue, Thu, Sat, Sun</option><option value={5}>
+									5 · Tue–Thu, Sat, Sun
+								</option><option value={6}>6 · Tue–Sun</option>
+							</select>
+						</label>
 						<label>
 							Plan start<Input type="date" bind:value={draft.startDate} required />
 						</label><label>
@@ -478,7 +564,28 @@
 								bind:value={draft.peakMiles}
 								required
 							/>
-						</label><label class="form-wide">
+						</label>
+						<label>
+							Peak weekly gain · ft<Input
+								type="number"
+								min="0"
+								max="50000"
+								step="50"
+								bind:value={draft.peakGain}
+								required
+							/>
+						</label>
+						<label>
+							Build progression · %<Input
+								type="number"
+								min="0"
+								max="8"
+								step="0.5"
+								bind:value={draft.growthPercent}
+								required
+							/>
+						</label>
+						<label class="form-wide">
 							Available kettlebells<Input
 								type="text"
 								maxlength={120}
@@ -487,10 +594,10 @@
 							/>
 						</label>
 						<p class="form-wide form-hint">
-							Peak is a ceiling, not a promise. Build weeks increase mileage by roughly 7%; every
-							fourth week backs off. Elevation grows separately. Keep a week steady or lower the
-							baseline if recovery is poor; the app never increases targets from your completion
-							rate.
+							Peak is a ceiling, not a promise. Build progression is a configurable heuristic, not a
+							scientifically validated safety threshold. Every fourth week backs off. Elevation
+							grows separately. Keep a week steady or lower the baseline if recovery is poor; the
+							app never increases targets from your completion rate.
 						</p>
 						{#if setupError}<p class="form-wide error" role="alert">{setupError}</p>{/if}
 						<div class="form-wide">
@@ -503,12 +610,16 @@
 			{:else if week}
 				<div class="page-heading">
 					<div>
-						<span class="eyebrow">100 miles · 18,000 ft · {formatDate(data.profile.raceDate)}</span>
+						<span class="eyebrow">
+							{number(data.profile.raceMiles)} miles · {number(data.profile.raceGain)} ft · {formatDate(
+								data.profile.raceDate
+							)}
+						</span>
 						<h1>
 							{view === 'week'
 								? 'The work this week'
 								: view === 'season'
-									? 'The road to a hundred'
+									? `The road to ${number(data.profile.raceMiles)} miles`
 									: view === 'strength'
 										? 'Strong up. Steady down.'
 										: 'Every mile has a story'}
@@ -594,7 +705,7 @@
 							</strong><span>{completedStrength} completed</span>
 						</div>
 						<div>
-							<span>Workouts completed</span><strong>
+							<span>Workouts recorded</span><strong>
 								{doneSessions}<small>/ {totalSessions}</small>
 							</strong><progress
 								value={doneSessions}
@@ -675,6 +786,19 @@
 															<h3>{session.title}</h3>
 														</div>
 														<p>{session.detail}</p>
+														{#if sessionActivities(session, data.activities ?? []).length}<p
+																class="imported-label"
+															>
+																Strava activity recorded · {number(
+																	sessionActivities(session, data.activities ?? []).reduce(
+																		(sum, activity) => sum + activity.miles,
+																		0
+																	)
+																)} mi · {sessionActivities(session, data.activities ?? []).reduce(
+																	(sum, activity) => sum + activity.minutes,
+																	0
+																)} min. Session intent not verified.
+															</p>{/if}
 													</div>
 													<div class="session-action">
 														{#if session.kind === 'run' || session.kind === 'race'}<strong>
@@ -698,8 +822,11 @@
 																class={`log-button ${data.entries[session.id]?.status === 'done' ? 'is-done' : ''}`}
 																onclick={() => openLog(session)}
 															>
-																{#if data.entries[session.id]?.status === 'done'}<Check size={14} /> Logged{:else if data.entries[session.id]?.status === 'skipped'}Skipped
-																	· edit{:else}Log workout{/if}
+																{#if data.entries[session.id]?.isImportedNote}Edit notes{:else if data.entries[session.id]?.status === 'done'}<Check
+																		size={14}
+																	/> Logged{:else if data.entries[session.id]?.status === 'skipped'}Skipped
+																	· edit{:else if sessionActivities(session, data.activities ?? []).length}Add
+																	notes{:else}Log workout{/if}
 															</Button>{/if}
 													</div>
 												</div>{/each}
@@ -758,17 +885,19 @@
 					<div class="season-summary">
 						<p><strong>{peakMiles} mi</strong> projected peak week</p>
 						<p><strong>{number(peakGain)} ft</strong> projected peak gain</p>
-						<p><strong>3 weeks</strong> taper including race week</p>
+						<p>
+							<strong>{data.profile.raceMiles >= 50 ? 3 : 2} weeks</strong> taper including race week
+						</p>
 					</div>
 					{#if peakMiles < data.profile.peakMiles}<p class="notice">
 							The available build reaches {peakMiles} mi/week, below your requested {data.profile
 								.peakMiles}. The schedule will not force a late mileage jump.
 						</p>{/if}
-					{#if data.profile.weeklyMiles < 30 || weeks.length < 16}<p class="notice warning">
-							Your baseline or build length may be insufficient for an aggressive 100-mile build.
-							This schedule cannot establish readiness. Review the goal and timeline with an
-							experienced ultrarunning coach.
-						</p>{/if}
+					<p class="notice">
+						Course climbing averages {number(data.profile.raceGain / data.profile.raceMiles)} ft/mi. Projected
+						peak-week gain is {number(peakGain)} ft; targets do not establish race readiness. Review terrain,
+						time on feet, fueling, and recovery alongside mileage.
+					</p>
 					<div class="table-scroll">
 						<table class="season-table">
 							<caption>
@@ -787,7 +916,7 @@
 											{formatDate(item.start)}
 										</td><td>{item.phase}</td><td>
 											{item.miles} mi{#if item.phase === 'Race week'}
-												+ 100 race{/if}
+												+ {number(data.profile.raceMiles)} race{/if}
 										</td><td>{number(item.gain)} ft</td><td>
 											{item.sessions.filter((session) => session.kind === 'strength').length} sessions
 										</td><td>
@@ -875,7 +1004,8 @@
 						</p>
 					</section>
 				{:else}
-					{#if journal.length === 0}<section class="empty-journal">
+					<ImportedActivities activities={data.activities ?? []} />
+					{#if journal.length === 0 && !data.activities?.length}<section class="empty-journal">
 							<Flag size={32} strokeWidth={1.5} />
 							<h2>Your first entry starts with the work</h2>
 							<p>
@@ -901,12 +1031,16 @@
 										})}<span>
 											{entry.status === 'skipped'
 												? 'Skipped'
-												: `${entry.minutes} min · RPE ${entry.rpe}`}
+												: entry.isImportedNote
+													? 'Personal notes · activity from Strava'
+													: `${entry.minutes} min · RPE ${entry.rpe}`}
 										</span>
 									</div>
 									<div>
 										<h2>{entry.title}</h2>
-										{#if entry.kind === 'run' || entry.kind === 'race'}<p class="journal-totals">
+										{#if !entry.isImportedNote && (entry.kind === 'run' || entry.kind === 'race')}<p
+												class="journal-totals"
+											>
 												{number(entry.miles)} mi · {number(entry.gain)} ft gain
 											</p>{/if}{#if entry.notes}<p class="journal-notes">{entry.notes}</p>{/if}
 									</div>
@@ -938,6 +1072,7 @@
 						</div>{/if}
 				{/if}
 			{/if}
+			{#if isLoaded}<StravaConnection {data} onSync={persist} />{/if}
 			<section class="device-panel" aria-labelledby="device-title">
 				<div>
 					<h2 id="device-title">Device & backup</h2>
@@ -1005,43 +1140,7 @@
 			</section>
 			<footer class="app-footer">
 				<span>Train with purpose. Arrive with something left.</span>
-				<details>
-					<summary>Plan approach & sources</summary>
-					<p>
-						This is a configurable training template, not a race-readiness assessment. Exact volumes
-						and exercise doses are app defaults, not a published or medically validated protocol. It
-						uses a base/build/taper structure, regular cutbacks, easy endurance, and gradual hill
-						exposure.
-					</p>
-					<p>
-						Further reading: <a
-							href="https://www.irunfar.com/how-to-build-your-own-training-schedule"
-							target="_blank"
-							rel="noreferrer"
-						>
-							iRunFar · building a schedule
-						</a>;
-						<a
-							href="https://www.irunfar.com/pumping-iron-strength-training-for-endurance-runners"
-							target="_blank"
-							rel="noreferrer"
-						>
-							strength for endurance runners
-						</a>;
-						<a
-							href="https://www.irunfar.com/preparing-for-steep-events-when-mountains-arent-available"
-							target="_blank"
-							rel="noreferrer"
-						>
-							preparing for steep events
-						</a>.
-					</p>
-					<p>
-						Fueling, recovery, injury history, course conditions, and experience matter alongside
-						mileage. Review an aggressive build with a qualified coach, especially if this is your
-						first ultra.
-					</p>
-				</details>
+				<TrainingEvidence />
 			</footer>
 		</main>
 	</div>
@@ -1070,7 +1169,11 @@
 				<X size={18} />
 			</Button>
 		</div>
-		<p class="muted">Record what you actually did. Planned totals are not filled in for you.</p>
+		<p class="muted">
+			{isImportedLog
+				? 'Strava supplies the recorded totals. These optional notes do not duplicate the activity or verify its workout intent.'
+				: 'Record what you actually did. Planned totals are not filled in for you.'}
+		</p>
 		<form
 			onsubmit={(event) => {
 				event.preventDefault();
@@ -1078,34 +1181,34 @@
 			}}
 			class="log-form"
 		>
-			{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<label>
-					Actual distance · mi<Input
+			{#if !isImportedLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<label>
+						Actual distance · mi<Input
+							type="number"
+							min="0"
+							max="200"
+							step="0.1"
+							bind:value={actualMiles}
+							required
+						/>
+					</label><label>
+						Actual elevation gain · ft<Input
+							type="number"
+							min="0"
+							max="100000"
+							step="1"
+							bind:value={actualGain}
+							required
+						/>
+					</label>{/if}<label>
+					Duration · minutes<Input
 						type="number"
-						min="0"
-						max="200"
-						step="0.1"
-						bind:value={actualMiles}
-						required
-					/>
-				</label><label>
-					Actual elevation gain · ft<Input
-						type="number"
-						min="0"
-						max="100000"
+						min="1"
+						max="10000"
 						step="1"
-						bind:value={actualGain}
+						bind:value={actualMinutes}
 						required
 					/>
 				</label>{/if}<label>
-				Duration · minutes<Input
-					type="number"
-					min="1"
-					max="10000"
-					step="1"
-					bind:value={actualMinutes}
-					required
-				/>
-			</label><label>
 				Effort · RPE 1–10<Input
 					type="number"
 					min="1"
@@ -1125,7 +1228,12 @@
 				/>
 			</label>{#if logError}<p class="error form-wide" role="alert">{logError}</p>{/if}
 			<div class="dialog-actions form-wide">
-				<Button type="button" class="text-button" onclick={() => saveLog('skipped')}>
+				<Button
+					type="button"
+					class="text-button"
+					disabled={isImportedLog}
+					onclick={() => saveLog('skipped')}
+				>
 					Mark skipped
 				</Button><Button type="submit" class="button-primary">
 					Save workout <Check size={16} />
