@@ -1,54 +1,58 @@
-# sv
+# Ultra Coach
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Ultra Coach is a web app being built with SvelteKit, Svelte 5, and TypeScript, with a progressive web app (PWA) as the target. The repository currently contains the application scaffold and shared UI theme setup. Installability, a web app manifest, and offline support are not implemented yet.
 
-## Creating a project
+## Stack
 
-If you're seeing this, you've probably already done this step. Congrats!
+- SvelteKit and Svelte 5 with runes enabled for application code
+- TypeScript and Vite
+- Tailwind CSS 4 and [sveltewind](https://sveltewind.com) for components, attachments, transitions, and theming
+- Prettier and ESLint
+- Vercel deployment adapter
 
-```sh
-# create a new project
-npx sv create my-app
-```
+## Local development
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@1.9.0 create --template minimal --types ts --add prettier eslint tailwindcss="plugins:none" sveltekit-adapter="adapter:vercel" experimental="features:async,remoteFunctions" --install npm .
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
+Install a Node.js version supported by the dependencies, then use npm:
 
 ```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+Use `npm run dev -- --open` to open the app in your browser. On Windows, use `npm.cmd` if PowerShell blocks the `npm.ps1` launcher.
 
-To create a production version of your app:
+| Command               | Purpose                                             |
+| --------------------- | --------------------------------------------------- |
+| `npm run dev`         | Start the development server.                       |
+| `npm run build`       | Create a production build using the Vercel adapter. |
+| `npm run preview`     | Preview the production build locally.               |
+| `npm run check`       | Check Svelte and TypeScript diagnostics.            |
+| `npm run check:watch` | Run diagnostics continuously.                       |
+| `npm run lint`        | Check Prettier formatting and ESLint rules.         |
+| `npm run format`      | Format the repository with Prettier.                |
 
-```sh
-npm run build
-```
+There is no automated test suite configured yet.
 
-You can preview the production build with `npm run preview`.
+## Project structure
+
+- `src/routes/`: pages, layouts, and global `layout.css` styles.
+- `src/lib/`: reusable application code and bundled assets; imported through `#lib`.
+- `src/app.html`: HTML shell and initial color/mode attributes.
+- `static/`: public files served without processing.
+- `vite.config.ts`: SvelteKit, Tailwind, and deployment configuration.
+
+## Sveltewind theme
+
+The setup follows the [installation](https://sveltewind.com/getting-started/installation) and [theming](https://sveltewind.com/getting-started/theming) guides:
+
+- `src/routes/layout.css` imports Tailwind and `sveltewind/themes/palettes.css`, scans `../../node_modules/sveltewind/dist` for utility classes, and defines the attribute-based dark variant.
+- `src/routes/+layout.svelte` initializes the shared theme with `theme.set.theme(structuredClone(classic))`.
+- `src/app.html` selects the `violet` palette and `light` mode through `data-color` and `data-theme`.
+
+Import UI components from `sveltewind/components`, attachments from `sveltewind/attachments`, and transitions from `sveltewind/transitions`. To change the style, replace `classic` with another preset such as `minimal`, `sharp`, `soft`, or `studio`. Clone presets before customizing them. Keep request-specific data out of the shared theme during server rendering.
+
+Change the root `data-color` attribute to select a palette, or set `data-theme="dark"` to enable dark styling. Preference controls and persistence are not implemented yet.
+
+## Contributing
+
+Follow [AGENTS.md](./AGENTS.md). Use Svelte 5 conventions, arrow functions unless a standard function is required, and `is`-prefixed boolean names such as `isOpen`. Follow the configured Prettier and ESLint rules. Run `npm run check`, `npm run lint`, and `npm run build` before submitting changes.
