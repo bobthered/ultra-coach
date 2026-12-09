@@ -3,6 +3,7 @@
 	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import {
 		A,
 		Article,
@@ -39,6 +40,7 @@
 		Tr
 	} from 'sveltewind/components';
 	import TrainingEvidence from './TrainingEvidence.svelte';
+	import TreadmillGuide from './TreadmillGuide.svelte';
 	import { chartBarHeight } from './chart';
 	import PlanRecommendation from './PlanRecommendation.svelte';
 	import {
@@ -73,21 +75,38 @@
 		type Entry,
 		type Profile,
 		type Session,
-		type TrainingData
+		type TrainingData,
+		treadmillGain
 	} from '#lib/training.js';
 
 	type InstallPrompt = Event & {
 		prompt: () => Promise<void>;
 		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 	};
-	type View = 'week' | 'season' | 'strength' | 'journal';
+	type View = 'week' | 'season' | 'strength' | 'journal' | 'settings';
+	let { view = 'week' }: { view?: View } = $props();
+	const pageTitle = $derived(
+		{
+			week: 'This week',
+			season: 'The full build',
+			strength: 'Kettlebell strength',
+			journal: 'Training journal',
+			settings: 'Plan settings'
+		}[view] + ' · Ultra Coach'
+	);
 	const navigationItems = [
-		{ id: 'week', label: 'This week', appLabel: 'Week', icon: CalendarDays },
-		{ id: 'season', label: 'The full build', appLabel: 'Build', icon: Map },
-		{ id: 'strength', label: 'Kettlebell strength', appLabel: 'Strength', icon: Dumbbell },
-		{ id: 'journal', label: 'Training journal', appLabel: 'Journal', icon: Flag }
+		{ id: 'week', href: '/', label: 'This week', appLabel: 'Week', icon: CalendarDays },
+		{ id: 'season', href: '/build', label: 'The full build', appLabel: 'Build', icon: Map },
+		{
+			id: 'strength',
+			href: '/strength',
+			label: 'Kettlebell strength',
+			appLabel: 'Strength',
+			icon: Dumbbell
+		},
+		{ id: 'journal', href: '/journal', label: 'Training journal', appLabel: 'Journal', icon: Flag }
 	] as const;
-	let view = $state<View>('week');
+
 	let data = $state<TrainingData>({
 		version: 1,
 		profile: defaultProfile('2026-12-09'),
@@ -96,8 +115,8 @@
 	let draft = $state<Profile>({ ...defaultProfile('2026-12-09') });
 	let today = $state('2026-12-09');
 	let selectedWeek = $state(0);
-	let isSetupOpen = $state(false);
-	let isLoaded = $state(false);
+	const isSetupOpen = $derived(view === 'settings');
+
 	let isOnline = $state(true);
 	let isOfflineReady = $state(false);
 	let isInstalled = $state(false);
@@ -118,6 +137,12 @@
 	let actualRpe = $state(3);
 	let notes = $state('');
 	let logError = $state('');
+	let actualSurface = $state<'outdoor' | 'treadmill'>('outdoor');
+	let actualIncline = $state(0);
+	let isGainEstimated = $state(false);
+	$effect(() => {
+		if (isGainEstimated) actualGain = treadmillGain(actualMiles, actualIncline);
+	});
 	let fileInput = $state<HTMLInputElement | null>(null);
 
 	const weeks = $derived(buildPlan(data.profile));
@@ -195,7 +220,9 @@
 		}
 		draft = { ...data.profile };
 		selectedWeek = currentWeekIndex(data.profile);
-		isLoaded = true;
+		const requestedWeek = Number(new URL(window.location.href).searchParams.get('week'));
+		if (Number.isInteger(requestedWeek) && requestedWeek >= 1 && requestedWeek <= weeks.length)
+			selectedWeek = requestedWeek - 1;
 		const updateOnline = () => {
 			isOnline = navigator.onLine;
 		};
@@ -258,27 +285,16 @@
 		if (setupError) return;
 		persist({ ...data, profile: { ...resolved, isConfirmed: true } });
 		selectedWeek = currentWeekIndex(resolved);
-		isSetupOpen = false;
 		message = 'Plan updated. Existing workout logs are preserved.';
-	};
-	const openSetup = () => {
-		draft = { ...data.profile };
-		setupError = '';
-		isSetupOpen = !isSetupOpen;
-	};
-	const selectAppView = (next: View) => {
-		view = next;
-		isSetupOpen = false;
-		window.scrollTo({ top: 0, behavior: 'instant' });
-	};
-	const openAppSettings = () => {
-		if (!isSetupOpen) openSetup();
-		window.scrollTo({ top: 0, behavior: 'instant' });
+		if (!storageIssue) void goto(resolve('/'));
 	};
 	const openLog = (session: Session) => {
 		activeSession = session;
 		const entry = data.entries[session.id];
 		isNoteOnlyLog = entry?.isNoteOnly === true;
+		actualSurface = entry?.surface ?? session.surface ?? 'outdoor';
+		actualIncline = entry?.treadmillIncline ?? 0;
+		isGainEstimated = entry?.isGainEstimated ?? false;
 		actualMiles = entry?.miles ?? 0;
 		actualGain = entry?.gain ?? 0;
 		actualMinutes = entry?.minutes ?? 0;
@@ -298,9 +314,12 @@
 			actualMinutes < 0 ||
 			actualMinutes > 10000 ||
 			actualRpe < 1 ||
-			actualRpe > 10
+			actualRpe > 10 ||
+			(actualSurface === 'treadmill' &&
+				(!Number.isFinite(actualIncline) || actualIncline < 0 || actualIncline > 30))
 		) {
-			logError = 'Enter valid non-negative totals and an effort from 1–10.';
+			logError =
+				'Enter valid non-negative totals, effort from 1–10, and treadmill incline from 0–30% when applicable.';
 			return;
 		}
 		if (status === 'done' && !isNoteOnlyLog && actualMinutes <= 0) {
@@ -318,7 +337,15 @@
 			gain: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualGain : 0,
 			minutes: status === 'done' && !isNoteOnlyLog ? actualMinutes : 0,
 			rpe: actualRpe,
-			notes
+			notes,
+			...(isDistanceSession && status === 'done' && !isNoteOnlyLog
+				? {
+						surface: actualSurface,
+						...(actualSurface === 'treadmill'
+							? { treadmillIncline: actualIncline, isGainEstimated }
+							: {})
+					}
+				: {})
 		};
 		persist({ ...data, entries: { ...data.entries, [activeSession.id]: entry } });
 		isLogOpen = false;
@@ -385,7 +412,7 @@
 </script>
 
 <svelte:head>
-	<Title>Ultra Coach · {data.profile.raceName}</Title>
+	<Title value={pageTitle} />
 	<Meta
 		name="description"
 		content="A local-first trail training planner with configurable race goals, kettlebell strength, and an offline journal."
@@ -419,18 +446,22 @@
 		</A>
 		<Nav aria-label="Training views">
 			{#each navigationItems as item (item.id)}
-				<Button
-					type="button"
+				<A
 					class={`nav-button ${view === item.id ? 'is-active' : ''}` +
 						' flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink)'}
 					aria-current={view === item.id ? 'page' : undefined}
-					onclick={() => {
-						view = item.id;
-					}}
+					href={resolve(item.href)}
 				>
 					<item.icon size={18} strokeWidth={1.5} />{item.label}
-				</Button>
+				</A>
 			{/each}
+			<A
+				class="nav-button hidden items-center gap-2 px-3 py-3 text-[12px] whitespace-nowrap text-(--secondary) max-[960px]:flex max-[480px]:px-2 max-[480px]:text-[11px]"
+				href={resolve('/settings')}
+				aria-current={isSetupOpen ? 'page' : undefined}
+			>
+				<Settings2 size={18} strokeWidth={1.5} />Plan settings
+			</A>
 		</Nav>
 		<Div
 			class="sidebar-race mx-3 mt-12 mb-6 flex flex-col text-[13px] max-[960px]:hidden [&_strong]:mt-4 [&_strong]:font-normal"
@@ -452,14 +483,13 @@
 			</Span>
 		</Div>
 		<Div class="sidebar-bottom mt-auto max-[960px]:hidden">
-			<Button
-				type="button"
-				class="nav-button flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink)"
-				onclick={openSetup}
-				aria-expanded={isSetupOpen}
+			<A
+				class={`nav-button flex w-full items-center gap-3 rounded-md border-0 border-solid border-[color:currentColor] bg-[transparent] p-3 text-left text-[14px] leading-[20px] font-normal text-(--secondary) max-[960px]:w-auto max-[960px]:p-3 max-[960px]:text-[12px] max-[960px]:whitespace-nowrap max-[480px]:gap-[6px] max-[480px]:px-2 max-[480px]:text-[11px] max-[480px]:[&_svg]:hidden [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--ink) [&.is-active]:[box-shadow:inset_3px_0_var(--accent)] max-[960px]:[&.is-active]:rounded-none max-[960px]:[&.is-active]:bg-[transparent] max-[960px]:[&.is-active]:[box-shadow:inset_0_-3px_var(--accent)] [&.is-active:hover]:bg-(--accent-soft) max-[960px]:[&.is-active:hover]:bg-transparent [&:hover]:bg-(--raised) [&:hover]:text-(--ink) ${isSetupOpen ? 'is-active' : ''}`}
+				aria-current={isSetupOpen ? 'page' : undefined}
+				href={resolve('/settings')}
 			>
 				<Settings2 size={18} strokeWidth={1.5} />Plan settings
-			</Button><Span
+			</A><Span
 				class="device-note block px-3 pt-5 pb-1 text-[12px] leading-[1.7] text-(--secondary)"
 			>
 				Your plan. Your device.<Br />Saved locally. No subscription.
@@ -479,7 +509,9 @@
 							? 'Season overview'
 							: view === 'strength'
 								? 'Strength library'
-								: 'Journal'}{/if}
+								: view === 'settings'
+									? 'Plan settings'
+									: 'Journal'}{/if}
 			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}{:else}<Span
@@ -524,20 +556,19 @@
 						<X size={16} />
 					</Button>
 				</Div>{/if}
-			{#if !data.profile.isConfirmed}<Div
+			{#if !data.profile.isConfirmed && view !== 'settings'}<Div
 					class="provisional mb-10 flex items-center gap-8 border border-solid border-(--line) bg-(--accent-soft) px-6 py-5 text-[13px] text-(--secondary) max-[960px]:gap-6 max-[480px]:mb-8 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-4 max-[480px]:p-4 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-(--ink)"
 				>
 					<Span>
 						<Strong>A starting point, not a fitness assessment</Strong>April 23, 2027 is assumed.
 						Sample inputs: 25 mi/week, 1,500 ft gain, 10-mile long run, 16 peak running hours, and
 						15 min/mi trail pace. Confirm these before using the suggestions.
-					</Span><Button
-						type="button"
+					</Span><A
 						class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
-						onclick={openSetup}
+						href={resolve('/settings')}
 					>
 						Set my baseline <ChevronRight size={16} />
-					</Button>
+					</A>
 				</Div>{/if}
 			{#if isSetupOpen}
 				<Section
@@ -552,18 +583,15 @@
 							<Span class="small-label mb-2 block text-[12px] text-(--secondary)">
 								Make the plan yours
 							</Span>
-							<H2 id="settings-title">Race & training baseline</H2>
+							<H1 id="settings-title" class="text-[24px]">Race & training baseline</H1>
 						</Div>
-						<Button
-							type="button"
+						<A
 							class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-(--line) bg-(--surface) p-2 text-(--ink) [&:hover:not(:disabled)]:bg-(--raised)"
 							aria-label="Close plan settings"
-							onclick={() => {
-								isSetupOpen = false;
-							}}
+							href={resolve('/')}
 						>
 							<X size={18} />
-						</Button>
+						</A>
 					</Div>
 					<P>
 						Use your consistent average from the last 4–6 weeks. Choose your race and running and
@@ -575,6 +603,29 @@
 						onsubmit={saveProfile}
 						class="profile-form grid grid-cols-3 gap-5 max-[720px]:grid-cols-2 max-[480px]:grid-cols-1"
 					>
+						<Label>
+							Weekday running surface
+							<Select bind:value={draft.weekdayRunMode}>
+								<Option value="treadmill">Treadmill · Monday–Friday</Option>
+								<Option value="outdoor">Outdoors</Option>
+							</Select>
+						</Label>
+						<Label>
+							Treadmill maximum incline · %
+							<Input
+								type="number"
+								min="0"
+								max="30"
+								step="0.5"
+								bind:value={draft.treadmillMaxIncline}
+								required
+							/>
+						</Label>
+						<P class="form-wide col-span-full text-[12px] text-(--secondary)">
+							Enter your machine’s actual limit; 12% is only an editable starting value. This
+							setting changes weekday run instructions, not the mileage budget. Weekends retain
+							outdoor terrain goals. Change back to outdoors when the winter routine ends.
+						</P>
 						<Label class="form-wide col-[1_/_-1]">
 							Goal / race name<Input
 								type="text"
@@ -748,10 +799,7 @@
 					</Form>
 				</Section>
 			{/if}
-			{#if !isLoaded}<P class="loading px-0 py-20 text-(--secondary)" role="status">
-					Opening your training journal…
-				</P>
-			{:else if week}
+			{#if week && view !== 'settings'}
 				<Div
 					class="page-heading mb-10 flex items-end justify-between gap-8 max-[480px]:mb-8 [&_h1]:[font-family:Georgia,_'Times_New_Roman',_serif] [&_h1]:text-[clamp(32px,_3.3vw,_48px)] [&_h1]:leading-[1.12] [&_h1]:font-normal [&_h1]:tracking-[-1.5px] max-[480px]:[&_h1]:text-[36px] [&_p]:mt-3 [&_p]:text-[14px] [&_p]:text-(--secondary) max-[480px]:[&_p]:text-[13px]"
 				>
@@ -873,6 +921,7 @@
 						</Div>
 					</Div>
 				{/if}
+				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
 				{#if view === 'week' || view === 'season'}
 					<Section
 						class="build-chart mb-10 rounded-lg border border-solid border-(--line) bg-(--surface) px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-4 max-[480px]:[&_h2]:text-[16px]"
@@ -985,15 +1034,12 @@
 																{number(session.gain)} ft gain
 															</Span>{:else if session.kind === 'strength'}<Strong>
 																{session.sets ?? week.strengthSets} sets
-															</Strong><Button
-																type="button"
+															</Strong><A
 																class="inline-link border-0 border-solid border-[color:currentColor] bg-[transparent] p-0 text-[11px] text-(--secondary) underline [text-underline-offset:3px]"
-																onclick={() => {
-																	view = 'strength';
-																}}
+																href={resolve('/strength')}
 															>
 																View exercises
-															</Button>{:else}<Span>
+															</A>{:else}<Span>
 																Recovery is training
 															</Span>{/if}{#if session.kind !== 'rest'}<Button
 																type="button"
@@ -1040,15 +1086,12 @@
 									Climbing asks for force. Descending asks for control. Train both, with slow
 									lowering and single-leg work.
 								</P>
-								<Button
-									type="button"
+								<A
 									class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
-									onclick={() => {
-										view = 'strength';
-									}}
+									href={resolve('/strength')}
 								>
 									Open kettlebell program <ChevronRight size={16} />
-								</Button>
+								</A>
 							</Section>
 							<Section
 								class="note-section border-b border-b-(--line) px-1 py-6 max-[720px]:px-0 max-[720px]:pt-0 max-[720px]:pb-5 [&_.action-link]:mt-2 [&_.action-link]:text-[11px] [&_.action-link]:[white-space:normal] [&_>_svg]:mb-3 [&_>_svg]:text-(--secondary) [&_h3]:mb-2 [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-(--secondary)"
@@ -1119,17 +1162,13 @@
 										</Td><Td>{number(item.gain)} ft</Td><Td>
 											{item.sessions.filter((session) => session.kind === 'strength').length} sessions
 										</Td><Td>
-											<Button
-												type="button"
+											<A
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
 												aria-label={`Open week ${item.index + 1}`}
-												onclick={() => {
-													selectedWeek = item.index;
-													view = 'week';
-												}}
+												href={resolve('/') + '?week=' + (item.index + 1)}
 											>
 												View <ChevronRight size={14} />
-											</Button>
+											</A>
 										</Td>
 									</Tr>{/each}
 							</Tbody>
@@ -1151,13 +1190,12 @@
 								Your equipment
 							</Span><Strong>
 								{data.profile.kettlebells}
-							</Strong><Button
-								type="button"
+							</Strong><A
 								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-[transparent] px-0 py-2 text-[12px] leading-[20px] font-medium text-(--ink) [&:hover]:text-(--accent-ink) [&:hover]:underline [&:hover]:[text-underline-offset:4px]"
-								onclick={openSetup}
+								href={resolve('/settings')}
 							>
 								Edit weights
-							</Button>
+							</A>
 						</Div>
 					</Div>
 					<Div class="strength-columns grid grid-cols-2 gap-6 max-[1200px]:grid-cols-1">
@@ -1239,15 +1277,12 @@
 								Log a run or kettlebell session from your weekly plan. Actual mileage, gain, time,
 								effort, and notes will live here.
 							</P>
-							<Button
-								type="button"
+							<A
 								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-(--accent) px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-[#272921] [transition:background_150ms_ease-out] [&:hover]:bg-[#f0d353]"
-								onclick={() => {
-									view = 'week';
-								}}
+								href={resolve('/')}
 							>
 								Open this week
-							</Button>
+							</A>
 						</Section>{:else}<Div class="journal-list ">
 							{#each journal as [id, entry] (id)}<Article
 									class="journal-entry grid grid-cols-[132px_1fr_auto] gap-6 border-t border-t-(--line) px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-3 [&_h2]:text-[15px]"
@@ -1272,7 +1307,13 @@
 										{#if !entry.isNoteOnly && (entry.kind === 'run' || entry.kind === 'race')}<P
 												class="journal-totals mt-2 text-[13px] text-(--accent-ink)"
 											>
-												{number(entry.miles)} mi · {number(entry.gain)} ft gain
+												{entry.surface === 'treadmill'
+													? 'Treadmill · '
+													: entry.surface === 'outdoor'
+														? 'Outdoor · '
+														: ''}{number(entry.miles)} mi · {number(entry.gain)} ft gain{entry.isGainEstimated
+													? ' · estimated ascent'
+													: ''}
 											</P>{/if}{#if entry.notes}<P
 												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-(--secondary)"
 											>
@@ -1394,25 +1435,22 @@
 		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-5 gap-1 border-t border-t-(--line) bg-(--surface) pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
 		aria-label="App navigation"
 	>
-		{#each navigationItems as item (item.id)}<Button
-				type="button"
+		{#each navigationItems as item (item.id)}<A
 				class={`appbar-button ${view === item.id && !isSetupOpen ? 'is-active' : ''}` +
 					' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
 				aria-current={view === item.id && !isSetupOpen ? 'page' : undefined}
-				onclick={() => selectAppView(item.id)}
+				href={resolve(item.href)}
 			>
 				<item.icon size={20} strokeWidth={1.5} /><Span>{item.appLabel}</Span>
-			</Button>{/each}
-		<Button
-			type="button"
+			</A>{/each}
+		<A
 			class={`appbar-button ${isSetupOpen ? 'is-active' : ''}` +
 				' flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-0 border-solid border-[color:currentColor] bg-[transparent] p-1 text-[11px] leading-[16px] font-normal text-(--secondary) [&.is-active]:bg-(--accent-soft) [&.is-active]:text-(--accent-ink) [&.is-active:hover]:bg-(--accent-soft) [&:hover]:bg-(--raised)'}
-			aria-expanded={isSetupOpen}
-			aria-controls="plan-settings"
-			onclick={openAppSettings}
+			aria-current={isSetupOpen ? 'page' : undefined}
+			href={resolve('/settings')}
 		>
 			<Settings2 size={20} strokeWidth={1.5} /><Span>Settings</Span>
-		</Button>
+		</A>
 	</Nav>
 </Div>
 <Dialog
@@ -1450,6 +1488,49 @@
 			}}
 			class="log-form grid grid-cols-2 gap-5"
 		>
+			{#if !isNoteOnlyLog && (activeSession.kind === 'run' || activeSession.kind === 'race')}
+				<Label class="col-span-full">
+					Actual running surface
+					<Select
+						bind:value={actualSurface}
+						onchange={() => {
+							isGainEstimated = false;
+						}}
+					>
+						<Option value="outdoor">Outdoors</Option><Option value="treadmill">Treadmill</Option>
+					</Select>
+				</Label>
+				{#if actualSurface === 'treadmill'}
+					<Label>
+						Average incline · %<Input
+							type="number"
+							min="0"
+							max="30"
+							step="0.1"
+							bind:value={actualIncline}
+							required
+						/>
+					</Label>
+					<Div class="self-end">
+						<Button
+							type="button"
+							class="min-h-11 rounded-md border border-(--line) px-3 text-[12px] hover:bg-(--raised)"
+							disabled={actualMiles <= 0}
+							onclick={() => {
+								isGainEstimated = true;
+							}}
+						>
+							Use incline estimate
+						</Button>
+					</Div>
+					<P class="col-span-full text-[12px] text-(--secondary)">
+						Uses your actual belt miles and distance-weighted average incline. {isGainEstimated
+							? 'Ascent is marked as estimated and updates with miles/incline.'
+							: 'Enter measured ascent, or calculate an estimate after adding distance.'} This does not
+						count as downhill exposure.
+					</P>
+				{/if}
+			{/if}
 			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<Label>
 						Actual distance · mi<Input
 							type="number"
@@ -1466,6 +1547,9 @@
 							max="100000"
 							step="1"
 							bind:value={actualGain}
+							oninput={() => {
+								isGainEstimated = false;
+							}}
 							required
 						/>
 					</Label>{/if}<Label>

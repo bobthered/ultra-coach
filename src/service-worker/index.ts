@@ -45,7 +45,9 @@ worker.addEventListener('fetch', (event) => {
 				try {
 					return await fetch(request);
 				} catch {
-					const cached = await (await caches.open(cacheName)).match(shell);
+					const cache = await caches.open(cacheName);
+					// Serve the requested page, never a different route's app shell.
+					const cached = await cache.match(url.origin + url.pathname);
 					return (
 						cached ??
 						new Response('Open Ultra Coach once online to enable offline access.', { status: 503 })
@@ -57,7 +59,9 @@ worker.addEventListener('fetch', (event) => {
 		event.respondWith(
 			(async () => {
 				const cache = await caches.open(cacheName);
-				return (await cache.match(request)) ?? fetch(request);
+				// These whitelisted, public build assets are identical across request headers.
+				// Module requests can carry Origin while install-time precache requests do not.
+				return (await cache.match(url.href, { ignoreVary: true })) ?? fetch(request);
 			})()
 		);
 	}

@@ -8,6 +8,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
+- Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
 - Local storage with validated JSON backup export/import for manual device transfers.
@@ -74,13 +75,26 @@ Logs belong to the current browser and origin. Clearing site data or using anoth
 
 In standalone PWA mode, a fixed bottom app bar provides Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
 
+Each view is a separate prerendered route: `/` (Week), `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/?week=3` opens the third training week. All five pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline. After updating an existing installation, choose **Update app** to load the new routes.
+
+Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
+
+## Winter and treadmill training
+
+In Settings, select the weekday surface and enter the treadmill's actual maximum incline (0–30%). New profiles start with weekday treadmill mode and an editable 12% limit; older profiles retain outdoor mode until changed. This applies Monday–Friday throughout the plan until you change it, without changing weekly mileage, strength, recovery, or taper. Weekend runs retain outdoor terrain goals, subject to safe conditions.
+
+Treadmill sessions show an approximate distance-weighted average grade for the planned ascent, capped at the machine limit. A missing climbing target stays visible; the app does not add miles to compensate. Match workout effort rather than outdoor pace, keep recovery easy, and use cooling and fluids indoors. There is no universal 1% adjustment in this app. Keep gradually introduced outdoor descents and trail footing when conditions permit; incline running and kettlebell strength do not reproduce the full downhill/trail demand.
+
+Logs accept the actual surface and incline. **Use incline estimate** explicitly calculates ascent from belt miles and distance-weighted average grade, and labels it as estimated in the journal. Planned ascent is never filled in as completed work. See [the evidence and limitations](docs/TRAINING_SCIENCE.md#winter-weekdays-and-treadmill-running).
+
 ## Project structure
 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
 - `src/lib/training.ts`: typed plan generation, date helpers, exercises, and backup validation.
 - `src/lib/PlanRecommendation.svelte`: goal references, buildable target suggestions, gaps, and source explanations.
 - `src/lib/training.test.ts`: plan and data validation tests.
-- `src/routes/`: prerendered entry page, shared layout, and design styles.
+- `src/routes/`: separate prerendered pages, shared layout, and document styles.
+- `src/lib/TreadmillGuide.svelte`: winter surface guidance and research links.
 - `src/service-worker/`: versioned offline cache and its worker-specific TypeScript configuration.
 - `static/manifest.webmanifest` and `static/icons/`: PWA identity, PNG icons, maskable icon, and favicon.
 - `tests/`: production browser checks.

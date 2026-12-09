@@ -1,10 +1,9 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { theme as globalTheme, type Theme } from 'sveltewind/theme';
 
 	type Props = HTMLAttributes<HTMLTitleElement> & {
-		children?: Snippet;
+		value: string;
 		class?: string;
 		element?: HTMLTitleElement | null;
 		isVisible?: boolean;
@@ -13,7 +12,7 @@
 	};
 
 	let {
-		children,
+		value,
 		class: className = '',
 		element = $bindable(null),
 		isVisible = $bindable(true),
@@ -25,7 +24,5 @@
 </script>
 
 {#if isVisible}
-	<title {...restProps} bind:this={element} class={classes}>
-		{#if children}{@render children()}{/if}
-	</title>
+	<title {...restProps} bind:this={element} class={classes}>{value}</title>
 {/if}

@@ -8,7 +8,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
-	await page.getByRole('button', { name: 'Set my baseline' }).click();
+	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Plan start').fill('2026-12-07');
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
 	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
@@ -32,7 +32,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
 	await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Training journal', exact: true }).click();
+	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 	await expect(page.getByText('Trail loop. Fuel sat well.')).toBeVisible();
 	await context.setOffline(false);
 	expect(errors).toEqual([]);
@@ -47,9 +47,9 @@ test('mobile layouts, dark appearance, plan browsing, and invalid imports', asyn
 		true
 	);
 	await page.screenshot({ path: 'test-results/mobile-dark.png', fullPage: true });
-	await page.getByRole('button', { name: 'Kettlebell strength', exact: true }).click();
+	await page.getByRole('link', { name: 'Kettlebell strength', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Own the descent' })).toBeVisible();
-	await page.getByRole('button', { name: 'The full build', exact: true }).click();
+	await page.getByRole('link', { name: 'The full build', exact: true }).click();
 	await expect(page.getByRole('table')).toBeVisible();
 	await page.locator('input[type=file]').setInputFiles({
 		name: 'bad.json',
@@ -60,7 +60,7 @@ test('mobile layouts, dark appearance, plan browsing, and invalid imports', asyn
 	await page.getByRole('button', { name: 'Dismiss message' }).click();
 	await page.setViewportSize({ width: 1440, height: 1000 });
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.getByRole('button', { name: 'This week', exact: true }).click();
+	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await page.screenshot({ path: 'test-results/desktop-light.png', fullPage: true });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
@@ -85,7 +85,7 @@ test('manifest and icons are served with installable dimensions', async ({ reque
 
 test('race settings change the goal and training targets', async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Set my baseline' }).click();
+	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Goal / race name').fill('Mountain 50K');
 	await page.getByLabel('Race distance').fill('31.1');
 	await page.getByLabel('Race elevation gain').fill('6500');
@@ -109,7 +109,7 @@ test('daily running and strength use automatic goal-based targets without enteri
 	page
 }) => {
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Set my baseline' }).click();
+	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Running days').selectOption('7');
 	await page.getByLabel('Strength days').selectOption('7');
 	await page.getByLabel('Current weekly miles').fill('45');
@@ -124,10 +124,10 @@ test('daily running and strength use automatic goal-based targets without enteri
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
 	await expect(page.locator('.schedule .session-mark.run')).toHaveCount(7);
 	await expect(page.locator('.schedule .session-mark.strength')).toHaveCount(7);
-	await page.getByRole('button', { name: 'The full build', exact: true }).click();
+	await page.getByRole('link', { name: 'The full build', exact: true }).click();
 	await expect(page.locator('.season-summary')).toContainText('80 mi');
 	await page.reload();
-	await page.getByRole('button', { name: 'Plan settings', exact: true }).click();
+	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
 	await expect(page.getByLabel('Strength days')).toHaveValue('7');
 	await expect(page.getByLabel('Running days')).toHaveValue('7');
 	await expect(page.getByLabel('Plan targets')).toHaveValue('suggested');
@@ -163,32 +163,32 @@ for (const mode of ['standalone', 'ios'] as const) {
 		const navigation = page.getByRole('navigation', { name: 'App navigation' });
 		await expect(navigation).toBeVisible();
 		await expect(page.locator('.sidebar')).toBeHidden();
-		await expect(navigation.getByRole('button')).toHaveCount(5);
-		await expect(navigation.getByRole('button', { name: 'Week', exact: true })).toHaveCSS(
+		await expect(navigation.getByRole('link')).toHaveCount(5);
+		await expect(navigation.getByRole('link', { name: 'Week', exact: true })).toHaveCSS(
 			'font-size',
 			'11px'
 		);
 		await expect(page.getByRole('button', { name: 'Current week', exact: true })).toBeHidden();
-		await navigation.getByRole('button', { name: 'Build', exact: true }).click();
+		await navigation.getByRole('link', { name: 'Build', exact: true }).click();
 		await expect(page.getByRole('table')).toBeVisible();
-		await expect(navigation.getByRole('button', { name: 'Build', exact: true })).toHaveAttribute(
+		await expect(navigation.getByRole('link', { name: 'Build', exact: true })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		await navigation.getByRole('button', { name: 'Strength', exact: true }).click();
+		await navigation.getByRole('link', { name: 'Strength', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Own the descent' })).toBeVisible();
-		await navigation.getByRole('button', { name: 'Journal', exact: true }).click();
-		await expect(navigation.getByRole('button', { name: 'Journal', exact: true })).toHaveAttribute(
+		await navigation.getByRole('link', { name: 'Journal', exact: true }).click();
+		await expect(navigation.getByRole('link', { name: 'Journal', exact: true })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		await navigation.getByRole('button', { name: 'Settings', exact: true }).click();
+		await navigation.getByRole('link', { name: 'Settings', exact: true }).click();
 		await expect(page.getByLabel('Race date')).toBeVisible();
-		await expect(navigation.getByRole('button', { name: 'Settings', exact: true })).toHaveAttribute(
-			'aria-expanded',
-			'true'
+		await expect(navigation.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
 		);
-		await navigation.getByRole('button', { name: 'Week', exact: true }).click();
+		await navigation.getByRole('link', { name: 'Week', exact: true }).click();
 		await expect(page.getByLabel('Race date')).toBeHidden();
 		await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
 		const bar = await navigation.boundingBox();
@@ -226,4 +226,114 @@ test('browser tabs retain navigation without an app bar', async ({ page }) => {
 	const activeView = page.locator('.sidebar [aria-current="page"]');
 	await activeView.hover();
 	await expect(activeView).toHaveCSS('background-color', 'rgb(248, 241, 210)');
+});
+
+const routes = [
+	{ path: '/', title: 'This week · Ultra Coach', heading: 'The work this week' },
+	{ path: '/build', title: 'The full build · Ultra Coach', heading: 'The road to 100 miles' },
+	{
+		path: '/strength',
+		title: 'Kettlebell strength · Ultra Coach',
+		heading: 'Strong up. Steady down.'
+	},
+	{ path: '/journal', title: 'Training journal · Ultra Coach', heading: 'Every mile has a story' },
+	{ path: '/settings', title: 'Plan settings · Ultra Coach', heading: 'Race & training baseline' }
+];
+
+test('each route serves its own HTML and clean title, with client-side navigation and history', async ({
+	page,
+	request
+}) => {
+	for (const route of routes) {
+		const response = await request.get(route.path);
+		expect(response.status()).toBe(200);
+		const html = await response.text();
+		const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/)?.[1];
+		expect(title).toBe(route.title);
+		expect(html.replaceAll('&amp;', '&')).toContain(route.heading);
+	}
+	await page.goto('/');
+	await page.evaluate(() => {
+		(window as Window & { documentMarker?: string }).documentMarker = 'previous';
+	});
+	const documentRequests: string[] = [];
+	page.on('request', (request) => {
+		if (request.resourceType() === 'document') documentRequests.push(request.url());
+	});
+	await page.getByRole('link', { name: 'The full build', exact: true }).click();
+	await expect(page).toHaveURL(/\/build$/);
+	await expect(page).toHaveTitle('The full build · Ultra Coach');
+	expect(
+		await page.evaluate(() => (window as Window & { documentMarker?: string }).documentMarker)
+	).toBe('previous');
+	await page.getByRole('link', { name: 'Kettlebell strength', exact: true }).click();
+	await expect(page).toHaveURL(/\/strength$/);
+	await page.goBack();
+	await expect(page).toHaveTitle('The full build · Ultra Coach');
+	await page.goForward();
+	await expect(page).toHaveTitle('Kettlebell strength · Ultra Coach');
+	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
+	await expect(page).toHaveTitle('Training journal · Ultra Coach');
+	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
+	await expect(page).toHaveTitle('Plan settings · Ultra Coach');
+	await page.getByRole('link', { name: 'This week', exact: true }).click();
+	await expect(page).toHaveTitle('This week · Ultra Coach');
+	expect(
+		await page.evaluate(() => (window as Window & { documentMarker?: string }).documentMarker)
+	).toBe('previous');
+	expect(documentRequests).toEqual([]);
+	await page.goto('/?week=3');
+	await expect(page.locator('.week-selector h2')).toContainText('Week 03');
+});
+
+test('every prerendered page is available offline before it has been visited', async ({
+	page,
+	context
+}) => {
+	await page.goto('/');
+	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+	await page.reload();
+	await context.setOffline(true);
+	for (const route of routes.slice(1)) {
+		await page.goto(route.path);
+		await expect(page).toHaveTitle(route.title);
+		await expect(page.getByRole('heading', { name: route.heading, exact: true })).toBeVisible();
+	}
+	await context.setOffline(false);
+});
+
+test('treadmill settings and explicitly estimated ascent survive page navigation and reload', async ({
+	page
+}) => {
+	await page.goto('/settings');
+	await page.evaluate(() => {
+		(window as Window & { documentMarker?: string }).documentMarker = 'settings';
+	});
+	await page.getByLabel('Plan start').fill('2026-12-07');
+	await page.getByLabel('Weekday running surface').selectOption('treadmill');
+	await page.getByLabel('Treadmill maximum incline').fill('10');
+	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	expect(
+		await page.evaluate(() => (window as Window & { documentMarker?: string }).documentMarker)
+	).toBe('settings');
+	await expect(page.locator('.schedule')).toContainText('Treadmill: aim for about');
+	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
+	await expect(page.getByLabel('Actual running surface')).toHaveValue('treadmill');
+	await page.getByLabel('Actual distance').fill('5');
+	await page.getByLabel('Average incline').fill('5');
+	await page.getByRole('button', { name: 'Use incline estimate' }).click();
+	await expect(page.getByLabel('Actual elevation gain')).toHaveValue('1318');
+	await page.getByLabel('Duration').fill('60');
+	await page.getByRole('button', { name: 'Save workout' }).click();
+	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
+	await expect(page.locator('.journal-totals')).toContainText('Treadmill');
+	await expect(page.locator('.journal-totals')).toContainText('estimated ascent');
+	await page.reload();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(page.getByLabel('Average incline')).toHaveValue('5');
+	await expect(page.getByLabel('Actual elevation gain')).toHaveValue('1318');
+	await page.keyboard.press('Escape');
+	await page.goto('/settings');
+	await expect(page.getByLabel('Treadmill maximum incline')).toHaveValue('10');
 });

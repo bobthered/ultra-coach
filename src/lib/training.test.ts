@@ -7,8 +7,77 @@ import {
 	profileError,
 	suggestTraining,
 	resolvePlanProfile,
-	recordedTotals
+	recordedTotals,
+	treadmillGain
 } from './training.ts';
+
+void test('weekday treadmill mode preserves volume, strength, taper, and weekend terrain work', () => {
+	const outdoor = { ...defaultProfile('2026-12-09'), weekdayRunMode: 'outdoor' as const };
+	const treadmill = { ...outdoor, weekdayRunMode: 'treadmill' as const };
+	const outdoorWeeks = buildPlan(outdoor);
+	const treadmillWeeks = buildPlan(treadmill);
+	assert.deepEqual(
+		treadmillWeeks.map(({ miles, gain, strengthSets }) => ({ miles, gain, strengthSets })),
+		outdoorWeeks.map(({ miles, gain, strengthSets }) => ({ miles, gain, strengthSets }))
+	);
+	for (const session of treadmillWeeks
+		.flatMap((week) => week.sessions)
+		.filter((session) => session.kind === 'run')) {
+		const day = new Date(`${session.date}T12:00:00`).getDay();
+		assert.equal(session.surface, day === 0 || day === 6 ? 'outdoor' : 'treadmill');
+	}
+	const flat = buildPlan({ ...treadmill, treadmillMaxIncline: 0 })[0].sessions.find(
+		(session) => session.kind === 'run' && session.gain > 0
+	)!;
+	assert.match(flat.detail, /machine limit cannot reproduce/);
+	assert.match(flat.detail, /do not add mileage/);
+});
+
+void test('treadmill ascent estimates use actual belt miles and grade; old backups stay outdoor', () => {
+	assert.equal(treadmillGain(1, 10), 525);
+	assert.equal(treadmillGain(5, 5), 1318);
+	assert.equal(treadmillGain(5, 0), 0);
+	assert.equal(treadmillGain(0, 12), 0);
+	const profile = defaultProfile('2026-12-09');
+	const oldProfile = Object.fromEntries(
+		Object.entries(profile).filter(
+			([key]) => !['weekdayRunMode', 'treadmillMaxIncline'].includes(key)
+		)
+	);
+	const migrated = parseBackup(JSON.stringify({ version: 1, profile: oldProfile, entries: {} }));
+	assert.equal(migrated.profile.weekdayRunMode, 'outdoor');
+	assert.equal(migrated.profile.treadmillMaxIncline, 12);
+	assert.ok(profileError({ ...profile, treadmillMaxIncline: 31 }));
+	const data = {
+		version: 1,
+		profile,
+		entries: {
+			'2026-12-09-run': {
+				date: '2026-12-09',
+				title: 'Treadmill',
+				kind: 'run',
+				status: 'done',
+				miles: 5,
+				gain: 1318,
+				minutes: 60,
+				rpe: 4,
+				notes: 'Indoor run',
+				surface: 'treadmill',
+				treadmillIncline: 5,
+				isGainEstimated: true
+			}
+		}
+	};
+	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
+	assert.throws(() =>
+		parseBackup(
+			JSON.stringify({
+				...data,
+				entries: { '2026-12-09-run': { ...data.entries['2026-12-09-run'], surface: 'outdoor' } }
+			})
+		)
+	);
+});
 
 void test('the April Friday race lands on its actual date and is excluded from weekly training', () => {
 	const weeks = buildPlan(defaultProfile('2026-12-09'));

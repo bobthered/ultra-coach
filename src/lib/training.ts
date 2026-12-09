@@ -16,6 +16,8 @@
 	growthPercent: number;
 	runDays: number;
 	strengthDays: number;
+	weekdayRunMode: 'outdoor' | 'treadmill';
+	treadmillMaxIncline: number;
 	kettlebells: string;
 	isConfirmed: boolean;
 };
@@ -31,6 +33,7 @@ export type Session = {
 	workout?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 	strengthStyle?: 'main' | 'support';
 	sets?: number;
+	surface?: 'outdoor' | 'treadmill';
 };
 
 export type Week = {
@@ -55,6 +58,9 @@ export type Entry = {
 	minutes: number;
 	rpe: number | null;
 	notes: string;
+	surface?: 'outdoor' | 'treadmill';
+	treadmillIncline?: number;
+	isGainEstimated?: boolean;
 };
 
 export type TrainingData = {
@@ -107,6 +113,8 @@ export const defaultProfile = (today = dateKey(new Date())): Profile => ({
 	growthPercent: 7,
 	runDays: 5,
 	strengthDays: 2,
+	weekdayRunMode: 'treadmill',
+	treadmillMaxIncline: 12,
 	kettlebells: 'Add your available weights',
 	isConfirmed: false
 });
@@ -120,6 +128,10 @@ const isNumberInRange = (value: unknown, min: number, max: number): value is num
 	typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 
 export const profileError = (profile: Profile): string => {
+	if (!['outdoor', 'treadmill'].includes(profile.weekdayRunMode))
+		return 'Choose a weekday running surface.';
+	if (!isNumberInRange(profile.treadmillMaxIncline, 0, 30))
+		return 'Treadmill maximum incline must be 0–30%.';
 	if (typeof profile.raceName !== 'string' || profile.raceName.length > 100)
 		return 'Use a goal name up to 100 characters.';
 	if (!isNumberInRange(profile.raceMiles, 3, 200)) return 'Race distance must be 3–200 miles.';
@@ -152,6 +164,20 @@ export const profileError = (profile: Profile): string => {
 };
 
 const roundMiles = (value: number) => Math.round(value * 10) / 10;
+
+// Grade is rise / horizontal run; treadmill distance is treated as belt distance.
+export const treadmillGain = (miles: number, incline: number) => {
+	const grade = incline / 100;
+	return Math.round((miles * 5280 * grade) / Math.sqrt(1 + grade * grade));
+};
+
+const treadmillPrescription = (distance: number, gain: number, maximum: number) => {
+	const riseRatio = Math.min(0.99, gain / Math.max(1, distance * 5280));
+	const required = (100 * riseRatio) / Math.sqrt(1 - riseRatio * riseRatio);
+	const incline = Math.min(maximum, Math.round(required * 10) / 10);
+	const estimate = treadmillGain(distance, incline);
+	return `Treadmill: aim for about ${incline}% distance-weighted average incline over the planned miles (about ${estimate} ft estimated ascent). Adjust speed or hike to preserve the prescribed effort; warm-up and recovery stay easy. ${required > maximum ? `Your ${maximum}% machine limit cannot reproduce this session's ${gain} ft target. Record what you do; do not add mileage to chase the gap. ` : ''}Incline is an ascent estimate, not downhill or technical-trail practice.`;
+};
 const strengthDayOrder = [1, 3, 0, 2, 4, 6, 5];
 const dayWorkouts = ['C', 'A', 'D', 'B', 'E', 'F', 'G'] as const;
 
@@ -293,19 +319,30 @@ const buildPlanCore = (profile: Profile): Week[] => {
 				workout?: Session['workout'],
 				strengthStyle?: Session['strengthStyle'],
 				sets?: number
-			) =>
-				sessions.push({
+			) => {
+				const isTreadmill = kind === 'run' && day < 5 && profile.weekdayRunMode === 'treadmill';
+				return sessions.push({
 					id: `${date}-${kind}${workout ?? ''}`,
 					date,
 					kind,
-					title,
+					title: isTreadmill
+						? title
+								.replace('rolling trails', 'treadmill miles')
+								.replace('trail miles', 'treadmill miles') + ' · treadmill'
+						: title,
 					miles: distance,
 					gain: elevation,
-					detail,
+					detail: isTreadmill
+						? `${detail} ${treadmillPrescription(distance, elevation, profile.treadmillMaxIncline)}`
+						: detail,
+					...(kind === 'run'
+						? { surface: isTreadmill ? ('treadmill' as const) : ('outdoor' as const) }
+						: {}),
 					workout,
 					strengthStyle,
 					sets
 				});
+			};
 			if (date === profile.raceDate) {
 				pushSession(
 					'race',
@@ -719,7 +756,9 @@ export const parseBackup = (raw: string): TrainingData => {
 			targetMode: data.profile.targetMode ?? 'manual',
 			goalFocus: data.profile.goalFocus ?? defaults.goalFocus,
 			peakRunHours: data.profile.peakRunHours ?? defaults.peakRunHours,
-			trailPace: data.profile.trailPace ?? defaults.trailPace
+			trailPace: data.profile.trailPace ?? defaults.trailPace,
+			weekdayRunMode: data.profile.weekdayRunMode ?? 'outdoor',
+			treadmillMaxIncline: data.profile.treadmillMaxIncline ?? defaults.treadmillMaxIncline
 		};
 	}
 	if (
@@ -750,6 +789,11 @@ export const parseBackup = (raw: string): TrainingData => {
 			!isNumberInRange(entry.minutes, 0, 1000000) ||
 			(entry.rpe !== null && !isNumberInRange(entry.rpe, 1, 10)) ||
 			(isNoteOnly !== undefined && typeof isNoteOnly !== 'boolean') ||
+			(entry.surface !== undefined && !['outdoor', 'treadmill'].includes(entry.surface)) ||
+			(entry.treadmillIncline !== undefined && !isNumberInRange(entry.treadmillIncline, 0, 30)) ||
+			(entry.isGainEstimated !== undefined && typeof entry.isGainEstimated !== 'boolean') ||
+			(entry.isGainEstimated === true &&
+				(entry.surface !== 'treadmill' || entry.treadmillIncline === undefined)) ||
 			typeof entry.notes !== 'string'
 		)
 			throw new Error('A workout entry in this backup is invalid.');
@@ -763,6 +807,9 @@ export const parseBackup = (raw: string): TrainingData => {
 			minutes: entry.minutes,
 			rpe: entry.rpe,
 			notes: entry.notes,
+			...(entry.surface ? { surface: entry.surface } : {}),
+			...(entry.treadmillIncline !== undefined ? { treadmillIncline: entry.treadmillIncline } : {}),
+			...(entry.isGainEstimated !== undefined ? { isGainEstimated: entry.isGainEstimated } : {}),
 			...(isNoteOnly ? { isNoteOnly: true } : {})
 		};
 	}
