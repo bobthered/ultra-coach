@@ -9,6 +9,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
+- Compact weekly sessions with visible RPE, distance, gain, logging controls, and expandable coaching notes; strength exercises preview in a dialog.
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Guided strength circuits with 22 original animated movement illustrations, one-tap completion, optional work timers, rest timers, and local resume.
@@ -79,9 +80,15 @@ Logs belong to the current browser and origin. Clearing site data or using anoth
 
 In standalone PWA mode, a fixed bottom app bar provides Home, Day, Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
 
+The persistent layout detects installed mode and locks in-app zoom using the viewport configuration, pan-only [touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action), and gesture handlers. Pinch, double-tap, and Ctrl/Cmd zoom controls are suppressed in the installed app; normal panning and scrolling remain available. Ordinary browser tabs retain zoom. Browser or operating-system accessibility settings can override viewport limits, so the implementation also handles gesture events rather than relying on the viewport alone. Mobile text uses larger responsive sizes, with 16 px form controls to avoid focus-triggered magnification.
+
 Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (This Week), `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/week?week=3` opens the third training week; old `/?week=3` bookmarks redirect there after hydration. All seven pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline.
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
+
+## Weekly view
+
+`/week` keeps running RPE, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.
 
 ## Day view
 
@@ -124,6 +131,8 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
 - `src/lib/DayPlan.svelte`: date navigation and daily running/strength exercise details.
 - `src/lib/Dashboard.svelte`: today's sessions, actual weekly totals, recent logs, and goal overview.
+- `src/lib/WeekSession.svelte` and `StrengthPreview.svelte`: compact weekly sessions and strength exercise dialogs.
+- `src/lib/app-display.svelte.ts`: persistent installed-mode detection and zoom-gesture handling.
 - `src/lib/GuidedWorkout.svelte` and `guided.ts`: circuit sequence, one-tap completion, timers, and saved state.
 - `src/lib/StrengthSettings.svelte`, `strength-settings.ts`, and `WeightControl.svelte`: routine settings, recorded-load memory, and five-pound controls.
 - `src/lib/strength.ts`: shared kettlebell exercise catalogue.

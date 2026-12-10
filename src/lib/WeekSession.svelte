@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { Button, Details, Div, H3, P, Span, Strong, Summary } from 'sveltewind/components';
+	import { Check } from 'sveltewind/icons';
+	import { strengthWorkouts, type Entry, type Session } from './training.js';
+	let {
+		session,
+		entry,
+		rounds,
+		onLog,
+		onGuide,
+		onPreview
+	}: {
+		session: Session;
+		entry?: Entry;
+		rounds: number;
+		onLog: (session: Session) => void;
+		onGuide: (session: Session) => void;
+		onPreview: (session: Session) => void;
+	} = $props();
+	const rpe = $derived(session.detail.match(/RPE\s+\d+(?:[–-]\d+)?/)?.[0]);
+	const shortDescription = $derived(
+		session.kind === 'strength'
+			? (strengthWorkouts.find((workout) => workout.id === session.workout)?.name ??
+					'Kettlebell circuit')
+			: session.kind === 'race'
+				? 'Use your rehearsed pacing, gear, and fueling.'
+				: session.kind === 'rest'
+					? 'Recovery and comfortable mobility.'
+					: session.title.includes('Uphill')
+						? 'Warm up, then controlled uphill efforts.'
+						: session.title.includes('Long')
+							? 'Easy run–hike; practice fueling.'
+							: session.title.includes('recovery') || session.title.includes('shakeout')
+								? 'Short, easy effort. Finish fresh.'
+								: 'Comfortable aerobic effort; hike steep grades.'
+	);
+</script>
+
+<Div
+	class={`session ${session.kind === 'rest' ? 'rest-session' : ''} flex flex-wrap justify-between gap-4 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:border-dashed [&_+_.session]:border-gray-200 [&_+_.session]:pt-5 dark:[&_+_.session]:border-gray-700`}
+>
+	<Div class="session-main min-w-0 flex-1 basis-full min-[721px]:basis-52">
+		<Div class="session-title flex items-center gap-2">
+			<Span
+				class={`session-mark ${session.kind} h-1.5 w-1.5 shrink-0 ${session.kind === 'strength' ? 'rounded-[1px] bg-yellow-900 dark:bg-yellow-300' : session.kind === 'rest' ? 'rounded-full border border-gray-600 dark:border-gray-400' : session.kind === 'race' ? 'rounded-full bg-yellow-400' : 'rounded-full bg-gray-500 dark:bg-gray-400'}`}
+			/>
+			<H3
+				class={`text-[16px] leading-snug ${session.kind === 'rest' ? 'font-normal' : 'font-semibold'}`}
+			>
+				{session.title}
+			</H3>
+		</Div>
+		<Div
+			class="session-metrics mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] tabular-nums"
+		>
+			{#if session.kind === 'run' || session.kind === 'race'}<Strong>
+					{session.miles} mi
+				</Strong><Span>{session.gain.toLocaleString('en-US')} ft gain</Span><Span>
+					{rpe ?? 'RPE · race effort'}
+				</Span>
+			{:else if session.kind === 'strength'}<Strong>{rounds} circuit rounds</Strong><Span>
+					{session.strengthStyle === 'support' ? 'Light support' : '2–3 reps in reserve'}
+				</Span>{/if}
+		</Div>
+		<Details
+			class="session-details mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400"
+		>
+			<Summary
+				class="min-h-11 cursor-pointer py-2 marker:text-yellow-900 dark:marker:text-yellow-300"
+			>
+				<Span>{shortDescription}</Span><Span class="ml-2 text-[14px] underline">Details</Span>
+			</Summary>
+			<P class="session-full-details mt-2 border-l-2 border-yellow-400 pl-3">{session.detail}</P>
+		</Details>
+	</Div>
+	<Div
+		class="session-action flex w-full flex-wrap items-center gap-2 min-[721px]:w-auto min-[721px]:max-w-52 min-[721px]:justify-end"
+	>
+		{#if session.kind === 'strength'}<Button
+				type="button"
+				class="min-h-11 rounded-md border border-gray-200 px-3 text-[15px] dark:border-gray-700"
+				onclick={() => onPreview(session)}
+			>
+				View exercises
+			</Button><Button
+				type="button"
+				class="min-h-11 rounded-md bg-yellow-400 px-3 text-[15px] font-medium text-gray-950"
+				onclick={() => onGuide(session)}
+			>
+				Start guide
+			</Button>{/if}
+		{#if session.kind !== 'rest'}<Button
+				type="button"
+				class={`log-button inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[15px] ${entry?.status === 'done' ? 'is-done border-yellow-900 bg-yellow-50 dark:border-yellow-300 dark:bg-yellow-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}
+				onclick={() => onLog(session)}
+			>
+				{#if entry?.isNoteOnly}Edit notes{:else if entry?.status === 'done'}<Check
+						size={16}
+					/>Logged{:else if entry?.status === 'skipped'}Skipped · edit{:else}Log workout{/if}
+			</Button>{/if}
+	</Div>
+</Div>

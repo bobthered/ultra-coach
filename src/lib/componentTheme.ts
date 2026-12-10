@@ -17,11 +17,12 @@ export const configureComponentTheme = () => {
 		form: '',
 		h1: 'font-semibold m-0',
 		h2: 'font-semibold text-[18px] leading-[1.3] m-0',
-		h3: 'font-semibold text-[14px] leading-[1.5] m-0',
+		h3: 'font-semibold text-[14px] max-[720px]:text-[16px] leading-[1.5] m-0',
 		header: '',
 		input:
-			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
-		label: 'flex flex-col gap-2 text-[12px] text-gray-900 dark:text-gray-100',
+			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
+		label:
+			'flex flex-col gap-2 text-[12px] max-[720px]:text-[14px] text-gray-900 dark:text-gray-100',
 		li: '',
 		main: '',
 		nav: '',
@@ -31,7 +32,7 @@ export const configureComponentTheme = () => {
 			'[appearance:none] w-full h-1 block mt-5 accent-yellow-400 rounded-none bg-gray-200 dark:bg-gray-700 border-0 border-solid border-[color:currentColor] [&::-webkit-progress-bar]:bg-gray-200 [&::-webkit-progress-bar]:dark:bg-gray-700 [&::-webkit-progress-value]:bg-yellow-400 [&::-webkit-progress-value]:dark:bg-yellow-400 [&::-moz-progress-bar]:bg-yellow-400 [&::-moz-progress-bar]:dark:bg-yellow-400',
 		section: '',
 		select:
-			'w-full min-h-11 rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700',
+			'w-full min-h-11 rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 max-[720px]:text-[16px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700',
 		small: '',
 		span: '',
 		strong: 'font-semibold',
@@ -40,7 +41,7 @@ export const configureComponentTheme = () => {
 		tbody: '',
 		td: '',
 		textarea:
-			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] font-normal [outline-offset:2px] resize-y px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
+			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] font-normal [outline-offset:2px] resize-y px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
 		th: '',
 		thead: '',
 		tr: '',

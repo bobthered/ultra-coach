@@ -40,7 +40,9 @@
 	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
 	<H2 id="strength-settings-title">Strength workout settings</H2>
-	<P class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+	<P
+		class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+	>
 		Choose a routine and set your loads and recovery. Changes save on this device and apply to new
 		guided workouts. Recorded loads and rest times carry forward; your edits here override older
 		recordings. A resumed workout keeps its own settings.
@@ -106,7 +108,7 @@
 			/>
 		</Label>
 	</Div>
-	<P class="mt-6 mb-3 text-[12px] text-gray-600 dark:text-gray-400">
+	<P class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 		Load per kettlebell. Enter 0 for bodyweight; leave blank to choose later. Changing units
 		converts saved weights. Buttons adjust by 5 lb (the equivalent amount when using kg). Finish
 		every exercise before repeating the circuit. Change-side breaks are capped at 10 seconds.
@@ -126,7 +128,10 @@
 				/>
 			</Div>{/each}
 	</Div>
-	{#if error}<P role="alert" class="mt-3 text-[13px] text-red-700 dark:text-red-400">
+	{#if error}<P
+			role="alert"
+			class="mt-3 text-[13px] text-red-700 max-[720px]:text-[15px] dark:text-red-400"
+		>
 			{error}
 		</P>{/if}
 </Section>

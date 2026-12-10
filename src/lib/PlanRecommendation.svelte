@@ -20,17 +20,21 @@
 </script>
 
 <Section
-	class="plan-recommendation mx-0 mt-0 mb-6 rounded-lg border-t border-r border-b border-l-[3px] border-solid border-t-gray-200 border-r-gray-200 border-b-gray-200 border-l-yellow-400 bg-white p-6 max-[720px]:p-5 dark:border-t-gray-700 dark:border-r-gray-700 dark:border-b-gray-700 dark:border-l-yellow-400 dark:bg-gray-900 max-[720px]:[&_.section-heading]:flex-col max-[720px]:[&_.section-heading]:items-start [&_>_p]:mt-4 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:dark:text-gray-400 [&_details]:mt-4 [&_details]:text-[12px] [&_details]:leading-[1.8] [&_details]:text-gray-600 [&_details]:dark:text-gray-400 [&_details_li]:mt-3 [&_details_ul]:pl-5"
+	class="plan-recommendation mx-0 mt-0 mb-6 rounded-lg border-t border-r border-b border-l-[3px] border-solid border-t-gray-200 border-r-gray-200 border-b-gray-200 border-l-yellow-400 bg-white p-6 max-[720px]:p-5 dark:border-t-gray-700 dark:border-r-gray-700 dark:border-b-gray-700 dark:border-l-yellow-400 dark:bg-gray-900 max-[720px]:[&_.section-heading]:flex-col max-[720px]:[&_.section-heading]:items-start [&_>_p]:mt-4 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:max-[720px]:text-[14px] [&_>_p]:dark:text-gray-400 [&_details]:mt-4 [&_details]:text-[12px] [&_details]:leading-[1.8] [&_details]:text-gray-600 [&_details]:max-[720px]:text-[14px] [&_details]:dark:text-gray-400 [&_details_li]:mt-3 [&_details_ul]:pl-5"
 	aria-label="Training recommendation"
 >
 	<Div class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1">
 		<Div>
-			<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+			<Span
+				class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+			>
 				A reason for the numbers
 			</Span>
 			<H2>Suggested training load</H2>
 		</Div>
-		<Span class="small-label mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+		<Span
+			class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+		>
 			{profile.targetMode === 'suggested'
 				? 'Used to build your plan'
 				: 'Reference · manual targets selected'}
@@ -38,7 +42,7 @@
 	</Div>
 	{#if suggestion}
 		<Div
-			class="recommendation-stats grid grid-cols-3 gap-6 max-[720px]:grid-cols-1 max-[720px]:gap-5 [&_p]:mt-2 [&_p]:text-[11px] [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&_small]:text-[11px] [&_small]:font-normal [&_small]:text-gray-600 [&_small]:dark:text-gray-400 [&_span]:text-[12px] [&_span]:text-gray-600 [&_span]:dark:text-gray-400 [&_strong]:mt-2 [&_strong]:block [&_strong]:text-[26px] [&_strong]:font-medium [&_strong]:tabular-nums"
+			class="recommendation-stats grid grid-cols-3 gap-6 max-[720px]:grid-cols-1 max-[720px]:gap-5 [&_p]:mt-2 [&_p]:text-[11px] [&_p]:text-gray-600 [&_p]:max-[720px]:text-[13px] [&_p]:dark:text-gray-400 [&_small]:text-[11px] [&_small]:font-normal [&_small]:text-gray-600 [&_small]:max-[720px]:text-[13px] [&_small]:dark:text-gray-400 [&_span]:text-[12px] [&_span]:text-gray-600 [&_span]:max-[720px]:text-[14px] [&_span]:dark:text-gray-400 [&_strong]:mt-2 [&_strong]:block [&_strong]:text-[26px] [&_strong]:font-medium [&_strong]:tabular-nums"
 		>
 			<Div>
 				<Span>Goal reference</Span><Strong>
@@ -79,7 +83,7 @@
 				force a jump to close that gap. Review more preparation time, complete training history, or the
 				goal itself.
 			</P>{/if}
-		<P class="form-hint text-[12px] text-gray-600 dark:text-gray-400">
+		<P class="form-hint text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 			These are transparent planning suggestions, not a validated readiness score. The 60/80-mile
 			choices for 100-mile goals, time conversion, and elevation formula are app heuristics informed
 			by examples—not a scientific prescription. More training days do not automatically increase

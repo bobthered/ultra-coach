@@ -68,7 +68,7 @@
 		class="mb-6 flex flex-wrap items-end justify-between gap-5 border-b border-gray-200 pb-6 dark:border-gray-700"
 	>
 		<Div>
-			<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+			<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 				{selectedDate === today ? 'Today' : 'Selected day'}{selectedWeek
 					? ` · ${selectedWeek.phase}`
 					: ''}
@@ -112,7 +112,7 @@
 	<Div class="mb-6 flex flex-wrap gap-2" aria-label="Quick dates">
 		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: 'Saturday', date: saturday }] as shortcut (shortcut.label)}
 			<A
-				class={`inline-flex min-h-11 items-center rounded-md border px-4 text-[13px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
+				class={`inline-flex min-h-11 items-center rounded-md border px-4 text-[13px] max-[720px]:text-[15px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
 				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
 				aria-current={selectedDate === shortcut.date ? 'date' : undefined}
 			>
@@ -122,7 +122,7 @@
 	</Div>
 	{#if requestedDate && !isValidDate(requestedDate)}<P
 			role="status"
-			class="mb-6 text-[13px] text-gray-600 dark:text-gray-400"
+			class="mb-6 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 		>
 			That date is invalid. Showing today instead.
 		</P>{/if}
@@ -135,7 +135,9 @@
 			>
 				<Div class="mb-4 flex flex-wrap items-start justify-between gap-4">
 					<Div>
-						<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+						<Span
+							class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+						>
 							{session.kind === 'strength'
 								? `${session.sets ?? selectedWeek?.strengthSets ?? 2} sets · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
 								: session.kind === 'rest'
@@ -154,20 +156,26 @@
 							{session.miles} mi · {session.gain.toLocaleString('en-US')} ft
 						</Strong>{/if}
 				</Div>
-				<P class="mb-4 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+				<P
+					class="mb-4 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+				>
 					{session.detail}
 				</P>
 				{#if workout}
 					<Ol class="mb-5 space-y-4 border-t border-gray-200 pt-5 dark:border-gray-700">
 						{#each workout.exercises as exercise, index (exercise.name)}
 							<Li class="grid grid-cols-[24px_1fr] gap-3">
-								<Span class="text-[12px] text-gray-600 dark:text-gray-400">{index + 1}.</Span>
+								<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+									{index + 1}.
+								</Span>
 								<Div>
-									<Strong class="text-[14px]">{exercise.name}</Strong><P
-										class="mt-1 text-[13px] text-yellow-900 dark:text-yellow-300"
+									<Strong class="text-[14px] max-[720px]:text-[16px]">{exercise.name}</Strong><P
+										class="mt-1 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 									>
 										{exercise.dose} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
-									</P><P class="mt-1 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+									</P><P
+										class="mt-1 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+									>
 										{exercise.cue}
 									</P>
 								</Div>
@@ -175,7 +183,9 @@
 						{/each}
 					</Ol>
 				{/if}
-				{#if entry}<P class="mb-3 text-[13px] text-gray-600 dark:text-gray-400">
+				{#if entry}<P
+						class="mb-3 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+					>
 						{entry.isNoteOnly
 							? 'Personal note saved'
 							: entry.status === 'skipped'
@@ -184,14 +194,14 @@
 					</P>{/if}
 				{#if session.kind === 'strength'}<Button
 						type="button"
-						class="mr-3 mb-3 min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950"
+						class="mr-3 mb-3 min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
 						onclick={() => onGuide(session)}
 					>
 						Start guided workout
 					</Button>{/if}
 				{#if session.kind !== 'rest'}<Button
 						type="button"
-						class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300"
+						class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
 						onclick={() => onLog(session)}
 					>
 						{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
@@ -203,7 +213,7 @@
 				class="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
 			>
 				<H3 class="mb-3 text-[18px]">No workouts scheduled for this date</H3><P
-					class="text-[13px] leading-relaxed text-gray-600 dark:text-gray-400"
+					class="text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 				>
 					Your plan runs from {formatDate(weeks[0]?.sessions[0]?.date ?? today)} through {formatDate(
 						weeks.at(-1)?.sessions.at(-1)?.date ?? today

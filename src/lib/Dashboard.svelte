@@ -76,13 +76,15 @@
 				class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 dark:border-gray-700"
 			>
 				<Div>
-					<Span class="mb-1 block text-[12px] text-gray-600 dark:text-gray-400">
+					<Span
+						class="mb-1 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+					>
 						{formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}
 					</Span><H2 id="dashboard-today">Today’s training</H2>
 				</Div>
 				<A
 					href={resolve('/day')}
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 dark:text-yellow-300"
+					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 				>
 					Open Day <ArrowRight size={16} />
 				</A>
@@ -92,7 +94,9 @@
 				<Article class="border-b border-gray-200 py-5 first:pt-0 dark:border-gray-700">
 					<Div class="flex flex-wrap items-start justify-between gap-4">
 						<Div>
-							<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+							<Span
+								class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+							>
 								{session.kind === 'strength'
 									? 'Kettlebell strength'
 									: session.kind === 'rest'
@@ -111,7 +115,9 @@
 									: `${session.miles} mi · ${number(session.gain)} ft`}
 						</Strong>
 					</Div>
-					<P class="mt-3 max-w-160 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+					<P
+						class="mt-3 max-w-160 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+					>
 						{session.kind === 'strength'
 							? 'Open Day for the exercise list and movement cues.'
 							: session.kind === 'rest'
@@ -122,7 +128,7 @@
 					</P>
 					{#if session.kind === 'strength'}<Button
 							type="button"
-							class="mt-4 min-h-11 rounded-md border border-gray-200 px-4 text-[13px] font-medium dark:border-gray-700"
+							class="mt-4 min-h-11 rounded-md border border-gray-200 px-4 text-[13px] font-medium max-[720px]:text-[15px] dark:border-gray-700"
 							onclick={() => onGuide(session)}
 						>
 							Start guided workout
@@ -130,13 +136,13 @@
 					{#if session.kind !== 'rest'}<Div class="mt-4 flex flex-wrap items-center gap-4">
 							<Button
 								type="button"
-								class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300"
+								class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
 								onclick={() => onLog(session)}
 							>
 								{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
 									skipped workout{:else}Log workout{/if}
 							</Button>{#if entry?.status === 'done' && !entry.isNoteOnly}<Span
-									class="text-[12px] text-gray-600 dark:text-gray-400"
+									class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 								>
 									{session.kind === 'run' || session.kind === 'race'
 										? `${number(entry.miles)} mi logged`
@@ -144,7 +150,7 @@
 								</Span>{/if}
 						</Div>{/if}
 				</Article>
-			{:else}<P class="py-4 text-[13px] text-gray-600 dark:text-gray-400">
+			{:else}<P class="py-4 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400">
 					No training is scheduled for today. <A class="underline" href={resolve('/day')}>
 						Browse dates
 					</A> or <A class="underline" href={resolve('/settings')}>update your race plan</A>.
@@ -153,7 +159,7 @@
 		<Section aria-labelledby="dashboard-week" class="mb-10">
 			<Div class="mb-5 flex items-center justify-between gap-3">
 				<H2 id="dashboard-week">This week at a glance</H2><A
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 dark:text-yellow-300"
+					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 					href={resolve('/week')}
 				>
 					View week <ArrowRight size={16} />
@@ -163,11 +169,13 @@
 				class="dashboard-week grid grid-cols-3 gap-5 border-y border-gray-200 py-6 max-[480px]:grid-cols-1 dark:border-gray-700"
 			>
 				<Div>
-					<Span class="text-[12px] text-gray-600 dark:text-gray-400">Running recorded</Span><P
-						class="mt-2 text-[27px] font-medium tabular-nums"
-					>
+					<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+						Running recorded
+					</Span><P class="mt-2 text-[27px] font-medium tabular-nums">
 						{number(totals.miles)}
-						<Span class="text-[13px] font-normal text-gray-600 dark:text-gray-400">
+						<Span
+							class="text-[13px] font-normal text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+						>
 							/ {number(currentWeek?.miles ?? 0)} mi
 						</Span>
 					</P><Progress
@@ -177,21 +185,25 @@
 					/>
 				</Div>
 				<Div>
-					<Span class="text-[12px] text-gray-600 dark:text-gray-400">Climbing recorded</Span><P
-						class="mt-2 text-[27px] font-medium tabular-nums"
-					>
+					<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+						Climbing recorded
+					</Span><P class="mt-2 text-[27px] font-medium tabular-nums">
 						{number(totals.gain)}
-						<Span class="text-[13px] font-normal text-gray-600 dark:text-gray-400">
+						<Span
+							class="text-[13px] font-normal text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+						>
 							/ {number(currentWeek?.gain ?? 0)} ft
 						</Span>
 					</P>
 				</Div>
 				<Div>
-					<Span class="text-[12px] text-gray-600 dark:text-gray-400">Strength recorded</Span><P
-						class="mt-2 text-[27px] font-medium tabular-nums"
-					>
+					<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+						Strength recorded
+					</Span><P class="mt-2 text-[27px] font-medium tabular-nums">
 						{lifts}
-						<Span class="text-[13px] font-normal text-gray-600 dark:text-gray-400">
+						<Span
+							class="text-[13px] font-normal text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+						>
 							/ {plannedLifts} sessions
 						</Span>
 					</P>
@@ -201,7 +213,7 @@
 		<Section aria-labelledby="dashboard-recent">
 			<Div class="mb-4 flex items-center justify-between gap-3">
 				<H2 id="dashboard-recent">Recent training</H2><A
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 dark:text-yellow-300"
+					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 					href={resolve('/journal')}
 				>
 					Journal <ArrowRight size={16} />
@@ -210,8 +222,8 @@
 					class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 py-4 dark:border-gray-700"
 				>
 					<Div>
-						<P class="text-[13px] font-medium">{entry.title}</P><Span
-							class="text-[12px] text-gray-600 dark:text-gray-400"
+						<P class="text-[13px] font-medium max-[720px]:text-[15px]">{entry.title}</P><Span
+							class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 						>
 							{formatDate(entry.date)} · {entry.isNoteOnly
 								? 'Personal note'
@@ -219,14 +231,16 @@
 									? 'Skipped'
 									: `${entry.minutes} min`}
 						</Span>
-					</Div><Span class="text-[13px] text-gray-600 dark:text-gray-400">
+					</Div><Span class="text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400">
 						{!entry.isNoteOnly &&
 						entry.status === 'done' &&
 						(entry.kind === 'run' || entry.kind === 'race')
 							? `${number(entry.miles)} mi · ${number(entry.gain)} ft`
 							: ''}
 					</Span>
-				</Article>{:else}<P class="text-[13px] text-gray-600 dark:text-gray-400">
+				</Article>{:else}<P
+					class="text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+				>
 					Your completed and skipped sessions will appear here after you log them.
 				</P>{/each}
 		</Section>
@@ -235,31 +249,32 @@
 		aria-labelledby="dashboard-goal"
 		class="self-start border-t-[3px] border-yellow-400 bg-yellow-50 p-6 dark:bg-yellow-950"
 	>
-		<Span class="mb-2 block text-[12px] text-yellow-900 dark:text-yellow-300">Your race</Span><H2
-			id="dashboard-goal"
-			class="text-[22px]"
+		<Span
+			class="mb-2 block text-[12px] text-yellow-900 max-[720px]:text-[14px] dark:text-yellow-300"
 		>
+			Your race
+		</Span><H2 id="dashboard-goal" class="text-[22px]">
 			{profile.raceName || 'Goal race'}
 		</H2><P class="mt-5 text-[36px] font-medium tabular-nums">
 			{profile.raceMiles}
 			<Span class="text-[15px] font-normal">mi</Span>
-		</P><P class="mt-1 text-[13px]">{number(profile.raceGain)} ft of climbing</P><P
-			class="mt-5 text-[13px]"
-		>
+		</P><P class="mt-1 text-[13px] max-[720px]:text-[15px]">
+			{number(profile.raceGain)} ft of climbing
+		</P><P class="mt-5 text-[13px] max-[720px]:text-[15px]">
 			{formatDate(profile.raceDate, { month: 'long', day: 'numeric', year: 'numeric' })}
-		</P><P class="mt-1 text-[13px] text-yellow-900 dark:text-yellow-300">
+		</P><P class="mt-1 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300">
 			{daysLeft > 0 ? `${daysLeft} days to go` : daysLeft === 0 ? 'Race day' : 'Race date passed'}
 		</P>{#if currentWeek}<P
-				class="mt-6 border-t border-yellow-400 pt-5 text-[13px] leading-relaxed"
+				class="mt-6 border-t border-yellow-400 pt-5 text-[13px] leading-relaxed max-[720px]:text-[15px]"
 			>
 				<Strong>{currentWeek.phase}</Strong> · {currentWeek.focus}
 			</P>{/if}<A
-			class="mt-6 flex min-h-11 items-center justify-between gap-3 text-[13px] font-medium"
+			class="mt-6 flex min-h-11 items-center justify-between gap-3 text-[13px] font-medium max-[720px]:text-[15px]"
 			href={resolve('/build')}
 		>
 			See the full build <ArrowRight size={16} />
 		</A><A
-			class="flex min-h-11 items-center justify-between gap-3 text-[13px]"
+			class="flex min-h-11 items-center justify-between gap-3 text-[13px] max-[720px]:text-[15px]"
 			href={resolve('/strength')}
 		>
 			Kettlebell workouts <ArrowRight size={16} />

@@ -73,7 +73,7 @@
 	class="sticky top-0 z-10 mb-5 flex items-start justify-between gap-5 bg-white pb-3 dark:bg-gray-900"
 >
 	<Div>
-		<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+		<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 			Guided strength · {draft.session.sets ?? 2}
 			{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
 		</Span><H2 id="guide-title" class="text-[22px]">{draft.session.title}</H2>
@@ -87,25 +87,28 @@
 	</Button>
 </Div>
 <Progress value={draft.step} max={steps.length} aria-label="Guided workout progress" />
-<P class="mt-2 mb-6 text-[12px] text-gray-600 dark:text-gray-400">
+<P class="mt-2 mb-6 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 	{draft.step} / {steps.length} sets and sides recorded. {storageIssue
 		? 'Progress is only in memory.'
 		: 'Progress is saved on this device.'}
 </P>
-{#if storageIssue}<P role="alert" class="mb-5 border-l-2 border-yellow-400 pl-3 text-[13px]">
+{#if storageIssue}<P
+		role="alert"
+		class="mb-5 border-l-2 border-yellow-400 pl-3 text-[13px] max-[720px]:text-[15px]"
+	>
 		{storageIssue}
 	</P>{/if}
 
 {#if draft.phase === 'review'}
 	<H3 class="mb-3 text-[20px]">Session review</H3><P
-		class="mb-5 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400"
+		class="mb-5 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>
 		{completed} sets/sides completed; {draft.records.length - completed} skipped or partial. Review your
 		actual duration, effort, and notes before saving this workout to your journal.
 	</P>
 	<Ol class="mb-6 divide-y divide-gray-200 dark:divide-gray-700">
 		{#each draft.records as record (record.key)}<Li
-				class="flex flex-wrap justify-between gap-2 py-3 text-[12px]"
+				class="flex flex-wrap justify-between gap-2 py-3 text-[12px] max-[720px]:text-[14px]"
 			>
 				<Span>
 					{record.exercise} · set {record.set}{record.side === 'both' ? '' : ` · ${record.side}`}
@@ -121,18 +124,20 @@
 	</Ol>
 	<Button
 		type="button"
-		class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 disabled:opacity-40"
+		class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 disabled:opacity-40 max-[720px]:text-[15px]"
 		disabled={completed === 0}
 		onclick={onReview}
 	>
 		Review & save workout
-	</Button>{#if completed === 0}<P class="mt-3 text-[12px] text-gray-600 dark:text-gray-400">
+	</Button>{#if completed === 0}<P
+			class="mt-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+		>
 			No completed sets were recorded. Close and discard this guide, or log the session as skipped
 			from your schedule.
 		</P>{/if}
 {:else if draft.phase === 'rest'}
 	<Div class="py-5 text-center">
-		<Span class="text-[12px] text-gray-600 dark:text-gray-400">
+		<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 			{step?.side === 'right'
 				? 'Change sides'
 				: draft.records.at(-1)?.exercise !== step?.exercise
@@ -145,7 +150,7 @@
 			aria-label="Rest time remaining"
 		>
 			{clock(remaining)}
-		</P><P class="text-[14px]">
+		</P><P class="text-[14px] max-[720px]:text-[16px]">
 			Next: <Strong>{step?.exercise}</Strong> · set {step?.set}{step?.side === 'both'
 				? ''
 				: ` · ${step?.side} side`}
@@ -160,7 +165,7 @@
 						/>Resume{/if}
 				</Button>{/if}<Button
 				type="button"
-				class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950"
+				class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
 				onclick={() => onChange(nextGuideSet(draft))}
 			>
 				{remaining > 0 ? 'Skip rest' : 'Next set'}
@@ -170,13 +175,15 @@
 {:else if step}
 	<Div class="mb-4 flex flex-wrap items-end justify-between gap-3">
 		<Div>
-			<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+			<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 				{draft.format === 'circuit' ? 'Round' : 'Set'}
 				{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
 					? ''
 					: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}
 			</Span><H3 class="text-[20px]">{step.exercise}</H3>
-		</Div><Strong class="text-[14px] text-yellow-900 dark:text-yellow-300">{step.dose}</Strong>
+		</Div><Strong class="text-[14px] text-yellow-900 max-[720px]:text-[16px] dark:text-yellow-300">
+			{step.dose}
+		</Strong>
 	</Div>
 	{#key step.exercise}<ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} />{/key}
 	<Div class="mt-5">
@@ -192,11 +199,11 @@
 			}}
 		/>
 	</Div>
-	<P class="my-5 text-[14px] leading-relaxed">{step.cue}</P>
+	<P class="my-5 text-[14px] leading-relaxed max-[720px]:text-[16px]">{step.cue}</P>
 	<Div
 		class="rounded-lg border border-gray-200 bg-gray-50 px-5 py-6 text-center dark:border-gray-700 dark:bg-gray-950"
 	>
-		<P class="text-[12px] text-gray-600 dark:text-gray-400">
+		<P class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 			{isCounter
 				? `Target: ${step.target}–${step.maximum} reps${step.side === 'both' ? '' : ' on this side'}`
 				: `Timed work: ${step.target} seconds${step.side === 'both' ? '' : ' on this side'}`}
@@ -236,13 +243,13 @@
 	<Div class="mt-5 flex flex-wrap items-center justify-between gap-3">
 		<Button
 			type="button"
-			class="min-h-11 rounded-md bg-yellow-400 px-5 text-[13px] font-medium text-gray-950 disabled:opacity-40"
+			class="min-h-11 rounded-md bg-yellow-400 px-5 text-[13px] font-medium text-gray-950 disabled:opacity-40 max-[720px]:text-[15px]"
 			onclick={() => finishSet()}
 		>
 			Complete
 		</Button><Button
 			type="button"
-			class="min-h-11 px-2 text-[12px] text-gray-600 underline dark:text-gray-400"
+			class="min-h-11 px-2 text-[12px] text-gray-600 underline max-[720px]:text-[14px] dark:text-gray-400"
 			onclick={() => finishSet(true)}
 		>
 			Skip set
@@ -278,11 +285,13 @@
 			/>
 		</Label>
 	</Div>
-	<P class="mt-3 text-[11px] text-gray-600 dark:text-gray-400">
+	<P class="mt-3 text-[11px] text-gray-600 max-[720px]:text-[13px] dark:text-gray-400">
 		Recorded loads and rest times are remembered for the next workout. Configure defaults on the
 		Settings page.
 	</P>
-	<P class="mt-3 text-[11px] leading-relaxed text-gray-600 dark:text-gray-400">
+	<P
+		class="mt-3 text-[11px] leading-relaxed text-gray-600 max-[720px]:text-[13px] dark:text-gray-400"
+	>
 		Count your own reps, then press Complete to confirm the displayed target ({step.target}
 		{step.mode === 'reps' ? 'reps' : 'seconds'}). Timers are optional and never mark an exercise
 		complete automatically. Use Skip set for unfinished work.

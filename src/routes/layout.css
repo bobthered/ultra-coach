@@ -29,6 +29,7 @@ body {
 	margin: 0;
 	@apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 	font-size: 14px;
+	@apply max-[720px]:text-base;
 	line-height: 1.55;
 }
 * {
