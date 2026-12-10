@@ -5,6 +5,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 ## What is included
 
 - A home dashboard with today's training, recorded weekly progress, recent sessions, and race countdown.
+- A flat 100% weekly-plan goal line with actual mileage, climbing, and strength adherence on Dashboard and Full Build.
 - A configurable weekly plan with foundation, build, race-specific, recovery, and taper phases.
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
@@ -91,6 +92,12 @@ Titles use plain text, such as `Training journal · Ultra Coach`. The local Titl
 `/week` keeps running RPE, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.
 
 The build chart on Week and Full Build has **Bar** and **Line** views. The last choice is saved separately in `localStorage` as `ultra-coach.chart-type.v1`, shared across both pages, and restored on reload or offline use. Both styles support selecting weeks with touch or keyboard; switching styles keeps the current selection. Line coordinates resize with the chart. Invalid/missing preferences default to bars; unavailable storage leaves the toggle usable and shows a save message. This device preference is separate from training backups.
+
+## Progress against the plan
+
+Dashboard and Full Build compare logged training with a horizontal **100%** goal. Switch between **Mileage**, **Climbing**, and **Strength**, then select a week to see actual and planned amounts. Percentages use each week's own prescription, so recovery and taper weeks retain the same reference line. Values above 100% remain visible; weeks without a target have no percentage.
+
+The current week compares work recorded so far with the sessions scheduled through today, inclusive. A 35-mile week with 5 miles scheduled on day one shows 100% after logging those 5 miles. Targets follow the actual schedule, so rest days do not add mileage and weekend long runs are only due on their scheduled dates. Mileage, climbing, and strength all use this rule. The full-week goal remains visible separately; completed weeks use their full targets, and days with no target due have no percentage. Future weeks stay blank. Only completed, non-note running or strength logs count; skipped workouts, race results, and entries outside the plan dates are excluded. Treadmill ascent uses the saved gain, including explicitly estimated values. Edits to logs or the plan recalculate the chart immediately, and saved progress remains available offline.
 
 ## Day view
 

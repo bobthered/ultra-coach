@@ -64,6 +64,7 @@
 	import TrainingEvidence from '#lib/components/TrainingEvidence/TrainingEvidence.svelte';
 	import TreadmillGuide from '#lib/components/TreadmillGuide/TreadmillGuide.svelte';
 	import BuildChart from '#lib/components/BuildChart/BuildChart.svelte';
+	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import PlanRecommendation from '#lib/components/PlanRecommendation/PlanRecommendation.svelte';
 	import {
 		ArrowDownToLine,
@@ -1101,6 +1102,7 @@
 				{/if}
 				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
 				{#if view === 'week' || view === 'season'}<BuildChart {weeks} bind:selectedWeek />{/if}
+				{#if view === 'season'}<ProgressChart {weeks} entries={data.entries} {today} />{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
 						{weeks}

@@ -13,6 +13,7 @@
 		Strong
 	} from 'sveltewind/components';
 	import { ArrowRight, Check } from 'sveltewind/icons';
+	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import { resolve } from '$app/paths';
 	import {
 		addDays,
@@ -210,6 +211,7 @@
 				</Div>
 			</Div>
 		</Section>
+		<ProgressChart {weeks} {entries} {today} />
 		<Section aria-labelledby="dashboard-recent">
 			<Div class="mb-4 flex items-center justify-between gap-3">
 				<H2 id="dashboard-recent">Recent training</H2><A
