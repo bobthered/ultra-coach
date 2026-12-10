@@ -8,7 +8,7 @@ export const configureComponentTheme = () => {
 		aside: '',
 		br: '',
 		button:
-			'[-webkit-tap-highlight-color:transparent] cursor-pointer [&:disabled]:cursor-default [&:disabled]:opacity-[0.4]',
+			'[-webkit-tap-highlight-color:transparent] cursor-pointer max-[720px]:min-h-12 [&:disabled]:cursor-default [&:disabled]:opacity-[0.4]',
 		caption: '',
 		details: '',
 		dialog: '',
@@ -20,7 +20,7 @@ export const configureComponentTheme = () => {
 		h3: 'font-semibold text-[14px] max-[720px]:text-[16px] leading-[1.5] m-0',
 		header: '',
 		input:
-			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
+			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] max-[720px]:h-12 max-[720px]:min-h-12 font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
 		label:
 			'flex flex-col gap-2 text-[12px] max-[720px]:text-[14px] text-gray-900 dark:text-gray-100',
 		li: '',
@@ -32,7 +32,7 @@ export const configureComponentTheme = () => {
 			'[appearance:none] w-full h-1 block mt-5 accent-yellow-400 rounded-none bg-gray-200 dark:bg-gray-700 border-0 border-solid border-[color:currentColor] [&::-webkit-progress-bar]:bg-gray-200 [&::-webkit-progress-bar]:dark:bg-gray-700 [&::-webkit-progress-value]:bg-yellow-400 [&::-webkit-progress-value]:dark:bg-yellow-400 [&::-moz-progress-bar]:bg-yellow-400 [&::-moz-progress-bar]:dark:bg-yellow-400',
 		section: '',
 		select:
-			'w-full min-h-11 rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 max-[720px]:text-[16px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700',
+			'[-webkit-tap-highlight-color:transparent] [-webkit-appearance:none] appearance-none block w-full min-w-0 min-h-11 rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 text-[14px] max-[720px]:text-[16px] max-[720px]:h-12 max-[720px]:min-h-12 font-normal leading-6 text-left [outline-offset:2px] pl-3 pr-10 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
 		small: '',
 		span: '',
 		strong: 'font-semibold',

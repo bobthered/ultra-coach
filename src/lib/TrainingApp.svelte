@@ -8,6 +8,7 @@
 	import WeekSession from './WeekSession.svelte';
 	import StrengthPreview from './StrengthPreview.svelte';
 	import StrengthSettings from './StrengthSettings.svelte';
+	import Select from './SelectField.svelte';
 	import {
 		rememberedSettings,
 		type StrengthSettings as StrengthPreferences
@@ -46,7 +47,6 @@
 		P,
 		Progress,
 		Section,
-		Select,
 		Small,
 		Span,
 		Strong,

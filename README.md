@@ -59,7 +59,7 @@ This template does not determine race readiness or adapt automatically to injury
 | `npm run assets:exercise-demos` | Regenerate the original GIFs, posters, and typed media manifest using Chrome. |
 | `npm run test:e2e`              | Test the production app in Chrome, including offline reload and persistence.  |
 
-Run `npm run build:preview` before end-to-end tests. This creates the production app and service worker without deployment packaging. The tests use an installed Chrome browser and start a preview server on port 5189. Screenshots are written to the ignored `test-results/` directory.
+Run `npm run build:preview` before end-to-end tests. This creates the production app and service worker without deployment packaging. The tests use an installed Chrome browser plus Playwright WebKit for mobile select checks; install WebKit once with `npx playwright install webkit`. They start a preview server on port 5189. Screenshots are written to the ignored `test-results/` directory.
 
 `npm run build` creates the Vercel deployment output. `npm run build:preview` deliberately skips deployment packaging for app-only verification; SvelteKit may print an expected "No adapter specified" warning in that mode.
 
@@ -154,6 +154,8 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 The stack is SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4, and [sveltewind](https://sveltewind.com/). Use `sveltewind/components` for HTML elements and `sveltewind/icons` for icons. Missing metadata primitives live in `src/lib/components/`, following sveltewind's typed props, element bindings, theme resolution, and snippet conventions. Native tags belong only inside approved primitives and the required document shell.
 
 Component styling uses Tailwind utility classes; `src/lib/componentTheme.ts` supplies shared sveltewind element defaults. Use `gray-*` and `yellow-*` shade utilities with explicit `dark:` variants, rather than semantic CSS color variables. `layout.css` defines a complete custom gray-50–950 scale with warm olive undertones, replacing Tailwind's cool gray values; yellow uses Tailwind's built-in scale. Global CSS otherwise contains only imports, document defaults, and accessibility resets. Do not add component style blocks or inline styles; ESLint enforces these rules. New native primitives need an explicit exception in `eslint.config.js`. The chart selects literal Tailwind height classes so its styling is included at build time.
+
+`SelectField.svelte` combines sveltewind's native Select with its ChevronDown icon. Shared select styling removes the platform appearance, keeps room for the arrow, and matches the input border, colors, and focus outline. On mobile, selects and inputs are 48 px high with 16 px text, and standard buttons have a 48 px minimum height. The native option picker and bound string/number values are retained.
 
 The layout clones the `classic` theme before applying the app defaults. The root HTML selects `data-color="yellow"`. Light mode uses warm gray-50 pages, white surfaces, gray-900 text, and yellow-400 accents; dark mode uses warm gray-950 pages, gray-900 surfaces, gray-100 text, and yellow-950 highlights. Tailwind's default `dark:` variant follows `prefers-color-scheme`.
 

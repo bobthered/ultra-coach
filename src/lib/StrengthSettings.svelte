@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Div, H2, Input, Label, Option, P, Section, Select } from 'sveltewind/components';
+	import { Div, H2, Input, Label, Option, P, Section } from 'sveltewind/components';
+	import Select from './SelectField.svelte';
 	import WeightControl from './WeightControl.svelte';
 	import { strengthWorkouts } from './strength.js';
 	import {
@@ -58,7 +59,7 @@
 		<Label>
 			Weight unit<Select
 				value={selected.weightUnit}
-				onchange={(event) =>
+				onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
 					save(convertWeights(selected, event.currentTarget.value as 'kg' | 'lb'))}
 			>
 				<Option value="kg">Kilograms (kg)</Option><Option value="lb">Pounds (lb)</Option>
