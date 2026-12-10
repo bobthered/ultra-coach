@@ -28,9 +28,11 @@ test('guided rep work resumes offline and saves actual sets to the shared journa
 	await page.getByRole('button', { name: 'Resume guided workout' }).click();
 	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
 
+	await guide.getByRole('button', { name: 'Workout settings', exact: true }).click();
 	await guide.getByLabel('Rest between rounds / sets').fill('0');
 	await guide.getByLabel('Rest between exercises').fill('0');
 	await guide.getByLabel('Rest between rounds / sets').press('Tab');
+	await guide.getByRole('button', { name: 'Back to exercise', exact: true }).click();
 	await guide.getByRole('button', { name: 'Complete', exact: true }).click();
 	await expect(
 		guide.getByRole('heading', { name: 'Kettlebell step-up', exact: true })
@@ -65,9 +67,11 @@ test('timed holds pause, catch up, and change sides; mobile respects reduced mot
 	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	const guide = page.getByRole('dialog');
 	await expect(guide.getByRole('img')).toHaveAttribute('src', /goblet-squat.png$/);
+	await guide.getByRole('button', { name: 'Workout settings', exact: true }).click();
 	await guide.getByLabel('Rest between rounds / sets').fill('0');
 	await guide.getByLabel('Rest between exercises').fill('0');
 	await guide.getByLabel('Rest between rounds / sets').press('Tab');
+	await guide.getByRole('button', { name: 'Back to exercise', exact: true }).click();
 	while (!(await guide.getByRole('heading', { name: 'Suitcase carry', exact: true }).count()))
 		await guide.getByRole('button', { name: 'Skip set', exact: true }).click();
 	await expect(guide.getByLabel('Exercise time remaining')).toHaveText('00:30');

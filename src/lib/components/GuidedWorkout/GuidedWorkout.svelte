@@ -46,6 +46,8 @@
 		onReview: () => void;
 	} = $props();
 	let now = $state(Date.now());
+	let isSettings = $state(false);
+	let recordPage = $state(0);
 	const steps = $derived(guideSteps(draft.session, draft.format ?? 'sets'));
 	const step = $derived(steps[draft.step]);
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
@@ -57,9 +59,7 @@
 			.toString()
 			.padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 	onMount(() => {
-		const timer = window.setInterval(() => {
-			now = Date.now();
-		}, 200);
+		const timer = window.setInterval(() => (now = Date.now()), 200);
 		return () => window.clearInterval(timer);
 	});
 	const start = () => {
@@ -77,261 +77,319 @@
 </script>
 
 <Div
-	class="sticky top-0 z-10 mb-5 flex items-start justify-between gap-5 bg-white pb-3 dark:bg-gray-900"
+	class="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] min-[700px]:px-8"
 >
-	<Div>
-		<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-			Guided strength · {draft.session.sets ?? 2}
-			{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
-		</Span><H2 id="guide-title" class="text-[22px]">{draft.session.title}</H2>
-		{#if draft.phase !== 'setup'}<P class="mt-3 text-[14px] text-gray-600 dark:text-gray-400">
-				Total time <Strong
-					aria-label="Workout elapsed time"
-					class="ml-2 font-mono text-[20px] text-gray-900 tabular-nums dark:text-gray-100"
-				>
-					{elapsedClock(elapsed)}
-				</Strong>
-			</P>{/if}
-	</Div><Button
-		type="button"
-		class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 dark:border-gray-700"
-		aria-label="Save progress and close guide"
-		onclick={onClose}
-	>
-		<X size={18} />
-	</Button>
-</Div>
-{#if draft.phase !== 'setup'}<Progress
-		value={draft.step}
-		max={steps.length}
-		aria-label="Guided workout progress"
-	/>
-	<P class="mt-2 mb-6 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-		{draft.step} / {steps.length} sets and sides recorded. {storageIssue
-			? 'Progress is only in memory.'
-			: 'Progress is saved on this device.'}
-	</P>
-{/if}
-{#if storageIssue}<P
-		role="alert"
-		class="mb-5 border-l-2 border-yellow-400 pl-3 text-[13px] max-[720px]:text-[15px]"
-	>
-		{storageIssue}
-	</P>{/if}
-
-{#if draft.phase === 'setup'}<WorkoutSetup
-		{draft}
-		{onChange}
-		onBegin={() => {
-			now = Date.now();
-			onChange(beginGuide(draft, now));
-		}}
-	/>
-{:else if draft.phase === 'review'}
-	<H3 class="mb-3 text-[20px]">Session review</H3><P
-		class="mb-5 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
-	>
-		{completed} sets/sides completed; {draft.records.length - completed} skipped or partial.
-	</P>
-	{#if isLogged}<P role="status" class="mb-5 border-l-2 border-yellow-400 pl-3 text-[15px]">
-			{storageIssue
-				? 'Workout recorded in memory. Export a backup before closing.'
-				: 'Workout saved to your journal.'} Total time: {elapsedClock(elapsed)}. You can edit
-			duration, effort, and notes below.
-		</P>{/if}
-	<Ol class="mb-6 divide-y divide-gray-200 dark:divide-gray-700">
-		{#each draft.records as record (record.key)}<Li
-				class="flex flex-wrap justify-between gap-2 py-3 text-[12px] max-[720px]:text-[14px]"
-			>
-				<Span>
-					{record.exercise} · set {record.set}{record.side === 'both' ? '' : ` · ${record.side}`}
-				</Span><Strong class="font-medium">
-					{record.actual}
-					{record.mode === 'time' ? 'sec' : 'reps'}{record.isSkipped ? ' · skipped/partial' : ''}
-					{#if record.weight !== undefined}
-						· {record.weight === 0
-							? 'bodyweight'
-							: `${record.weight} ${record.weightUnit} / bell`}{/if}
-				</Strong>
-			</Li>{/each}
-	</Ol>
-	<Button
-		type="button"
-		class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 disabled:opacity-40 max-[720px]:text-[15px]"
-		disabled={completed === 0}
-		onclick={onReview}
-	>
-		{isLogged ? 'Edit workout details' : 'Review & save workout'}
-	</Button>{#if completed === 0}<P
-			class="mt-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-		>
-			No completed sets were recorded. Close and discard this guide, or log the session as skipped
-			from your schedule.
-		</P>{/if}
-{:else if draft.phase === 'rest'}
-	<Div class="py-5 text-center">
-		<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-			{step?.side === 'right'
-				? 'Change sides'
-				: draft.records.at(-1)?.exercise !== step?.exercise
-					? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
-						? 'Rest between rounds'
-						: 'Rest between exercises'
-					: 'Rest between sets'}
-		</Span><P
-			class="my-5 text-[64px] leading-none font-medium tabular-nums"
-			aria-label="Rest time remaining"
-		>
-			{clock(remaining)}
-		</P><P class="text-[14px] max-[720px]:text-[16px]">
-			Next: <Strong>{step?.exercise}</Strong> · set {step?.set}{step?.side === 'both'
-				? ''
-				: ` · ${step?.side} side`}
-		</P><Div class="mt-6 flex flex-wrap justify-center gap-3">
-			{#if remaining > 0}<Button
-					type="button"
-					class="inline-flex min-h-11 items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
-					onclick={draft.status === 'running' ? pause : start}
-				>
-					{#if draft.status === 'running'}<Pause size={16} />Pause{:else}<Play
-							size={16}
-						/>Resume{/if}
-				</Button>{/if}<Button
-				type="button"
-				class="min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
-				onclick={() => onChange(nextGuideSet(draft))}
-			>
-				{remaining > 0 ? 'Skip rest' : 'Next set'}
-			</Button>
-		</Div>
-		{#if step}<Div class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
-				<P class="mb-3 text-[14px] text-gray-600 dark:text-gray-400">
-					Upcoming: {step.dose}
-				</P><ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} />
-			</Div>{/if}
-	</Div>
-{:else if step}
-	<Div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-		<Div>
-			<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-				{draft.format === 'circuit' ? 'Round' : 'Set'}
-				{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
-					? ''
-					: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}
-			</Span><H3 class="text-[20px]">{step.exercise}</H3>
-		</Div><Strong class="text-[14px] text-yellow-900 max-[720px]:text-[16px] dark:text-yellow-300">
-			{step.dose}
-		</Strong>
-	</Div>
-	{#key step.exercise}<ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} />{/key}
-	<Div class="mt-5">
-		<WeightControl
-			label="Weight per kettlebell"
-			unit={draft.weightUnit ?? 'lb'}
-			value={draft.weights?.[step.exercise]}
-			onChange={(value: number | undefined) => {
-				const weights = { ...draft.weights };
-				if (value === undefined) delete weights[step.exercise];
-				else weights[step.exercise] = value;
-				onChange({ ...draft, weights, weightUnit: draft.weightUnit ?? 'lb' });
-			}}
-		/>
-	</Div>
-	<P class="my-5 text-[14px] leading-relaxed max-[720px]:text-[16px]">{step.cue}</P>
-	<Div
-		class="rounded-lg border border-gray-200 bg-gray-50 px-5 py-6 text-center dark:border-gray-700 dark:bg-gray-950"
-	>
-		<P class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-			{isCounter
-				? `Target: ${step.target}–${step.maximum} reps${step.side === 'both' ? '' : ' on this side'}`
-				: `Timed work: ${step.target} seconds${step.side === 'both' ? '' : ' on this side'}`}
-		</P>
-		<P
-			class="my-5 text-[64px] leading-none font-medium tabular-nums"
-			aria-label={isCounter ? 'Repetition target' : 'Exercise time remaining'}
-		>
-			{isCounter ? `${step.target}–${step.maximum}` : clock(remaining)}
-		</P>
-		{#if !isCounter}<Div class="flex flex-wrap justify-center gap-3">
-				{#if remaining > 0}<Button
-						type="button"
-						class="inline-flex min-h-12 items-center gap-2 rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
-						onclick={draft.status === 'running' ? pause : start}
+	<Div class="flex shrink-0 items-start justify-between gap-3 pr-16">
+		<Div class="min-w-0">
+			<Span class="block text-[12px] text-gray-600 dark:text-gray-400">
+				Guided strength · {draft.session.sets ?? 2}
+				{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
+			</Span>
+			<H2 id="guide-title" class="text-[18px]">{draft.session.title}</H2>
+			{#if draft.phase !== 'setup'}<P class="text-[13px] text-gray-600 dark:text-gray-400">
+					Total time <Strong
+						aria-label="Workout elapsed time"
+						class="ml-2 font-mono text-[18px] text-gray-900 tabular-nums dark:text-gray-100"
 					>
-						{#if draft.status === 'running'}<Pause size={18} />Pause timer{:else}<Play
-								size={18}
-							/>{draft.status === 'paused' ? 'Resume timer' : 'Start timer'}{/if}
-					</Button>{:else}<P class="font-medium text-yellow-900 dark:text-yellow-300">
-						Timer finished. Confirm the set when you are ready.
-					</P>{/if}<Button
-					type="button"
-					class="inline-flex min-h-12 items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
-					onclick={() =>
-						onChange({
-							...draft,
-							status: 'ready',
-							deadline: null,
-							remainingMs: step.target * 1000
-						})}
-				>
-					<RotateCcw size={16} />Reset timer
-				</Button>
-			</Div>{/if}
-	</Div>
-	<Div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+						{elapsedClock(elapsed)}
+					</Strong>
+				</P>{/if}
+		</Div>
 		<Button
 			type="button"
-			class="min-h-11 rounded-md bg-yellow-400 px-5 text-[13px] font-medium text-gray-950 disabled:opacity-40 max-[720px]:text-[15px]"
-			onclick={() => finishSet()}
+			class="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-20 inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+			aria-label="Save progress and close guide"
+			onclick={onClose}
 		>
-			Complete
-		</Button><Button
-			type="button"
-			class="min-h-11 px-2 text-[12px] text-gray-600 underline max-[720px]:text-[14px] dark:text-gray-400"
-			onclick={() => finishSet(true)}
-		>
-			Skip set
+			<X size={22} />
 		</Button>
 	</Div>
-	<Div class="mt-6 grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
-		<Label>
-			Rest between rounds / sets · seconds<Input
-				type="number"
-				min="0"
-				max="600"
-				step="1"
-				value={draft.restSeconds}
-				onchange={(event) => {
-					const seconds = Number(event.currentTarget.value);
-					if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 600)
-						onChange({ ...draft, restSeconds: seconds });
+	{#if draft.phase !== 'setup'}<Div class="shrink-0">
+			<Progress
+				class="mt-0"
+				value={draft.step}
+				max={steps.length}
+				aria-label="Guided workout progress"
+			/><P class="mt-1 text-[12px] text-gray-600 dark:text-gray-400">
+				{draft.step} / {steps.length} sets and sides recorded.
+			</P>
+		</Div>{/if}
+	{#if storageIssue}<P role="alert" class="shrink-0 border-l-2 border-yellow-400 pl-2 text-[12px]">
+			{storageIssue}
+		</P>{/if}
+	<Div class="min-h-0 flex-1">
+		{#if draft.phase === 'setup'}
+			<WorkoutSetup
+				{draft}
+				{onChange}
+				onBegin={() => {
+					now = Date.now();
+					onChange(beginGuide(draft, now));
 				}}
 			/>
-		</Label>
-		<Label>
-			Rest between exercises · seconds<Input
-				type="number"
-				min="0"
-				max="600"
-				step="1"
-				value={draft.exerciseRestSeconds ?? draft.restSeconds}
-				onchange={(event) => {
-					const input = event.currentTarget;
-					if (input.validity.valid && input.value !== '')
-						onChange({ ...draft, exerciseRestSeconds: Number(input.value) });
-				}}
-			/>
-		</Label>
+		{:else if draft.phase === 'review'}
+			<Div
+				class="flex h-full min-h-0 flex-col gap-3 min-[700px]:grid min-[700px]:grid-cols-2 min-[700px]:grid-rows-[minmax(0,1fr)_auto] min-[700px]:gap-x-8"
+			>
+				<Div class="flex flex-col gap-3">
+					<H3 class="text-[20px]">Session review</H3>
+					<P class="text-[14px]">
+						{completed} sets/sides completed; {draft.records.length - completed} skipped or partial.
+					</P>
+					{#if isLogged}<P role="status" class="border-l-2 border-yellow-400 pl-3 text-[14px]">
+							{storageIssue
+								? 'Workout recorded in memory. Export a backup before closing.'
+								: 'Workout saved to your journal.'} Total time: {elapsedClock(elapsed)}.
+						</P>{/if}
+					{#if completed === 0}<P class="text-[12px]">
+							No completed sets were recorded. Close and discard this guide, or log the session as
+							skipped from your schedule.
+						</P>{/if}
+				</Div>
+				<Ol
+					class="min-h-0 flex-1 divide-y divide-gray-200 min-[700px]:col-start-2 min-[700px]:row-start-1 dark:divide-gray-700"
+					aria-label="Recorded sets"
+				>
+					{#each draft.records.slice(recordPage * 3, recordPage * 3 + 3) as record (record.key)}<Li
+							class="py-2 text-[14px]"
+						>
+							<Span class="block">
+								{record.exercise} · set {record.set}{record.side === 'both'
+									? ''
+									: ` · ${record.side}`}
+							</Span><Strong class="font-medium">
+								{record.actual}
+								{record.mode === 'time' ? 'sec' : 'reps'}{record.isSkipped
+									? ' · skipped/partial'
+									: ''}{#if record.weight !== undefined}
+									· {record.weight === 0
+										? 'bodyweight'
+										: `${record.weight} ${record.weightUnit} / bell`}{/if}
+							</Strong>
+						</Li>{/each}
+				</Ol>
+				<Div
+					class="flex shrink-0 items-center justify-between gap-2 min-[700px]:col-start-2 min-[700px]:row-start-2"
+					aria-label="Recorded sets pagination"
+				>
+					<Button
+						type="button"
+						class="min-h-12 px-3 underline"
+						disabled={recordPage === 0}
+						onclick={() => recordPage--}
+					>
+						Previous
+					</Button><Span class="text-[13px]">
+						{recordPage + 1} / {Math.max(1, Math.ceil(draft.records.length / 3))}
+					</Span><Button
+						type="button"
+						class="min-h-12 px-3 underline"
+						disabled={(recordPage + 1) * 3 >= draft.records.length}
+						onclick={() => recordPage++}
+					>
+						Next
+					</Button>
+				</Div>
+				<Button
+					type="button"
+					class="min-h-12 shrink-0 rounded-md bg-yellow-400 px-4 font-medium text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
+					disabled={completed === 0}
+					onclick={onReview}
+				>
+					{isLogged ? 'Edit workout details' : 'Review & save workout'}
+				</Button>
+			</Div>
+		{:else if draft.phase === 'rest'}
+			<Div
+				class="flex h-full min-h-0 flex-col gap-2 text-center min-[700px]:grid min-[700px]:grid-cols-2 min-[700px]:items-center min-[700px]:gap-8"
+			>
+				<Div class="shrink-0">
+					<Span class="text-[14px] text-gray-600 dark:text-gray-400">
+						{step?.side === 'right'
+							? 'Change sides'
+							: draft.records.at(-1)?.exercise !== step?.exercise
+								? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
+									? 'Rest between rounds'
+									: 'Rest between exercises'
+								: 'Rest between sets'}
+					</Span>
+					<P
+						class="my-2 font-mono text-[clamp(40px,9dvh,80px)] leading-none font-medium tabular-nums"
+						aria-label="Rest time remaining"
+					>
+						{clock(remaining)}
+					</P>
+					<P class="text-[16px]">
+						Next: <Strong>{step?.exercise}</Strong> · set {step?.set}{step?.side === 'both'
+							? ''
+							: ` · ${step?.side} side`}
+					</P>
+					<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">Upcoming: {step?.dose}</P>
+				</Div>
+				{#if step}<Div class="min-h-0 flex-1 min-[700px]:row-span-2 min-[700px]:h-full">
+						<ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} isCompact />
+					</Div>{/if}
+				<Div class="flex shrink-0 justify-center gap-3">
+					{#if remaining > 0}<Button
+							type="button"
+							class="inline-flex min-h-12 items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+							onclick={draft.status === 'running' ? pause : start}
+						>
+							{#if draft.status === 'running'}<Pause size={16} />Pause{:else}<Play
+									size={16}
+								/>Resume{/if}
+						</Button>{/if}
+					<Button
+						type="button"
+						class="min-h-12 rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
+						onclick={() => onChange(nextGuideSet(draft))}
+					>
+						{remaining > 0 ? 'Skip rest' : 'Next set'}
+					</Button>
+				</Div>
+			</Div>
+		{:else if step}
+			<Div
+				class={`flex h-full min-h-0 flex-col gap-2 ${!isSettings ? 'min-[700px]:grid min-[700px]:grid-cols-2 min-[700px]:grid-rows-[auto_minmax(0,1fr)_auto] min-[700px]:gap-x-8' : ''}`}
+			>
+				<Div class="flex shrink-0 items-start justify-between gap-3">
+					<Div>
+						<Span class="block text-[13px] text-gray-600 dark:text-gray-400">
+							{draft.format === 'circuit' ? 'Round' : 'Set'}
+							{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
+								? ''
+								: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}
+						</Span><H3 class="text-[20px]">{step.exercise}</H3>
+					</Div><Strong class="shrink-0 text-[16px] text-yellow-900 dark:text-yellow-300">
+						{step.dose}
+					</Strong>
+				</Div>
+				{#if isSettings}
+					<Div class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-2">
+						<Label>
+							Rest between rounds / sets · seconds<Input
+								type="number"
+								min="0"
+								max="600"
+								step="1"
+								value={draft.restSeconds}
+								onchange={(event) => {
+									const input = event.currentTarget;
+									if (input.validity.valid && input.value !== '')
+										onChange({ ...draft, restSeconds: Number(input.value) });
+								}}
+							/>
+						</Label>
+						<Label>
+							Rest between exercises · seconds<Input
+								type="number"
+								min="0"
+								max="600"
+								step="1"
+								value={draft.exerciseRestSeconds ?? draft.restSeconds}
+								onchange={(event) => {
+									const input = event.currentTarget;
+									if (input.validity.valid && input.value !== '')
+										onChange({ ...draft, exerciseRestSeconds: Number(input.value) });
+								}}
+							/>
+						</Label>
+						<P class="text-[14px] text-gray-600 min-[700px]:col-span-2 dark:text-gray-400">
+							Loads and rest times are remembered for the next workout.
+						</P>
+					</Div>
+				{:else}
+					<Div
+						class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-2 min-[700px]:contents"
+					>
+						<Div
+							class="min-h-0 min-[700px]:col-start-1 min-[700px]:row-span-2 min-[700px]:row-start-2"
+						>
+							{#key step.exercise}<ExerciseDemo
+									name={step.exercise}
+									isMirrored={step.side === 'right'}
+									isCompact
+								/>{/key}
+						</Div>
+						<Div
+							class="flex flex-col justify-center gap-2 min-[700px]:col-start-2 min-[700px]:row-span-2 min-[700px]:row-start-1"
+						>
+							<WeightControl
+								isCompact
+								label="Weight per kettlebell"
+								unit={draft.weightUnit ?? 'lb'}
+								value={draft.weights?.[step.exercise]}
+								onChange={(value: number | undefined) => {
+									const weights = { ...draft.weights };
+									if (value === undefined) delete weights[step.exercise];
+									else weights[step.exercise] = value;
+									onChange({ ...draft, weights, weightUnit: draft.weightUnit ?? 'lb' });
+								}}
+							/>
+							<P class="text-[14px] leading-snug">{step.cue}</P>
+							{#if !isCounter}<Div
+									class="flex items-center justify-between gap-2 rounded-md bg-gray-50 px-2 dark:bg-gray-950"
+								>
+									<Strong
+										class="font-mono text-[30px] leading-none tabular-nums"
+										aria-label="Exercise time remaining"
+									>
+										{clock(remaining)}
+									</Strong>
+									{#if remaining > 0}<Button
+											type="button"
+											class="inline-flex min-h-12 items-center gap-2 rounded-md border border-gray-200 px-3 dark:border-gray-700"
+											onclick={draft.status === 'running' ? pause : start}
+										>
+											{#if draft.status === 'running'}<Pause size={16} />Pause timer{:else}<Play
+													size={16}
+												/>{draft.status === 'paused' ? 'Resume timer' : 'Start timer'}{/if}
+										</Button>{:else}<P class="text-[13px]">
+											Timer finished. Confirm the set when you are ready.
+										</P>{/if}
+									<Button
+										type="button"
+										aria-label="Reset timer"
+										class="inline-flex min-h-12 min-w-12 items-center justify-center"
+										onclick={() =>
+											onChange({
+												...draft,
+												status: 'ready',
+												deadline: null,
+												remainingMs: step.target * 1000
+											})}
+									>
+										<RotateCcw size={18} />
+									</Button>
+								</Div>{/if}
+						</Div>
+					</Div>
+				{/if}
+				<Div
+					class="flex shrink-0 items-center justify-between gap-2 min-[700px]:col-start-2 min-[700px]:row-start-3"
+				>
+					<Button
+						type="button"
+						class="min-h-12 px-2 text-[13px] underline"
+						onclick={() => (isSettings = !isSettings)}
+					>
+						{isSettings ? 'Back to exercise' : 'Workout settings'}
+					</Button>
+					{#if !isSettings}<Button
+							type="button"
+							class="min-h-12 px-2 text-[14px] text-gray-600 underline dark:text-gray-400"
+							onclick={() => finishSet(true)}
+						>
+							Skip set
+						</Button><Button
+							type="button"
+							class="min-h-12 rounded-md bg-yellow-400 px-6 font-medium text-gray-950"
+							onclick={() => finishSet()}
+						>
+							Complete
+						</Button>{/if}
+				</Div>
+			</Div>
+		{/if}
 	</Div>
-	<P class="mt-3 text-[11px] text-gray-600 max-[720px]:text-[13px] dark:text-gray-400">
-		Recorded loads and rest times are remembered for the next workout. Configure defaults on the
-		Settings page.
-	</P>
-	<P
-		class="mt-3 text-[11px] leading-relaxed text-gray-600 max-[720px]:text-[13px] dark:text-gray-400"
-	>
-		Count your own reps, then press Complete to confirm the displayed target ({step.target}
-		{step.mode === 'reps' ? 'reps' : 'seconds'}). Timers are optional and never mark an exercise
-		complete automatically. Use Skip set for unfinished work.
-	</P>
-{/if}
+</Div>

@@ -5,8 +5,10 @@
 		label,
 		value,
 		unit,
-		onChange
+		onChange,
+		isCompact = false
 	}: {
+		isCompact?: boolean;
 		label: string;
 		value?: number;
 		unit: 'kg' | 'lb';
@@ -16,9 +18,11 @@
 </script>
 
 <Div data-testid="weight-control">
-	<Label for={inputId} class="mb-2">
+	<Label for={inputId} class={isCompact ? 'mb-1 flex-row items-center gap-1 text-[14px]' : 'mb-2'}>
 		{label}
-		<Span class="text-gray-600 dark:text-gray-400">{unit} per kettlebell</Span>
+		<Span class="text-gray-600 dark:text-gray-400">
+			{isCompact ? `(${unit})` : `${unit} per kettlebell`}
+		</Span>
 	</Label>
 	<Div class="flex items-center gap-2">
 		<Button

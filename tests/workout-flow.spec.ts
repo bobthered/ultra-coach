@@ -29,18 +29,18 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(
 				guide.getByRole('heading', { name: 'Prepare workout', exact: true })
 			).toBeVisible();
-			await expect(guide.getByRole('heading', { name: 'Goblet squat', exact: true })).toBeVisible();
-			await expect(
-				guide.getByRole('heading', { name: 'Suitcase carry', exact: true })
-			).toBeVisible();
+			await expect(guide.getByRole('button', { name: /1\. Goblet squat/ })).toBeVisible();
+			await expect(guide.getByRole('button', { name: /5\. Suitcase carry/ })).toBeVisible();
 			await guide.getByLabel('Sets / circuit rounds', { exact: true }).fill('3');
 			await guide.getByLabel('Sets / circuit rounds', { exact: true }).press('Tab');
 			await expect(guide.getByText(/Guided strength/)).toContainText('3');
 			await guide.getByLabel('Sets / circuit rounds', { exact: true }).fill('2');
 			await guide.getByLabel('Rest between exercises').fill('5');
 			await guide.getByLabel('Rest between sets / rounds').fill('10');
+			await guide.getByRole('button', { name: /1\. Goblet squat/ }).click();
 			await guide.getByLabel('Goblet squat weight', { exact: true }).fill('25');
 			await guide.getByLabel('Goblet squat weight', { exact: true }).press('Tab');
+			await guide.getByRole('button', { name: 'Back to plan', exact: true }).click();
 			await guide.evaluate((element) => {
 				element.scrollTop = 0;
 			});

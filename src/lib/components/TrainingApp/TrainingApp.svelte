@@ -1766,7 +1766,7 @@
 </Dialog>
 
 <Dialog
-	class="guide-dialog m-auto max-h-[calc(100dvh_-_32px)] w-[min(640px,_calc(100%_-_24px))] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 text-gray-900 backdrop:bg-black/55 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+	class="guide-dialog fixed inset-0 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-white p-0 text-gray-900 backdrop:bg-black/55 min-[1024px]:m-auto min-[1024px]:h-[min(800px,calc(100dvh_-_64px))] min-[1024px]:w-[min(1024px,calc(100vw_-_64px))] min-[1024px]:rounded-xl min-[1024px]:border min-[1024px]:border-gray-200 dark:bg-gray-900 dark:text-gray-100 dark:min-[1024px]:border-gray-700"
 	bind:isVisible={isGuideOpen}
 	bind:element={guideElement}
 	aria-labelledby="guide-title"

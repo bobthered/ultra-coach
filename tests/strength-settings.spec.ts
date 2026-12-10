@@ -126,6 +126,7 @@ test('Settings configures circuits; five-pound controls and recorded inputs carr
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
 	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('35');
+	await guide.getByRole('button', { name: 'Workout settings', exact: true }).click();
 	await expect(guide.getByLabel('Rest between rounds / sets')).toHaveValue('17');
 	await expect(guide.getByLabel('Rest between exercises')).toHaveValue('43');
 	const stored = await page.evaluate(
