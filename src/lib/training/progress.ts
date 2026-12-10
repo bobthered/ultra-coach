@@ -1,6 +1,19 @@
 import { addDays, type Entry, type Week } from './training.ts';
 
 export type ProgressMetric = 'miles' | 'gain' | 'strength';
+export const progressCategories = [
+	{ id: 'excessive', label: 'Excessive', minimum: 150, range: '150% and above' },
+	{ id: 'optimized', label: 'Optimized', minimum: 100, range: '100% to under 150%' },
+	{ id: 'maintaining', label: 'Maintaining', minimum: 80, range: '80% to under 100%' },
+	{ id: 'resuming', label: 'Resuming/Performance', minimum: 50, range: '50% to under 80%' },
+	{ id: 'decreasing', label: 'Decreasing', minimum: 0, range: '0% to under 50%' }
+] as const;
+
+export const progressCategory = (percent: number | null) =>
+	percent !== null && Number.isFinite(percent) && percent >= 0
+		? (progressCategories.find((category) => percent >= category.minimum) ?? null)
+		: null;
+
 export type PlanProgress = {
 	week: Week;
 	planned: number;

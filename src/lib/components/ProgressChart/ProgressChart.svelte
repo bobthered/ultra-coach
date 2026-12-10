@@ -2,21 +2,32 @@
 	import {
 		Button,
 		Circle,
+		Details,
 		Div,
 		H2,
 		Label,
 		Line,
+		Li,
+		Ol,
 		Option,
 		P,
 		Polyline,
+		Rect,
 		Section,
 		Span,
 		Strong,
+		Summary,
 		Svg
 	} from 'sveltewind/components';
 	import Select from '#lib/components/SelectField/SelectField.svelte';
+	import { categoryColors } from './category-colors.js';
 	import { addDays, formatDate, type Entry, type Week } from '#lib/training/training.js';
-	import { planProgress, type ProgressMetric } from '#lib/training/progress.js';
+	import {
+		planProgress,
+		progressCategories,
+		progressCategory,
+		type ProgressMetric
+	} from '#lib/training/progress.js';
 	let { weeks, entries, today }: { weeks: Week[]; entries: Record<string, Entry>; today: string } =
 		$props();
 	let metric = $state<ProgressMetric>('miles');
@@ -39,8 +50,9 @@
 	);
 	const selected = $derived(Math.min(chosenWeek ?? currentIndex, Math.max(0, progress.length - 1)));
 	const point = $derived(progress[selected]);
+	const category = $derived(progressCategory(point?.percent ?? null));
 	const ceiling = $derived(
-		Math.max(150, Math.ceil(Math.max(0, ...progress.map((item) => item.percent ?? 0)) / 50) * 50)
+		Math.max(200, Math.ceil(Math.max(0, ...progress.map((item) => item.percent ?? 0)) / 50) * 50)
 	);
 	const x = (index: number) => ((index + 0.5) / Math.max(1, progress.length)) * width;
 	const y = (percent: number) => 6 + (1 - percent / ceiling) * Math.max(0, height - 12);
@@ -57,6 +69,8 @@
 		return result.map((points) => points.join(' '));
 	});
 	const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
+	// Keep the displayed percentage below the next category boundary until it is reached.
+	const percentage = (value: number) => number(Math.floor(value * 10) / 10);
 	const amount = (value: number) =>
 		`${number(value)} ${metric === 'strength' && value === 1 ? 'session' : unit}`;
 	$effect(() => {
@@ -79,7 +93,7 @@
 			<H2 id="progress-title">Progress against the plan</H2><P
 				class="mt-1 max-w-160 text-[14px] text-gray-600 dark:text-gray-400"
 			>
-				100% is on plan. This week's target includes sessions scheduled through today.
+				Percentages compare logged training with sessions scheduled through today.
 			</P>
 		</Div>
 		<Div
@@ -97,12 +111,19 @@
 				</Button>{/each}
 		</Div>
 	</Div>
+	<P
+		data-testid="progress-goal-zone"
+		class="mb-3 rounded-md border-l-4 border-green-600 bg-green-50 px-3 py-2 text-[14px] font-medium text-green-950 dark:border-green-300 dark:bg-green-950 dark:text-green-100"
+	>
+		Goal zone: Optimized · 100% to under 150%
+	</P>
 	<Div class="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-gray-600 dark:text-gray-400">
 		<Span class="inline-flex items-center gap-2">
-			<Span class="w-6 border-t-2 border-dashed border-gray-500 dark:border-gray-400" />Goal: 100%
+			<Span class="w-6 border-t-2 border-dashed border-gray-500 dark:border-gray-400" />Full plan:
+			100%
 		</Span>
 		<Span class="inline-flex items-center gap-2">
-			<Span class="w-6 border-t-2 border-yellow-500 dark:border-yellow-400" />Actual logged
+			<Span class="w-6 border-t-2 border-gray-900 dark:border-gray-100" />Actual logged
 		</Span>
 	</Div>
 	<Div class="flex gap-2">
@@ -122,6 +143,18 @@
 				aria-hidden="true"
 				class="absolute inset-0 h-full w-full overflow-visible"
 			>
+				{#each progressCategories as item, index (item.id)}<Rect
+						data-testid={`progress-${item.id}-band`}
+						data-min={item.minimum}
+						data-max={index === 0 ? ceiling : progressCategories[index - 1].minimum}
+						x="0"
+						y={y(index === 0 ? ceiling : progressCategories[index - 1].minimum)}
+						{width}
+						height={y(item.minimum) -
+							y(index === 0 ? ceiling : progressCategories[index - 1].minimum)}
+						class={categoryColors[item.id].band}
+						stroke-width={item.id === 'optimized' ? 2 : 0}
+					/>{/each}
 				<Line
 					x1="0"
 					x2={width}
@@ -153,7 +186,7 @@
 						data-testid="progress-actual"
 						{points}
 						fill="none"
-						class="stroke-yellow-600 dark:stroke-yellow-400"
+						class="stroke-gray-900 dark:stroke-gray-100"
 						stroke-width="2.5"
 						stroke-linejoin="round"
 						stroke-linecap="round"
@@ -163,7 +196,7 @@
 							cx={x(index)}
 							cy={y(item.percent)}
 							r={selected === index ? 5 : 3}
-							class="fill-yellow-500 stroke-white dark:fill-yellow-400 dark:stroke-gray-900"
+							class="fill-gray-900 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
 							stroke-width="1.5"
 						/>{/if}{/each}
 			</Svg>
@@ -196,7 +229,7 @@
 								: point.fullPlanned > 0
 									? 'No target due yet'
 									: 'No target'
-							: `${number(point.percent)}%`}
+							: `${percentage(point.percent)}%`}
 					</Strong><Span class="ml-2 text-[13px] text-gray-600 dark:text-gray-400">
 						{point.week.start > today
 							? 'Not started'
@@ -205,6 +238,19 @@
 								: 'Week ended'}
 					</Span>
 				</P>
+				{#if category}<P class="mt-2 flex flex-wrap items-center gap-2">
+						<Span
+							data-testid="progress-category"
+							class={`inline-flex rounded-md border px-2 py-1 text-[14px] font-medium ${categoryColors[category.id].badge}`}
+						>
+							{category.label}
+						</Span>{#if category.id === 'optimized'}<Span
+								data-testid="progress-in-goal-zone"
+								class="text-[13px] font-medium text-green-800 dark:text-green-200"
+							>
+								In goal zone
+							</Span>{/if}
+					</P>{/if}
 				<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
 					{point.actual === null ? 'No actual progress yet' : `${amount(point.actual)} logged`} / {amount(
 						point.planned
@@ -219,6 +265,28 @@
 					</P>{/if}
 			</Div>{/if}
 	</Div>
+	<Details class="mt-4 border-t border-gray-200 pt-3 text-[13px] dark:border-gray-700">
+		<Summary class="min-h-11 content-center text-gray-600 dark:text-gray-400">
+			Progress categories
+		</Summary><Ol class="mt-2 grid gap-2 min-[700px]:grid-cols-2">
+			{#each progressCategories as item (item.id)}<Li
+					class={`flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-md px-2 py-1 ${item.id === 'optimized' ? 'border border-green-500 bg-green-50 dark:border-green-400 dark:bg-green-950' : 'border border-transparent'}`}
+				>
+					<Strong class="inline-flex items-center gap-2 font-medium">
+						<Span
+							aria-hidden="true"
+							class={`h-3 w-3 shrink-0 rounded-sm border ${categoryColors[item.id].swatch}`}
+						/>{item.label}{#if item.id === 'optimized'}<Span
+								class="text-[12px] text-green-800 dark:text-green-200"
+							>
+								Goal zone
+							</Span>{/if}
+					</Strong><Span class="text-gray-600 dark:text-gray-400">
+						{item.range}
+					</Span>
+				</Li>{/each}
+		</Ol>
+	</Details>
 	<P class="mt-4 text-[12px] leading-relaxed text-gray-600 dark:text-gray-400">
 		Targets follow scheduled sessions through today; past weeks use their full targets. Future weeks
 		stay blank. Race results and personal notes are excluded.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planProgress } from './progress.ts';
+import { planProgress, progressCategory } from './progress.ts';
 import {
 	addDays,
 	buildPlan,
@@ -11,6 +11,24 @@ import {
 } from './training.ts';
 
 const weeks = buildPlan({ ...defaultProfile('2026-12-07'), startDate: '2026-12-07' });
+void test('progress categories have continuous boundaries and leave missing targets unclassified', () => {
+	for (const [percent, expected] of [
+		[0, 'Decreasing'],
+		[49.999, 'Decreasing'],
+		[50, 'Resuming/Performance'],
+		[79.999, 'Resuming/Performance'],
+		[80, 'Maintaining'],
+		[99.999, 'Maintaining'],
+		[100, 'Optimized'],
+		[149, 'Optimized'],
+		[149.999, 'Optimized'],
+		[150, 'Excessive'],
+		[151, 'Excessive'],
+		[500, 'Excessive']
+	] as const)
+		assert.equal(progressCategory(percent)?.label, expected);
+	for (const missing of [null, NaN, Infinity, -1]) assert.equal(progressCategory(missing), null);
+});
 const log = (date: string, patch: Partial<Entry> = {}): Entry => ({
 	date,
 	title: 'Training',

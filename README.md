@@ -5,7 +5,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 ## What is included
 
 - A home dashboard with today's training, recorded weekly progress, recent sessions, and race countdown.
-- A flat 100% weekly-plan goal line with actual mileage, climbing, and strength adherence on Dashboard and Full Build.
+- A flat 100% weekly-plan reference line with actual mileage, climbing, and strength adherence on Dashboard and Full Build.
 - A configurable weekly plan with foundation, build, race-specific, recovery, and taper phases.
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
@@ -95,9 +95,11 @@ The build chart on Week and Full Build has **Bar** and **Line** views. The last 
 
 ## Progress against the plan
 
-Dashboard and Full Build compare logged training with a horizontal **100%** goal. Switch between **Mileage**, **Climbing**, and **Strength**, then select a week to see actual and planned amounts. Percentages use each week's own prescription, so recovery and taper weeks retain the same reference line. Values above 100% remain visible; weeks without a target have no percentage.
+Dashboard and Full Build compare logged training with a horizontal **100% full-plan reference** and an emphasized **Optimized goal zone (100% to under 150%)**. Switch between **Mileage**, **Climbing**, and **Strength**, then select a week to see actual and planned amounts. Percentages use each week's own prescription, so recovery and taper weeks retain the same reference line. Values above 100% remain visible; weeks without a target have no percentage.
 
 The current week compares work recorded so far with the sessions scheduled through today, inclusive. A 35-mile week with 5 miles scheduled on day one shows 100% after logging those 5 miles. Targets follow the actual schedule, so rest days do not add mileage and weekend long runs are only due on their scheduled dates. Mileage, climbing, and strength all use this rule. The full-week goal remains visible separately; completed weeks use their full targets, and days with no target due have no percentage. Future weeks stay blank. Only completed, non-note running or strength logs count; skipped workouts, race results, and entries outside the plan dates are excluded. Treadmill ascent uses the saved gain, including explicitly estimated values. Edits to logs or the plan recalculate the chart immediately, and saved progress remains available offline.
+
+Progress labels use the plan-completion percentage: **Excessive** at 150% and above, **Optimized** from 100% to under 150%, **Maintaining** from 80% to under 100%, **Resuming/Performance** from 50% to under 80%, and **Decreasing** below 50%. All five ranges are shaded in light and dark mode: yellow for Decreasing, blue for Resuming/Performance, purple for Maintaining, green for Optimized, and red for Excessive. The green goal zone has a stronger outline, a prominent label, and an in-zone indicator on the selected week. Matching status labels and swatches identify each range; **Progress categories** expands the range key. Future weeks and days without a target have no category. Labels describe completion of this app's plan, rather than a COROS training-load or fitness score.
 
 ## Day view
 
