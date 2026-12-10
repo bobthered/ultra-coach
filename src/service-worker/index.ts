@@ -14,7 +14,11 @@ const urls = [
 ];
 
 worker.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(urls)));
+	event.waitUntil(
+		caches
+			.open(cacheName)
+			.then((cache) => cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' }))))
+	);
 });
 
 worker.addEventListener('activate', (event) => {
@@ -24,6 +28,7 @@ worker.addEventListener('activate', (event) => {
 			await Promise.all(
 				names
 					.filter((name) => name.startsWith('ultra-coach-') && name !== cacheName)
+					.slice(0, -1) // Retain one previous build for a window finishing unsaved edits.
 					.map((name) => caches.delete(name))
 			);
 			await worker.clients.claim();
@@ -43,7 +48,7 @@ worker.addEventListener('fetch', (event) => {
 		event.respondWith(
 			(async () => {
 				try {
-					return await fetch(request);
+					return await fetch(request, { cache: 'no-cache' });
 				} catch {
 					const cache = await caches.open(cacheName);
 					// Serve the requested page, never a different route's app shell.
@@ -55,13 +60,23 @@ worker.addEventListener('fetch', (event) => {
 				}
 			})()
 		);
-	} else if (urls.includes(url.href)) {
+	} else if (urls.includes(url.href) || url.pathname.includes('/_app/immutable/')) {
 		event.respondWith(
 			(async () => {
 				const cache = await caches.open(cacheName);
 				// These whitelisted, public build assets are identical across request headers.
 				// Module requests can carry Origin while install-time precache requests do not.
-				return (await cache.match(url.href, { ignoreVary: true })) ?? fetch(request);
+				const current = await cache.match(url.href, { ignoreVary: true });
+				if (current) return current;
+				if (url.pathname.includes('/_app/immutable/')) {
+					for (const name of (await caches.keys()).filter(
+						(name) => name.startsWith('ultra-coach-') && name !== cacheName
+					)) {
+						const previous = await (await caches.open(name)).match(url.href, { ignoreVary: true });
+						if (previous) return previous;
+					}
+				}
+				return fetch(request);
 			})()
 		);
 	}

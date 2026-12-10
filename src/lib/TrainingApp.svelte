@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Title from '#lib/components/Title/Title.svelte';
 	import Meta from '#lib/components/Meta/Meta.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
+	import DayPlan from './DayPlan.svelte';
+	import { pwa, applyPwaUpdate, checkPwaUpdate } from './pwa.svelte.js';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import {
@@ -83,10 +85,11 @@
 		prompt: () => Promise<void>;
 		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 	};
-	type View = 'week' | 'season' | 'strength' | 'journal' | 'settings';
+	type View = 'day' | 'week' | 'season' | 'strength' | 'journal' | 'settings';
 	let { view = 'week' }: { view?: View } = $props();
 	const pageTitle = $derived(
 		{
+			day: 'Day',
 			week: 'This week',
 			season: 'The full build',
 			strength: 'Kettlebell strength',
@@ -95,6 +98,7 @@
 		}[view] + ' · Ultra Coach'
 	);
 	const navigationItems = [
+		{ id: 'day', href: '/day', label: 'Day', appLabel: 'Day', icon: CalendarDays },
 		{ id: 'week', href: '/', label: 'This week', appLabel: 'Week', icon: CalendarDays },
 		{ id: 'season', href: '/build', label: 'The full build', appLabel: 'Build', icon: Map },
 		{
@@ -118,16 +122,16 @@
 	const isSetupOpen = $derived(view === 'settings');
 
 	let isOnline = $state(true);
-	let isOfflineReady = $state(false);
+	const isOfflineReady = $derived(pwa.isOfflineReady);
 	let isInstalled = $state(false);
 	let isStandalone = $state(false);
-	let isUpdateReady = $state(false);
+	const isUpdateReady = $derived(pwa.isUpdateReady);
 	let storageIssue = $state('');
 	let message = $state('');
 	let setupError = $state('');
 	let unreadableData = $state('');
 	let installPrompt = $state<InstallPrompt | null>(null);
-	let workerRegistration: ServiceWorkerRegistration | undefined;
+
 	let isLogOpen = $state(false);
 	let activeSession = $state<Session | null>(null);
 	let isNoteOnlyLog = $state(false);
@@ -144,6 +148,16 @@
 		if (isGainEstimated) actualGain = treadmillGain(actualMiles, actualIncline);
 	});
 	let fileInput = $state<HTMLInputElement | null>(null);
+	$effect(() => {
+		pwa.isUpdateBlocked =
+			isLogOpen ||
+			(isSetupOpen && JSON.stringify(draft) !== JSON.stringify(data.profile)) ||
+			Boolean(storageIssue) ||
+			Boolean(unreadableData);
+	});
+	onDestroy(() => {
+		pwa.isUpdateBlocked = false;
+	});
 
 	const weeks = $derived(buildPlan(data.profile));
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
@@ -248,33 +262,19 @@
 		};
 		updateDisplayMode();
 		displayMode.addEventListener('change', updateDisplayMode);
-		let isUnmounted = false;
-		let observedWorker: ServiceWorker | null = null;
-		const checkUpdate = () => {
-			if (workerRegistration?.waiting) isUpdateReady = true;
+		const updateToday = () => {
+			today = dateKey(new Date());
 		};
-		const observeUpdate = () => {
-			observedWorker = workerRegistration?.installing ?? null;
-			observedWorker?.addEventListener('statechange', checkUpdate);
-		};
-		if ('serviceWorker' in navigator) {
-			void navigator.serviceWorker.ready.then((registration) => {
-				if (isUnmounted) return;
-				workerRegistration = registration;
-				isOfflineReady = true;
-				checkUpdate();
-				registration.addEventListener('updatefound', observeUpdate);
-			});
-		}
+		window.addEventListener('focus', updateToday);
+		const dayTimer = window.setInterval(updateToday, 60_000);
 		return () => {
-			isUnmounted = true;
+			window.removeEventListener('focus', updateToday);
+			window.clearInterval(dayTimer);
 			window.removeEventListener('online', updateOnline);
 			window.removeEventListener('offline', updateOnline);
 			window.removeEventListener('beforeinstallprompt', captureInstall);
 			window.removeEventListener('appinstalled', installed);
 			displayMode.removeEventListener('change', updateDisplayMode);
-			workerRegistration?.removeEventListener('updatefound', observeUpdate);
-			observedWorker?.removeEventListener('statechange', checkUpdate);
 		};
 	});
 
@@ -402,13 +402,7 @@
 			message = 'Use your browser’s install menu, or Share → Add to Home Screen on iPhone.';
 		}
 	};
-	const applyUpdate = () => {
-		if (!workerRegistration?.waiting) return;
-		navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
-			once: true
-		});
-		workerRegistration.waiting.postMessage('SKIP_WAITING');
-	};
+	const applyUpdate = applyPwaUpdate;
 </script>
 
 <svelte:head>
@@ -507,15 +501,17 @@
 						class="app-title text-[16px] font-semibold text-gray-900 dark:text-gray-100"
 					>
 						Ultra Coach
-					</Strong>{:else}Training / {view === 'week'
-						? 'Weekly plan'
-						: view === 'season'
-							? 'Season overview'
-							: view === 'strength'
-								? 'Strength library'
-								: view === 'settings'
-									? 'Plan settings'
-									: 'Journal'}{/if}
+					</Strong>{:else}Training / {view === 'day'
+						? 'Daily training'
+						: view === 'week'
+							? 'Weekly plan'
+							: view === 'season'
+								? 'Season overview'
+								: view === 'strength'
+									? 'Strength library'
+									: view === 'settings'
+										? 'Plan settings'
+										: 'Journal'}{/if}
 			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}{:else}<Span
@@ -535,9 +531,14 @@
 					{storageIssue}
 				</Div>{/if}
 			{#if isUpdateReady}<Div
-					class="notice mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
+					class="notice sticky top-20 z-10 mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:bg-gray-800"
 				>
-					A new version is ready. Your local logs will be kept.<Button
+					{pwa.isApplying
+						? 'Loading the new version…'
+						: pwa.isUpdateBlocked
+							? 'An update is downloaded. Save or close your edits to load it. Saved logs will be kept.'
+							: 'A new version is ready. Your saved logs will be kept.'}<Button
+						disabled={pwa.isUpdateBlocked || pwa.isApplying}
 						type="button"
 						class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 						onclick={applyUpdate}
@@ -816,22 +817,26 @@
 							)}
 						</Span>
 						<H1>
-							{view === 'week'
-								? 'The work this week'
-								: view === 'season'
-									? `The road to ${number(data.profile.raceMiles)} miles`
-									: view === 'strength'
-										? 'Strong up. Steady down.'
-										: 'Every mile has a story'}
+							{view === 'day'
+								? 'Daily training'
+								: view === 'week'
+									? 'The work this week'
+									: view === 'season'
+										? `The road to ${number(data.profile.raceMiles)} miles`
+										: view === 'strength'
+											? 'Strong up. Steady down.'
+											: 'Every mile has a story'}
 						</H1>
 						<P>
-							{view === 'week'
-								? 'Build the engine. Strengthen the chassis. Leave room to recover.'
-								: view === 'season'
-									? `${weeks.length} weeks of endurance, strength, and deliberate recovery.`
-									: view === 'strength'
-										? 'Main weighted sessions, supported by short, light practice on additional days.'
-										: 'Actual work, honest effort, and the things you learned.'}
+							{view === 'day'
+								? 'Your scheduled runs and exercises, one date at a time.'
+								: view === 'week'
+									? 'Build the engine. Strengthen the chassis. Leave room to recover.'
+									: view === 'season'
+										? `${weeks.length} weeks of endurance, strength, and deliberate recovery.`
+										: view === 'strength'
+											? 'Main weighted sessions, supported by short, light practice on additional days.'
+											: 'Actual work, honest effort, and the things you learned.'}
 						</P>
 					</Div>
 					<Div
@@ -1121,7 +1126,12 @@
 							</Section>
 						</Aside>
 					</Div>
-				{:else if view === 'season'}
+				{:else if view === 'day'}<DayPlan
+						{weeks}
+						{today}
+						entries={data.entries}
+						onLog={openLog}
+					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
 					<Div
 						class="season-summary grid grid-cols-3 gap-6 pb-8 max-[720px]:gap-4 [&_p]:text-[12px] [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&_strong]:block [&_strong]:text-[24px] [&_strong]:font-medium [&_strong]:text-gray-900 [&_strong]:tabular-nums max-[720px]:[&_strong]:text-[20px] [&_strong]:dark:text-gray-100"
@@ -1364,6 +1374,12 @@
 			>
 				<Div>
 					<H2 id="device-title">Device & backup</H2>
+					{#if pwa.updateMessage}<P
+							role="status"
+							class="mt-2 text-[12px] text-gray-600 dark:text-gray-400"
+						>
+							{pwa.updateMessage}
+						</P>{/if}
 					<P>
 						{isOfflineReady
 							? 'App cached for offline use.'
@@ -1379,6 +1395,16 @@
 				<Div
 					class="backup-actions flex max-w-80 shrink-0 [flex-wrap:wrap] justify-end gap-2 max-[1200px]:max-w-40 max-[720px]:max-w-[none] max-[720px]:justify-start [&_button]:min-h-9 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[11px]"
 				>
+					<Button
+						type="button"
+						class="min-h-11 rounded-md border border-gray-200 bg-white px-3 text-[12px] dark:border-gray-700 dark:bg-gray-900"
+						disabled={pwa.isChecking}
+						onclick={() => {
+							void checkPwaUpdate(true);
+						}}
+					>
+						{pwa.isChecking ? 'Checking updates…' : 'Check for updates'}
+					</Button>
 					{#if installPrompt && !isInstalled}<Button
 							type="button"
 							class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
@@ -1441,7 +1467,7 @@
 		</Main>
 	</Div>
 	<Nav
-		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-5 gap-1 border-t border-t-gray-200 bg-white pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] dark:border-t-gray-700 dark:bg-gray-900 [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
+		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-6 gap-1 border-t border-t-gray-200 bg-white pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] dark:border-t-gray-700 dark:bg-gray-900 [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
 		aria-label="App navigation"
 	>
 		{#each navigationItems as item (item.id)}<A

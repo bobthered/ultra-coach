@@ -1,0 +1,208 @@
+<script lang="ts">
+	import { browser as isBrowser } from '$app/env';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import {
+		A,
+		Article,
+		Button,
+		Div,
+		H2,
+		H3,
+		Input,
+		Label,
+		Li,
+		Ol,
+		P,
+		Section,
+		Span,
+		Strong
+	} from 'sveltewind/components';
+	import { ChevronLeft, ChevronRight, Check } from 'sveltewind/icons';
+	import {
+		addDays,
+		dateKey,
+		formatDate,
+		parseDate,
+		strengthWorkouts,
+		type Entry,
+		type Session,
+		type Week
+	} from './training.js';
+
+	let {
+		weeks,
+		today,
+		entries,
+		onLog
+	}: {
+		weeks: Week[];
+		today: string;
+		entries: Record<string, Entry>;
+		onLog: (session: Session) => void;
+	} = $props();
+	const isValidDate = (value: string | null): value is string =>
+		Boolean(
+			value &&
+			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+			Number.isFinite(parseDate(value).getTime()) &&
+			dateKey(parseDate(value)) === value
+		);
+	const requestedDate = $derived(isBrowser ? page.url.searchParams.get('date') : null);
+	const selectedDate = $derived(isValidDate(requestedDate) ? requestedDate : today);
+	const sessions = $derived(
+		weeks.flatMap((week) => week.sessions).filter((session) => session.date === selectedDate)
+	);
+	const selectedWeek = $derived(
+		weeks.find((week) => week.sessions.some((session) => session.date === selectedDate))
+	);
+	const saturday = $derived(addDays(today, (6 - parseDate(today).getDay() + 7) % 7 || 7));
+	const dayHref = (date: string) => `${resolve('/day')}?date=${date}`;
+</script>
+
+<Section aria-labelledby="day-date-title" class="mb-10">
+	<Div
+		class="mb-6 flex flex-wrap items-end justify-between gap-5 border-b border-gray-200 pb-6 dark:border-gray-700"
+	>
+		<Div>
+			<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+				{selectedDate === today ? 'Today' : 'Selected day'}{selectedWeek
+					? ` · ${selectedWeek.phase}`
+					: ''}
+			</Span>
+			<H2 id="day-date-title" class="text-[22px]">
+				{formatDate(selectedDate, {
+					weekday: 'long',
+					month: 'long',
+					day: 'numeric',
+					year: 'numeric'
+				})}
+			</H2>
+		</Div>
+		<Div class="flex items-end gap-2">
+			<A
+				class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				href={dayHref(addDays(selectedDate, -1))}
+				aria-label="Previous day"
+			>
+				<ChevronLeft size={18} />
+			</A>
+			<Label>
+				Training date<Input
+					type="date"
+					value={selectedDate}
+					onchange={(event) => {
+						const date = event.currentTarget.value;
+						if (isValidDate(date)) void goto(resolve(`/day?date=${date}`));
+					}}
+				/>
+			</Label>
+			<A
+				class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				href={dayHref(addDays(selectedDate, 1))}
+				aria-label="Next day"
+			>
+				<ChevronRight size={18} />
+			</A>
+		</Div>
+	</Div>
+	<Div class="mb-6 flex flex-wrap gap-2" aria-label="Quick dates">
+		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: 'Saturday', date: saturday }] as shortcut (shortcut.label)}
+			<A
+				class={`inline-flex min-h-11 items-center rounded-md border px-4 text-[13px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
+				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
+				aria-current={selectedDate === shortcut.date ? 'date' : undefined}
+			>
+				{shortcut.label}
+			</A>
+		{/each}
+	</Div>
+	{#if requestedDate && !isValidDate(requestedDate)}<P
+			role="status"
+			class="mb-6 text-[13px] text-gray-600 dark:text-gray-400"
+		>
+			That date is invalid. Showing today instead.
+		</P>{/if}
+	<Div class="space-y-5" data-testid="day-workouts">
+		{#each sessions as session (session.id)}
+			{@const entry = entries[session.id]}
+			{@const workout = strengthWorkouts.find((item) => item.id === session.workout)}
+			<Article
+				class="rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-5 dark:border-gray-700 dark:bg-gray-900"
+			>
+				<Div class="mb-4 flex flex-wrap items-start justify-between gap-4">
+					<Div>
+						<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
+							{session.kind === 'strength'
+								? `${session.sets ?? selectedWeek?.strengthSets ?? 2} sets · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
+								: session.kind === 'rest'
+									? 'Recovery'
+									: session.kind === 'race'
+										? 'Race day'
+										: session.surface === 'treadmill'
+											? 'Treadmill run'
+											: 'Outdoor run'}
+						</Span>
+						<H3 class="text-[18px]">{session.title}</H3>
+					</Div>
+					{#if session.kind === 'run' || session.kind === 'race'}<Strong
+							class="text-[18px] font-medium tabular-nums"
+						>
+							{session.miles} mi · {session.gain.toLocaleString('en-US')} ft
+						</Strong>{/if}
+				</Div>
+				<P class="mb-4 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+					{session.detail}
+				</P>
+				{#if workout}
+					<Ol class="mb-5 space-y-4 border-t border-gray-200 pt-5 dark:border-gray-700">
+						{#each workout.exercises as exercise, index (exercise.name)}
+							<Li class="grid grid-cols-[24px_1fr] gap-3">
+								<Span class="text-[12px] text-gray-600 dark:text-gray-400">{index + 1}.</Span>
+								<Div>
+									<Strong class="text-[14px]">{exercise.name}</Strong><P
+										class="mt-1 text-[13px] text-yellow-900 dark:text-yellow-300"
+									>
+										{exercise.dose} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
+									</P><P class="mt-1 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+										{exercise.cue}
+									</P>
+								</Div>
+							</Li>
+						{/each}
+					</Ol>
+				{/if}
+				{#if entry}<P class="mb-3 text-[13px] text-gray-600 dark:text-gray-400">
+						{entry.isNoteOnly
+							? 'Personal note saved'
+							: entry.status === 'skipped'
+								? 'Skipped'
+								: `Recorded: ${entry.minutes} min${session.kind === 'run' || session.kind === 'race' ? ` · ${entry.miles} mi · ${entry.gain} ft` : ''}`}
+					</P>{/if}
+				{#if session.kind !== 'rest'}<Button
+						type="button"
+						class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300"
+						onclick={() => onLog(session)}
+					>
+						{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
+							skipped workout{:else}Log workout{/if}
+					</Button>{/if}
+			</Article>
+		{:else}
+			<Div
+				class="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
+			>
+				<H3 class="mb-3 text-[18px]">No workouts scheduled for this date</H3><P
+					class="text-[13px] leading-relaxed text-gray-600 dark:text-gray-400"
+				>
+					Your plan runs from {formatDate(weeks[0]?.sessions[0]?.date ?? today)} through {formatDate(
+						weeks.at(-1)?.sessions.at(-1)?.date ?? today
+					)}. Choose another date or <A class="underline" href={resolve('/settings')}>
+						adjust your plan settings
+					</A>.
+				</P>
+			</Div>
+		{/each}
+	</Div>
+</Section>

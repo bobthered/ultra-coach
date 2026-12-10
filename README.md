@@ -11,6 +11,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
+- A Day page with a date picker, Today/Tomorrow/Saturday shortcuts, full kettlebell exercise details, and shared workout logging.
 - Local storage with validated JSON backup export/import for manual device transfers.
 - An installable PWA with an offline app shell, app icons, and an update prompt.
 - A responsive yellow-accented interface that follows the device's light/dark setting.
@@ -67,17 +68,31 @@ npm run preview
 
 Visit the production preview once online and wait for **Available offline**. The development server is not the offline verification target. Install using the app's install button when supported, or your browser's install menu. On iPhone, use **Share → Add to Home Screen**. Installation requires HTTPS or localhost.
 
-The service worker precaches the app shell, bundled code, and local assets. A new version waits until you choose **Update app**. Logging works offline using `localStorage`, separately from the app cache. Older backups with cached activity records are migrated to ordinary local journal entries, preserving totals and personal notes without double counting overlapping records. No connection metadata is retained.
+The service worker precaches all pages, bundled code, and local assets. Updates download in the background and activate automatically when no workout dialog, changed settings, or storage-recovery issue is pending. While editing, the app shows an update notice and waits until those edits are saved or closed. Logging works offline using `localStorage`, separately from the app cache. Older backups with cached activity records are migrated to ordinary local journal entries, preserving totals and personal notes without double counting overlapping records. No connection metadata is retained.
 
 Logs belong to the current browser and origin. Clearing site data or using another browser will not preserve them. Export backups regularly; import them manually on another device. Import validates data and asks before replacing existing logs. Storage failures are shown visibly; unreadable stored data is preserved for recovery. Editing plan settings rebuilds targets while keeping existing log entries.
 
 ## Installed app navigation
 
-In standalone PWA mode, a fixed bottom app bar provides Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
+In standalone PWA mode, a fixed bottom app bar provides Day, Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
 
-Each view is a separate prerendered route: `/` (Week), `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/?week=3` opens the third training week. All five pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline. After updating an existing installation, choose **Update app** to load the new routes.
+Each view is a separate prerendered route: `/` (Week), `/day`, `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/?week=3` opens the third training week. All six pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline.
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
+
+## Day view
+
+`/day` selects today in the device's local timezone. Previous/next controls, the date picker, and Today/Tomorrow/Saturday links update the URL without refreshing. `/day?date=2026-12-12` can be bookmarked or shared. Invalid dates fall back to today; dates outside the plan show an empty state rather than another day's workouts. The default today refreshes on focus and once per minute across midnight.
+
+Runs include planned distance, ascent, surface, and effort guidance. Strength sessions expand the assigned workout into exercise names, doses, sets, and technique cues. Logging uses the same session IDs as the weekly schedule and journal, so completing a workout here does not create a second record.
+
+## Deployment updates
+
+Pushing a deployment does not replace JavaScript already running in an installed app. The persistent layout now registers the worker with `updateViaCache: 'none'`, observes both existing and newly installing workers, and checks on launch, focus, return to visibility, reconnect, and every five minutes while visible. Automatic checks are throttled to once per minute; **Check for updates** under Device & backup bypasses that throttle.
+
+Once an update is cached, it activates and reloads the current page automatically when that window has no pending edits. Workout dialogs, changed settings, and unresolved storage issues defer the reload; saved logs remain in local storage. One previous build cache is retained for other windows finishing edits. Navigation revalidates HTML, and precaching bypasses stale HTTP responses. `vercel.json` prevents long-lived caching of the worker script and version metadata; hashed assets retain their normal immutable caching.
+
+After deploying this fix, a previously stuck installation may need to be closed and reopened online once to receive the new update controller. No uninstall or site-data clearing is required. The production browser tests simulate two deployments using the real built worker, checking automatic activation, deferred reload, and preserved workout logs.
 
 ## Winter and treadmill training
 
@@ -90,6 +105,8 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 ## Project structure
 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
+- `src/lib/DayPlan.svelte`: date navigation and daily running/strength exercise details.
+- `src/lib/pwa.svelte.ts`: persistent worker registration, update checks, and safe activation/reload.
 - `src/lib/training.ts`: typed plan generation, date helpers, exercises, and backup validation.
 - `src/lib/PlanRecommendation.svelte`: goal references, buildable target suggestions, gaps, and source explanations.
 - `src/lib/training.test.ts`: plan and data validation tests.
@@ -99,6 +116,7 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 - `static/manifest.webmanifest` and `static/icons/`: PWA identity, PNG icons, maskable icon, and favicon.
 - `tests/`: production browser checks.
 - `vite.config.ts`: SvelteKit, Tailwind, and Vercel adapter configuration.
+- `vercel.json`: deployment cache headers for the worker script and version metadata.
 
 ## UI and contribution conventions
 

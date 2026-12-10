@@ -178,7 +178,9 @@ for (const mode of ['standalone', 'ios'] as const) {
 		const navigation = page.getByRole('navigation', { name: 'App navigation' });
 		await expect(navigation).toBeVisible();
 		await expect(page.locator('.sidebar')).toBeHidden();
-		await expect(navigation.getByRole('link')).toHaveCount(5);
+		await expect(navigation.getByRole('link')).toHaveCount(6);
+		await navigation.getByRole('link', { name: 'Day', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Daily training', exact: true })).toBeVisible();
 		await expect(navigation.getByRole('link', { name: 'Week', exact: true })).toHaveCSS(
 			'font-size',
 			'11px'
@@ -295,6 +297,7 @@ test('warm gray shades and yellow states follow light and dark appearance', asyn
 
 const routes = [
 	{ path: '/', title: 'This week · Ultra Coach', heading: 'The work this week' },
+	{ path: '/day', title: 'Day · Ultra Coach', heading: 'Daily training' },
 	{ path: '/build', title: 'The full build · Ultra Coach', heading: 'The road to 100 miles' },
 	{
 		path: '/strength',
@@ -401,4 +404,62 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	await page.keyboard.press('Escape');
 	await page.goto('/settings');
 	await expect(page.getByLabel('Treadmill maximum incline')).toHaveValue('10');
+});
+
+test('Day shows today, other dates, full exercises, and shared logging without a refresh', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date('2026-12-09T17:00:00Z') });
+	await page.goto('/day');
+	await expect(page).toHaveTitle('Day · Ultra Coach');
+	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-09');
+	await page.evaluate(() => {
+		(window as Window & { dayMarker?: string }).dayMarker = 'same document';
+	});
+	await page.getByRole('link', { name: 'Tomorrow', exact: true }).click();
+	await expect(page).toHaveURL(/\/day\?date=2026-12-10$/);
+	await expect(page.getByText('Kettlebell split squat', { exact: true })).toBeVisible();
+	await expect(page.getByText('Controlled step-down', { exact: true })).toBeVisible();
+	await expect(page.getByTestId('day-workouts')).toContainText('2 sets');
+	await page.getByRole('link', { name: 'Saturday', exact: true }).click();
+	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-12');
+	await expect(
+		page.getByRole('heading', { name: 'Long trail run / hike', exact: true })
+	).toBeVisible();
+	await page.goBack();
+	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-10');
+	await page.getByLabel('Training date').fill('2026-12-12');
+	await expect(page).toHaveURL(/\/day\?date=2026-12-12$/);
+	await expect(
+		page.getByRole('heading', { name: 'Long trail run / hike', exact: true })
+	).toBeVisible();
+	await page.getByRole('link', { name: 'Today', exact: true }).click();
+	await page.getByRole('link', { name: 'Previous day', exact: true }).click();
+	const strength = page
+		.getByTestId('day-workouts')
+		.getByRole('article')
+		.filter({ has: page.getByRole('heading', { name: 'Kettlebell A', exact: false }) });
+	await expect(strength.getByText('Kettlebell deadlift', { exact: true })).toBeVisible();
+	await strength.getByRole('button', { name: 'Log workout', exact: true }).click();
+	await page.getByLabel('Duration').fill('35');
+	await page.getByLabel('Notes').fill('Day route strength log');
+	await page.getByRole('button', { name: 'Save workout', exact: true }).click();
+	await expect(strength).toContainText('Recorded: 35 min');
+	expect(await page.evaluate(() => (window as Window & { dayMarker?: string }).dayMarker)).toBe(
+		'same document'
+	);
+	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
+	await expect(page.getByText('Day route strength log')).toBeVisible();
+	await page.goto('/day?date=2027-06-01');
+	await expect(
+		page.getByRole('heading', { name: 'No workouts scheduled for this date', exact: true })
+	).toBeVisible();
+	await page.goto('/day?date=2026-02-30');
+	await expect(page.getByText('That date is invalid. Showing today instead.')).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('link', { name: 'Tomorrow', exact: true }).click();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+		true
+	);
+	await page.screenshot({ path: 'test-results/day-mobile.png', fullPage: true });
 });
