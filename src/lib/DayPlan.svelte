@@ -35,12 +35,14 @@
 		weeks,
 		today,
 		entries,
-		onLog
+		onLog,
+		onGuide
 	}: {
 		weeks: Week[];
 		today: string;
 		entries: Record<string, Entry>;
 		onLog: (session: Session) => void;
+		onGuide: (session: Session) => void;
 	} = $props();
 	const isValidDate = (value: string | null): value is string =>
 		Boolean(
@@ -180,6 +182,13 @@
 								? 'Skipped'
 								: `Recorded: ${entry.minutes} min${session.kind === 'run' || session.kind === 'race' ? ` · ${entry.miles} mi · ${entry.gain} ft` : ''}`}
 					</P>{/if}
+				{#if session.kind === 'strength'}<Button
+						type="button"
+						class="mr-3 mb-3 min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950"
+						onclick={() => onGuide(session)}
+					>
+						Start guided workout
+					</Button>{/if}
 				{#if session.kind !== 'rest'}<Button
 						type="button"
 						class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300"

@@ -3,6 +3,16 @@
 	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import DayPlan from './DayPlan.svelte';
+	import Dashboard from './Dashboard.svelte';
+	import GuidedWorkout from './GuidedWorkout.svelte';
+	import {
+		createGuide,
+		guideNotes,
+		pauseGuideTimer,
+		summarizeGuide,
+		type GuidedDraft,
+		type GuidedSummary
+	} from './guided.js';
 	import { pwa, applyPwaUpdate, checkPwaUpdate } from './pwa.svelte.js';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
@@ -49,6 +59,8 @@
 		ArrowDownToLine,
 		ArrowUpFromLine,
 		CalendarDays,
+		CalendarRange,
+		House,
 		Check,
 		ChevronLeft,
 		ChevronRight,
@@ -85,10 +97,11 @@
 		prompt: () => Promise<void>;
 		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 	};
-	type View = 'day' | 'week' | 'season' | 'strength' | 'journal' | 'settings';
-	let { view = 'week' }: { view?: View } = $props();
+	type View = 'dashboard' | 'day' | 'week' | 'season' | 'strength' | 'journal' | 'settings';
+	let { view = 'dashboard' }: { view?: View } = $props();
 	const pageTitle = $derived(
 		{
+			dashboard: 'Dashboard',
 			day: 'Day',
 			week: 'This week',
 			season: 'The full build',
@@ -98,8 +111,9 @@
 		}[view] + ' · Ultra Coach'
 	);
 	const navigationItems = [
+		{ id: 'dashboard', href: '/', label: 'Dashboard', appLabel: 'Home', icon: House },
 		{ id: 'day', href: '/day', label: 'Day', appLabel: 'Day', icon: CalendarDays },
-		{ id: 'week', href: '/', label: 'This week', appLabel: 'Week', icon: CalendarDays },
+		{ id: 'week', href: '/week', label: 'This week', appLabel: 'Week', icon: CalendarRange },
 		{ id: 'season', href: '/build', label: 'The full build', appLabel: 'Build', icon: Map },
 		{
 			id: 'strength',
@@ -133,6 +147,15 @@
 	let installPrompt = $state<InstallPrompt | null>(null);
 
 	let isLogOpen = $state(false);
+	let isGuideOpen = $state(false);
+	let guideElement = $state<HTMLDialogElement | null>(null);
+	const guideStage = $derived(
+		data.guidedDraft ? `${data.guidedDraft.phase}-${data.guidedDraft.step}` : ''
+	);
+	$effect(() => {
+		if (isGuideOpen && guideElement && guideStage) guideElement.scrollTo(0, 0);
+	});
+	let pendingGuided = $state<GuidedSummary | null>(null);
 	let activeSession = $state<Session | null>(null);
 	let isNoteOnlyLog = $state(false);
 	let actualMiles = $state(0);
@@ -151,6 +174,7 @@
 	$effect(() => {
 		pwa.isUpdateBlocked =
 			isLogOpen ||
+			isGuideOpen ||
 			(isSetupOpen && JSON.stringify(draft) !== JSON.stringify(data.profile)) ||
 			Boolean(storageIssue) ||
 			Boolean(unreadableData);
@@ -237,6 +261,13 @@
 		const requestedWeek = Number(new URL(window.location.href).searchParams.get('week'));
 		if (Number.isInteger(requestedWeek) && requestedWeek >= 1 && requestedWeek <= weeks.length)
 			selectedWeek = requestedWeek - 1;
+		if (
+			view === 'dashboard' &&
+			Number.isInteger(requestedWeek) &&
+			requestedWeek >= 1 &&
+			requestedWeek <= weeks.length
+		)
+			void goto(resolve(`/week?week=${requestedWeek}`), { replaceState: true });
 		const updateOnline = () => {
 			isOnline = navigator.onLine;
 		};
@@ -289,6 +320,7 @@
 		if (!storageIssue) void goto(resolve('/'));
 	};
 	const openLog = (session: Session) => {
+		pendingGuided = data.entries[session.id]?.guided ?? null;
 		activeSession = session;
 		const entry = data.entries[session.id];
 		isNoteOnlyLog = entry?.isNoteOnly === true;
@@ -338,6 +370,9 @@
 			minutes: status === 'done' && !isNoteOnlyLog ? actualMinutes : 0,
 			rpe: actualRpe,
 			notes,
+			...(pendingGuided && activeSession.kind === 'strength' && status === 'done'
+				? { guided: pendingGuided }
+				: {}),
 			...(isDistanceSession && status === 'done' && !isNoteOnlyLog
 				? {
 						surface: actualSurface,
@@ -347,13 +382,49 @@
 					}
 				: {})
 		};
-		persist({ ...data, entries: { ...data.entries, [activeSession.id]: entry } });
+		persist({
+			...data,
+			entries: { ...data.entries, [activeSession.id]: entry },
+			...(pendingGuided && data.guidedDraft?.session.id === activeSession.id
+				? { guidedDraft: null }
+				: {})
+		});
+		pendingGuided = null;
 		isLogOpen = false;
 		message =
 			status === 'done'
 				? 'Workout logged on this device.'
 				: 'Workout marked skipped. No catch-up mileage added.';
 	};
+	const changeGuide = (draft: GuidedDraft) => {
+		persist({ ...data, guidedDraft: draft });
+	};
+	const closeGuide = () => {
+		if (data.guidedDraft?.status === 'running') changeGuide(pauseGuideTimer(data.guidedDraft));
+		isGuideOpen = false;
+	};
+	const startGuided = (session: Session) => {
+		if (data.guidedDraft && data.guidedDraft.session.id !== session.id) {
+			message = 'Resume or discard the saved guided session before starting another.';
+			return;
+		}
+		if (!data.guidedDraft) changeGuide(createGuide(session));
+		isGuideOpen = true;
+	};
+	const reviewGuide = () => {
+		if (!data.guidedDraft) return;
+		const draft = data.guidedDraft;
+		const summary = summarizeGuide(draft);
+		openLog(draft.session);
+		pendingGuided = summary;
+		actualMinutes = Math.max(1, Math.ceil((Date.now() - Date.parse(draft.startedAt)) / 60_000));
+		notes = guideNotes(summary);
+		isGuideOpen = false;
+	};
+	$effect(() => {
+		if (!isGuideOpen && data.guidedDraft?.status === 'running')
+			changeGuide(pauseGuideTimer(data.guidedDraft));
+	});
 	const removeLog = (id: string) => {
 		const entries = { ...data.entries };
 		delete entries[id];
@@ -501,17 +572,19 @@
 						class="app-title text-[16px] font-semibold text-gray-900 dark:text-gray-100"
 					>
 						Ultra Coach
-					</Strong>{:else}Training / {view === 'day'
-						? 'Daily training'
-						: view === 'week'
-							? 'Weekly plan'
-							: view === 'season'
-								? 'Season overview'
-								: view === 'strength'
-									? 'Strength library'
-									: view === 'settings'
-										? 'Plan settings'
-										: 'Journal'}{/if}
+					</Strong>{:else}Training / {view === 'dashboard'
+						? 'Dashboard'
+						: view === 'day'
+							? 'Daily training'
+							: view === 'week'
+								? 'Weekly plan'
+								: view === 'season'
+									? 'Season overview'
+									: view === 'strength'
+										? 'Strength library'
+										: view === 'settings'
+											? 'Plan settings'
+											: 'Journal'}{/if}
 			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}{:else}<Span
@@ -524,6 +597,37 @@
 			class="main-content mx-auto my-0 max-w-360 px-10 py-8 max-[1200px]:px-6 max-[1200px]:py-8 max-[480px]:px-4 max-[480px]:py-6 min-[1600px]:pt-10"
 			tabindex={-1}
 		>
+			{#if data.guidedDraft && !isGuideOpen}<Section
+					class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-yellow-400 bg-yellow-50 p-4 text-[13px] dark:bg-yellow-950"
+					aria-label="Saved guided session"
+				>
+					<Span>Saved strength session: <Strong>{data.guidedDraft.session.title}</Strong></Span><Div
+						class="flex gap-3"
+					>
+						<Button
+							type="button"
+							class="min-h-11 px-3 font-medium underline"
+							onclick={() => {
+								isGuideOpen = true;
+							}}
+						>
+							Resume guided workout
+						</Button><Button
+							type="button"
+							class="min-h-11 px-3 text-[12px] underline"
+							onclick={() => {
+								if (
+									window.confirm(
+										'Discard the saved guided progress? Existing journal logs will be kept.'
+									)
+								)
+									persist({ ...data, guidedDraft: null });
+							}}
+						>
+							Discard guide
+						</Button>
+					</Div>
+				</Section>{/if}
 			{#if storageIssue}<Div
 					class="notice warning mb-6 flex items-center justify-between gap-4 border border-l-[3px] border-solid border-gray-200 border-l-yellow-400 bg-gray-100 px-4 py-3 text-[13px] dark:border-gray-700 dark:border-l-yellow-400 dark:bg-gray-800"
 					role="alert"
@@ -817,26 +921,30 @@
 							)}
 						</Span>
 						<H1>
-							{view === 'day'
-								? 'Daily training'
-								: view === 'week'
-									? 'The work this week'
-									: view === 'season'
-										? `The road to ${number(data.profile.raceMiles)} miles`
-										: view === 'strength'
-											? 'Strong up. Steady down.'
-											: 'Every mile has a story'}
+							{view === 'dashboard'
+								? 'Training dashboard'
+								: view === 'day'
+									? 'Daily training'
+									: view === 'week'
+										? 'The work this week'
+										: view === 'season'
+											? `The road to ${number(data.profile.raceMiles)} miles`
+											: view === 'strength'
+												? 'Strong up. Steady down.'
+												: 'Every mile has a story'}
 						</H1>
 						<P>
-							{view === 'day'
-								? 'Your scheduled runs and exercises, one date at a time.'
-								: view === 'week'
-									? 'Build the engine. Strengthen the chassis. Leave room to recover.'
-									: view === 'season'
-										? `${weeks.length} weeks of endurance, strength, and deliberate recovery.`
-										: view === 'strength'
-											? 'Main weighted sessions, supported by short, light practice on additional days.'
-											: 'Actual work, honest effort, and the things you learned.'}
+							{view === 'dashboard'
+								? 'Your goal, today’s work, and the training you have recorded.'
+								: view === 'day'
+									? 'Your scheduled runs and exercises, one date at a time.'
+									: view === 'week'
+										? 'Build the engine. Strengthen the chassis. Leave room to recover.'
+										: view === 'season'
+											? `${weeks.length} weeks of endurance, strength, and deliberate recovery.`
+											: view === 'strength'
+												? 'Main weighted sessions, supported by short, light practice on additional days.'
+												: 'Actual work, honest effort, and the things you learned.'}
 						</P>
 					</Div>
 					<Div
@@ -992,7 +1100,14 @@
 						</Div>
 					</Section>
 				{/if}
-				{#if view === 'week'}
+				{#if view === 'dashboard'}<Dashboard
+						profile={data.profile}
+						{weeks}
+						entries={data.entries}
+						{today}
+						onLog={openLog}
+						onGuide={startGuided}
+					/>{:else if view === 'week'}
 					<Div
 						class="training-grid grid grid-cols-[minmax(0,_1fr)_248px] gap-8 max-[1200px]:grid-cols-[minmax(0,_1fr)_208px] max-[1200px]:gap-6 max-[960px]:grid-cols-[minmax(0,_1fr)_248px] max-[720px]:grid-cols-1"
 					>
@@ -1051,7 +1166,13 @@
 																href={resolve('/strength')}
 															>
 																View exercises
-															</A>{:else}<Span>
+															</A><Button
+																type="button"
+																class="min-h-9 rounded-md bg-yellow-400 px-3 text-[11px] font-medium whitespace-nowrap text-gray-950"
+																onclick={() => startGuided(session)}
+															>
+																Start guide
+															</Button>{:else}<Span>
 																Recovery is training
 															</Span>{/if}{#if session.kind !== 'rest'}<Button
 																type="button"
@@ -1131,6 +1252,7 @@
 						{today}
 						entries={data.entries}
 						onLog={openLog}
+						onGuide={startGuided}
 					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
 					<Div
@@ -1182,7 +1304,7 @@
 											<A
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												aria-label={`Open week ${item.index + 1}`}
-												href={resolve('/') + '?week=' + (item.index + 1)}
+												href={resolve('/week') + '?week=' + (item.index + 1)}
 											>
 												View <ChevronRight size={14} />
 											</A>
@@ -1298,7 +1420,7 @@
 							</P>
 							<A
 								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
-								href={resolve('/')}
+								href={resolve('/week')}
 							>
 								Open this week
 							</A>
@@ -1467,7 +1589,7 @@
 		</Main>
 	</Div>
 	<Nav
-		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-6 gap-1 border-t border-t-gray-200 bg-white pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] dark:border-t-gray-700 dark:bg-gray-900 [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
+		class="bottom-appbar fixed top-auto right-0 bottom-0 left-0 z-[20] hidden grid-cols-7 gap-1 border-t border-t-gray-200 bg-white pt-2 pr-[max(8px,_env(safe-area-inset-right))] pb-[calc(8px_+_env(safe-area-inset-bottom))] pl-[max(8px,_env(safe-area-inset-left))] dark:border-t-gray-700 dark:bg-gray-900 [.is-standalone_&]:grid [@media(display-mode:_standalone)]:grid"
 		aria-label="App navigation"
 	>
 		{#each navigationItems as item (item.id)}<A
@@ -1638,4 +1760,19 @@
 				</Button>
 			</Div>
 		</Form>{/if}
+</Dialog>
+
+<Dialog
+	class="guide-dialog m-auto max-h-[calc(100dvh_-_32px)] w-[min(640px,_calc(100%_-_24px))] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 text-gray-900 backdrop:bg-black/55 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+	bind:isVisible={isGuideOpen}
+	bind:element={guideElement}
+	aria-labelledby="guide-title"
+>
+	{#if data.guidedDraft}<GuidedWorkout
+			draft={data.guidedDraft}
+			{storageIssue}
+			onChange={changeGuide}
+			onClose={closeGuide}
+			onReview={reviewGuide}
+		/>{/if}
 </Dialog>

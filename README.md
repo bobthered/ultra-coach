@@ -4,12 +4,14 @@ A local-first trail training planner with configurable race distance, climbing, 
 
 ## What is included
 
+- A home dashboard with today's training, recorded weekly progress, recent sessions, and race countdown.
 - A configurable weekly plan with foundation, build, race-specific, recovery, and taper phases.
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
+- Guided strength sessions with 22 original animated movement illustrations, rep counters, work/rest timers, and local resume.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
 - A Day page with a date picker, Today/Tomorrow/Saturday shortcuts, full kettlebell exercise details, and shared workout logging.
 - Local storage with validated JSON backup export/import for manual device transfers.
@@ -43,17 +45,18 @@ This template does not determine race readiness or adapt automatically to injury
 
 ## Commands
 
-| Command               | Purpose                                                                      |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`         | Start the development server.                                                |
-| `npm run build`       | Build and package for Vercel, including the service worker.                  |
-| `npm run preview`     | Serve the production build locally.                                          |
-| `npm run check`       | Check Svelte, application TypeScript, and worker TypeScript.                 |
-| `npm run check:watch` | Watch application diagnostics.                                               |
-| `npm run lint`        | Check Prettier formatting and ESLint rules.                                  |
-| `npm run format`      | Format the repository.                                                       |
-| `npm test`            | Test plans, recommendations, local logs, and backup migration.               |
-| `npm run test:e2e`    | Test the production app in Chrome, including offline reload and persistence. |
+| Command                         | Purpose                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`                   | Start the development server.                                                 |
+| `npm run build`                 | Build and package for Vercel, including the service worker.                   |
+| `npm run preview`               | Serve the production build locally.                                           |
+| `npm run check`                 | Check Svelte, application TypeScript, and worker TypeScript.                  |
+| `npm run check:watch`           | Watch application diagnostics.                                                |
+| `npm run lint`                  | Check Prettier formatting and ESLint rules.                                   |
+| `npm run format`                | Format the repository.                                                        |
+| `npm test`                      | Test plans, guided workouts, local logs, media, and backup migration.         |
+| `npm run assets:exercise-demos` | Regenerate the original GIFs, posters, and typed media manifest using Chrome. |
+| `npm run test:e2e`              | Test the production app in Chrome, including offline reload and persistence.  |
 
 Run `npm run build:preview` before end-to-end tests. This creates the production app and service worker without deployment packaging. The tests use an installed Chrome browser and start a preview server on port 5189. Screenshots are written to the ignored `test-results/` directory.
 
@@ -74,9 +77,9 @@ Logs belong to the current browser and origin. Clearing site data or using anoth
 
 ## Installed app navigation
 
-In standalone PWA mode, a fixed bottom app bar provides Day, Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
+In standalone PWA mode, a fixed bottom app bar provides Home, Day, Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
 
-Each view is a separate prerendered route: `/` (Week), `/day`, `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/?week=3` opens the third training week. All six pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline.
+Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (This Week), `/build`, `/strength`, `/journal`, and `/settings`. The first document load hydrates; subsequent internal links use SvelteKit's client-side navigation without refreshing the document. Saving settings also navigates client-side. Normal URLs, direct loads, reloads, and browser history remain supported. `/week?week=3` opens the third training week; old `/?week=3` bookmarks redirect there after hydration. All seven pages and their bundled code are cached on the first successful service-worker installation, supporting both client-side navigation and direct page loads offline.
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
 
@@ -85,6 +88,16 @@ Titles use plain text, such as `Training journal · Ultra Coach`. The local Titl
 `/day` selects today in the device's local timezone. Previous/next controls, the date picker, and Today/Tomorrow/Saturday links update the URL without refreshing. `/day?date=2026-12-12` can be bookmarked or shared. Invalid dates fall back to today; dates outside the plan show an empty state rather than another day's workouts. The default today refreshes on focus and once per minute across midnight.
 
 Runs include planned distance, ascent, surface, and effort guidance. Strength sessions expand the assigned workout into exercise names, doses, sets, and technique cues. Logging uses the same session IDs as the weekly schedule and journal, so completing a workout here does not create a second record.
+
+## Guided strength workouts
+
+Choose **Start guided workout** from Day or the dashboard, or **Start guide** beside a strength session in This Week. The guide uses that scheduled workout and its prescribed number of sets. Rep exercises have manual counters; timed holds and carries have start/pause/resume/reset controls. Targets begin at the lower end of the displayed dose range. Unilateral exercises guide each side separately. Rest defaults to 90 seconds for main sessions and 30 for support work, with up to 10 seconds to change sides; rest is editable from 0–600 seconds and can be skipped.
+
+Confirm each completed set or explicitly skip it. A finished timer does not automatically record exercise completion. At the end, review completed and skipped sets, then confirm actual duration, effort, and notes in the shared logging form. Structured per-set records are retained with the journal entry. Completing a guide edits the same scheduled session rather than adding a duplicate. Duration initially includes elapsed wall time, including breaks; correct it before saving.
+
+Progress saves on each action in local storage. Closing the guide pauses it; **Resume guided workout** is available across pages and after reload. One draft is retained at a time, independently of completed logs; discard it to start a different workout. Backups include the draft and guided records. Timers use absolute deadlines, catch up after backgrounding while open, and still require confirmation. Open guides defer PWA update reloads.
+
+All 22 movements have locally cached GIFs and static posters, totaling under 1 MB. Reduced-motion preferences start with posters; **Play demo/Pause demo** provides manual control. These are original schematic illustrations, supplemented by the written technique cues. They are not recordings or automatic rep detection. The generator is `scripts/generate-exercise-demos.mjs`; `gifenc` is only a development dependency. See [the openGym review and media provenance](docs/OPENGYM_REVIEW.md).
 
 ## Deployment updates
 
@@ -106,6 +119,10 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
 - `src/lib/DayPlan.svelte`: date navigation and daily running/strength exercise details.
+- `src/lib/Dashboard.svelte`: today's sessions, actual weekly totals, recent logs, and goal overview.
+- `src/lib/GuidedWorkout.svelte` and `guided.ts`: guided session UI, timers, counters, and saved state.
+- `src/lib/strength.ts`: shared kettlebell exercise catalogue.
+- `static/exercises/`: original animated GIFs and reduced-motion posters.
 - `src/lib/pwa.svelte.ts`: persistent worker registration, update checks, and safe activation/reload.
 - `src/lib/training.ts`: typed plan generation, date helpers, exercises, and backup validation.
 - `src/lib/PlanRecommendation.svelte`: goal references, buildable target suggestions, gaps, and source explanations.

@@ -22,7 +22,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
 	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Plan start').fill('2026-12-07');
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
@@ -45,7 +45,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	});
 	await context.setOffline(true);
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
 	await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 	await expect(page.getByText('Trail loop. Fuel sat well.')).toBeVisible();
@@ -57,7 +57,7 @@ test('mobile layouts, dark appearance, plan browsing, and invalid imports', asyn
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
 	);
@@ -114,7 +114,7 @@ test('race settings change the goal and training targets', async ({ page }) => {
 	await expect(page.locator('.eyebrow')).toContainText('31.1 miles');
 	await expect(page.locator('.eyebrow')).toContainText('6,500 ft');
 	await expect(
-		page.locator('.weekly-stats').getByText('40', { exact: false }).first()
+		page.locator('.dashboard-week').getByText('40', { exact: false }).first()
 	).toBeVisible();
 	await page.reload();
 	await expect(page.locator('.eyebrow')).toContainText('31.1 miles');
@@ -137,6 +137,7 @@ test('daily running and strength use automatic goal-based targets without enteri
 		'2 main + 5 light support'
 	);
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
+	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await expect(page.locator('.schedule .session-mark.run')).toHaveCount(7);
 	await expect(page.locator('.schedule .session-mark.strength')).toHaveCount(7);
 	await page.getByRole('link', { name: 'The full build', exact: true }).click();
@@ -178,7 +179,7 @@ for (const mode of ['standalone', 'ios'] as const) {
 		const navigation = page.getByRole('navigation', { name: 'App navigation' });
 		await expect(navigation).toBeVisible();
 		await expect(page.locator('.sidebar')).toBeHidden();
-		await expect(navigation.getByRole('link')).toHaveCount(6);
+		await expect(navigation.getByRole('link')).toHaveCount(7);
 		await navigation.getByRole('link', { name: 'Day', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Daily training', exact: true })).toBeVisible();
 		await expect(navigation.getByRole('link', { name: 'Week', exact: true })).toHaveCSS(
@@ -221,7 +222,7 @@ for (const mode of ['standalone', 'ios'] as const) {
 }
 
 test('browser tabs retain navigation without an app bar', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/week');
 	await expect(page).toHaveTitle(/Ultra Coach/);
 	await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute(
 		'href',
@@ -250,7 +251,7 @@ test('browser tabs retain navigation without an app bar', async ({ page }) => {
 
 test('warm gray shades and yellow states follow light and dark appearance', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
+	await page.goto('/week');
 	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 245)');
 	await expect(page.locator('.build-chart')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 	await expect(page.locator('.eyebrow')).toHaveCSS(
@@ -296,7 +297,8 @@ test('warm gray shades and yellow states follow light and dark appearance', asyn
 });
 
 const routes = [
-	{ path: '/', title: 'This week · Ultra Coach', heading: 'The work this week' },
+	{ path: '/', title: 'Dashboard · Ultra Coach', heading: 'Training dashboard' },
+	{ path: '/week', title: 'This week · Ultra Coach', heading: 'The work this week' },
 	{ path: '/day', title: 'Day · Ultra Coach', heading: 'Daily training' },
 	{ path: '/build', title: 'The full build · Ultra Coach', heading: 'The road to 100 miles' },
 	{
@@ -350,7 +352,7 @@ test('each route serves its own HTML and clean title, with client-side navigatio
 		await page.evaluate(() => (window as Window & { documentMarker?: string }).documentMarker)
 	).toBe('previous');
 	expect(documentRequests).toEqual([]);
-	await page.goto('/?week=3');
+	await page.goto('/week?week=3');
 	await expect(page.locator('.week-selector h2')).toContainText('Week 03');
 });
 
@@ -385,6 +387,7 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	expect(
 		await page.evaluate(() => (window as Window & { documentMarker?: string }).documentMarker)
 	).toBe('settings');
+	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await expect(page.locator('.schedule')).toContainText('Treadmill: aim for about');
 	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
 	await expect(page.getByLabel('Actual running surface')).toHaveValue('treadmill');

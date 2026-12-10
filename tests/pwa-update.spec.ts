@@ -123,3 +123,32 @@ test('resume checks download an update but defer reload until an open workout is
 		await server.close();
 	}
 });
+
+test('guided strength defers deployment reload and preserves its draft after closing', async ({
+	page
+}) => {
+	const server = await deploymentServer();
+	try {
+		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
+		await page.goto(server.url);
+		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Start guided workout' }).click();
+		await page.getByRole('button', { name: 'Add rep', exact: true }).click({ clickCount: 2 });
+		await page.clock.fastForward(61_000);
+		server.deployment.number = 2;
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await expect(page.locator('button').filter({ hasText: /^Update app$/ })).toBeDisabled({
+			timeout: 20000
+		});
+		await expect(page.locator('meta[name="test-deployment"]')).toHaveAttribute('content', '1');
+		await expect(page.getByLabel('Reps completed')).toHaveText('2');
+		await page.getByRole('button', { name: 'Save progress and close guide' }).click();
+		await expect(page.locator('meta[name="test-deployment"]')).toHaveAttribute('content', '2', {
+			timeout: 20000
+		});
+		await page.getByRole('button', { name: 'Resume guided workout' }).click();
+		await expect(page.getByLabel('Reps completed')).toHaveText('2');
+	} finally {
+		await server.close();
+	}
+});

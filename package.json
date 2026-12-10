@@ -8,7 +8,8 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
-		"test": "node --test src/lib/training.test.ts",
+		"test": "node --test src/lib/training.test.ts src/lib/guided.test.ts",
+		"assets:exercise-demos": "node scripts/generate-exercise-demos.mjs",
 		"test:e2e": "playwright test --config tests/playwright.config.ts",
 		"dev": "vite dev",
 		"build": "vite build",
@@ -31,6 +32,7 @@
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
+		"gifenc": "^1.0.3",
 		"globals": "^17.14.0",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
