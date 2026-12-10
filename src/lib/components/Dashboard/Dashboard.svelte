@@ -110,7 +110,7 @@
 							</Span><H3 class="text-[17px]">{session.title}</H3>
 						</Div><Strong class="font-medium tabular-nums">
 							{session.kind === 'strength'
-								? `${session.sets ?? 2} sets`
+								? `${session.sets ?? 2} circuit rounds`
 								: session.kind === 'rest'
 									? ''
 									: `${session.miles} mi · ${number(session.gain)} ft`}

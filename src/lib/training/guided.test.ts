@@ -6,7 +6,8 @@ import {
 	adjustWeight,
 	convertWeights,
 	rememberedSettings,
-	workoutSettings
+	workoutSettings,
+	configuredStrengthSession
 } from './strength-settings.ts';
 import { buildPlan, defaultProfile, parseBackup, type Session } from './training.ts';
 import {
@@ -16,6 +17,7 @@ import {
 	guideElapsed,
 	pauseGuideWorkout,
 	resumeGuideWorkout,
+	refreshGuideRounds,
 	recordGuidedWorkout,
 	elapsedClock,
 	exerciseFormat,
@@ -44,6 +46,48 @@ const session = (workout: Session['workout'] = 'A'): Session => ({
 	gain: 0,
 	workout,
 	sets: 1
+});
+
+void test('configured rounds override every scheduled view without mutating the original plan', () => {
+	const planned = {
+		...session(),
+		sets: 2,
+		detail: '2 sets per exercise, 30–40 min. Leave 2–3 reps in reserve.'
+	};
+	const settings = { A: { ...workoutSettings(undefined, 'A'), rounds: 4 } };
+	const configured = configuredStrengthSession(planned, settings);
+	assert.equal(configured.sets, 4);
+	assert.match(configured.detail, /^4 circuit rounds,/);
+	assert.equal(planned.sets, 2);
+	assert.match(planned.detail, /^2 sets per exercise/);
+	assert.equal(configuredStrengthSession(planned, {}).sets, 2);
+	assert.equal(configuredStrengthSession({ ...planned, workout: 'B' }, settings).sets, 2);
+	assert.equal(configuredStrengthSession({ ...planned, kind: 'run' }, settings).sets, 2);
+	assert.equal(createGuide(planned, 1000, settings).session.sets, configured.sets);
+	assert.equal(guideSteps(configured).length, 32);
+});
+
+void test('newer round settings refresh preparation without changing started guides or other inputs', () => {
+	const planned = { ...session(), sets: 2 };
+	const setup = { ...createGuide(planned, 1000), restSeconds: 19, weights: { 'Goblet squat': 25 } };
+	const settings = {
+		A: { ...workoutSettings(undefined, 'A'), rounds: 4, updatedAt: new Date(2000).toISOString() }
+	};
+	const refreshed = refreshGuideRounds(setup, planned, settings);
+	assert.equal(refreshed.session.sets, 4);
+	assert.equal(refreshed.roundsOverride, 4);
+	assert.equal(refreshed.restSeconds, 19);
+	assert.equal(refreshed.weights?.['Goblet squat'], 25);
+	const manual = { ...refreshed, session: { ...refreshed.session, sets: 3 }, roundsOverride: 3 };
+	assert.equal(refreshGuideRounds(manual, planned, settings), manual);
+	const started = beginGuide(setup, 1500);
+	assert.equal(refreshGuideRounds(started, planned, settings), started);
+	assert.equal(started.session.sets, 2);
+	const cleared = refreshGuideRounds(refreshed, planned, {
+		A: { ...workoutSettings(undefined, 'A'), updatedAt: new Date(3000).toISOString() }
+	});
+	assert.equal(cleared.session.sets, 2);
+	assert.equal(cleared.roundsOverride, undefined);
 });
 
 void test('catalogue doses become rep counts, timed holds, and separate left/right sets', () => {

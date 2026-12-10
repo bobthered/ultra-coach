@@ -44,9 +44,9 @@
 	<P
 		class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>
-		Choose a routine and set your loads and recovery. Changes save on this device and apply to new
-		guided workouts. Recorded loads and rest times carry forward; your edits here override older
-		recordings. A resumed workout keeps its own settings.
+		Choose a routine and set your rounds, loads, and recovery. Changes save on this device. Rounds
+		update the schedule and guides that haven't begun. Started workouts keep their own settings.
+		Recorded loads and rest times carry forward; your edits here override older recordings.
 	</P>
 	<Div class="grid grid-cols-2 gap-5 max-[480px]:grid-cols-1">
 		<Label>

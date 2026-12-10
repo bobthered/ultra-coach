@@ -3,6 +3,7 @@ import type { Entry, Session, TrainingData } from './training.ts';
 import {
 	isWeights,
 	rememberedSettings,
+	configuredStrengthSession,
 	workoutSettings,
 	type StrengthSettings
 } from './strength-settings.ts';
@@ -101,7 +102,7 @@ export const createGuide = (
 	settings?: StrengthSettings
 ): GuidedDraft => {
 	const configuration = workoutSettings(settings, session.workout!);
-	session = { ...session, sets: configuration.rounds ?? session.sets };
+	session = configuredStrengthSession(session, settings);
 	const steps = guideSteps(session);
 	if (session.kind !== 'strength' || !steps.length)
 		throw new Error('This session has no strength exercises.');
@@ -126,6 +127,30 @@ export const createGuide = (
 		startedAt: new Date(now).toISOString()
 	};
 };
+// New Settings edits update only the rounds of a guide that has not begun.
+export const refreshGuideRounds = (
+	draft: GuidedDraft,
+	session: Session,
+	settings: StrengthSettings
+): GuidedDraft => {
+	const setting = session.workout ? settings[session.workout] : undefined;
+	if (
+		draft.phase !== 'setup' ||
+		draft.records.length ||
+		draft.session.id !== session.id ||
+		!setting?.updatedAt ||
+		Date.parse(setting.updatedAt) <= Date.parse(draft.startedAt)
+	)
+		return draft;
+	const configured = configuredStrengthSession(session, settings);
+	return {
+		...draft,
+		session: { ...draft.session, sets: configured.sets, detail: configured.detail },
+		roundsOverride: setting.rounds,
+		startedAt: setting.updatedAt
+	};
+};
+
 export const guideRemaining = (draft: GuidedDraft, now = Date.now()) =>
 	draft.status === 'running' && draft.deadline !== null
 		? Math.max(0, draft.deadline - now)

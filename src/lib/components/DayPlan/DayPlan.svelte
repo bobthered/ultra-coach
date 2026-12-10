@@ -139,7 +139,7 @@
 							class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 						>
 							{session.kind === 'strength'
-								? `${session.sets ?? selectedWeek?.strengthSets ?? 2} sets · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
+								? `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
 								: session.kind === 'rest'
 									? 'Recovery'
 									: session.kind === 'race'

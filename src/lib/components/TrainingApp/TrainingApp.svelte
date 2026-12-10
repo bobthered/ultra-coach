@@ -11,6 +11,7 @@
 	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import {
 		rememberedSettings,
+		configuredStrengthSession,
 		type StrengthSettings as StrengthPreferences
 	} from '#lib/training/strength-settings.js';
 	import {
@@ -19,6 +20,7 @@
 		isGuideRecorded,
 		pauseGuideWorkout,
 		resumeGuideWorkout,
+		refreshGuideRounds,
 		recordGuidedWorkout,
 		summarizeGuide,
 		type GuidedDraft,
@@ -204,7 +206,14 @@
 		pwa.isUpdateBlocked = false;
 	});
 
-	const weeks = $derived(buildPlan(data.profile));
+	const weeks = $derived(
+		buildPlan(data.profile).map((week) => ({
+			...week,
+			sessions: week.sessions.map((session) =>
+				configuredStrengthSession(session, strengthPreferences)
+			)
+		}))
+	);
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
 	const daysToRace = $derived(daysBetween(today, data.profile.raceDate));
 	const weekEntries = $derived(
@@ -443,7 +452,14 @@
 		}
 		changeGuide(
 			data.guidedDraft
-				? resumeGuideWorkout(data.guidedDraft)
+				? resumeGuideWorkout(
+						refreshGuideRounds(
+							data.guidedDraft,
+							weeks.flatMap((week) => week.sessions).find((current) => current.id === session.id) ??
+								session,
+							strengthPreferences
+						)
+					)
 				: createGuide(session, Date.now(), strengthPreferences)
 		);
 		isGuideOpen = true;

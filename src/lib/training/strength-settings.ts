@@ -1,5 +1,5 @@
 import { strengthWorkouts } from './strength.ts';
-import type { Entry } from './training.ts';
+import type { Entry, Session } from './training.ts';
 
 export type WorkoutId = (typeof strengthWorkouts)[number]['id'];
 export type WorkoutSettings = {
@@ -11,6 +11,24 @@ export type WorkoutSettings = {
 	updatedAt?: string;
 };
 export type StrengthSettings = Partial<Record<WorkoutId, WorkoutSettings>>;
+
+export const configuredStrengthSession = (
+	session: Session,
+	settings: StrengthSettings | undefined
+): Session => {
+	const rounds =
+		session.kind === 'strength' && session.workout
+			? settings?.[session.workout]?.rounds
+			: undefined;
+	if (rounds === undefined) return session;
+	return {
+		...session,
+		sets: rounds,
+		detail: session.detail
+			.replace(/^\d+ sets per exercise\b/, `${rounds} circuit rounds`)
+			.replace(/^\d+ easy sets\b/, `${rounds} easy circuit rounds`)
+	};
+};
 
 export const workoutSettings = (
 	settings: StrengthSettings | undefined,
