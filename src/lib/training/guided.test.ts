@@ -154,12 +154,12 @@ void test('all strength movements have original animated GIFs and reduced-motion
 		strengthWorkouts.flatMap((workout) => workout.exercises.map((exercise) => exercise.name))
 	)) {
 		const slug = exerciseSlug(name);
-		const gif = readFileSync(new URL(`../../static/exercises/${slug}.gif`, import.meta.url));
+		const gif = readFileSync(new URL(`../../../static/exercises/${slug}.gif`, import.meta.url));
 		assert.equal(gif.subarray(0, 6).toString(), 'GIF89a');
 		assert.ok(gif.includes(Buffer.from('NETSCAPE2.0')));
 		assert.equal(gif.readUInt16LE(6), 320);
 		assert.equal(gif.readUInt16LE(8), 240);
-		const png = readFileSync(new URL(`../../static/exercises/${slug}.png`, import.meta.url));
+		const png = readFileSync(new URL(`../../../static/exercises/${slug}.png`, import.meta.url));
 		assert.equal(png.subarray(1, 4).toString(), 'PNG');
 	}
 });

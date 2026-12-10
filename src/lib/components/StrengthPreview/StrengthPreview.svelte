@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, Div, H2, H3, Li, Ol, P, Span } from 'sveltewind/components';
 	import { X } from 'sveltewind/icons';
-	import { strengthWorkouts, type Session } from './training.js';
+	import { strengthWorkouts, type Session } from '#lib/training/training.js';
 	let {
 		session,
 		rounds,

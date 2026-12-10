@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TrainingApp from '#lib/TrainingApp.svelte';
+	import TrainingApp from '#lib/components/TrainingApp/TrainingApp.svelte';
 </script>
 
 <TrainingApp view="week" />

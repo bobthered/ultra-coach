@@ -15,8 +15,8 @@
 		Strong
 	} from 'sveltewind/components';
 	import { X, Pause, Play, RotateCcw } from 'sveltewind/icons';
-	import ExerciseDemo from './ExerciseDemo.svelte';
-	import WeightControl from './WeightControl.svelte';
+	import ExerciseDemo from '#lib/components/ExerciseDemo/ExerciseDemo.svelte';
+	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import {
 		completeGuideSet,
 		guideRemaining,
@@ -25,7 +25,7 @@
 		pauseGuideTimer,
 		startGuideTimer,
 		type GuidedDraft
-	} from './guided.js';
+	} from '#lib/training/guided.js';
 	let {
 		draft,
 		storageIssue = '',

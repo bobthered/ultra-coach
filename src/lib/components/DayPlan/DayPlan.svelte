@@ -29,7 +29,7 @@
 		type Entry,
 		type Session,
 		type Week
-	} from './training.js';
+	} from '#lib/training/training.js';
 
 	let {
 		weeks,

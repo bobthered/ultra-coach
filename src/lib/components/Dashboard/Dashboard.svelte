@@ -23,7 +23,7 @@
 		type Profile,
 		type Session,
 		type Week
-	} from './training.js';
+	} from '#lib/training/training.js';
 	let {
 		profile,
 		weeks,

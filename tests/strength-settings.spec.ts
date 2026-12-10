@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { TrainingData } from '../src/lib/training.ts';
+import type { TrainingData } from '../src/lib/training/training.ts';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

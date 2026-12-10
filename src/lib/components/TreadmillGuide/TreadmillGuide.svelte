@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { A, Details, P, Strong, Summary } from 'sveltewind/components';
 	import { resolve } from '$app/paths';
-	import type { Profile } from './training.js';
+	import type { Profile } from '#lib/training/training.js';
 	let { profile }: { profile: Profile } = $props();
 </script>
 

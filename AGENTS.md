@@ -14,18 +14,22 @@ Build this project as a SvelteKit progressive web app (PWA). All Svelte code mus
 
 ## Project Structure & Module Organization
 
-The repository currently has no application scaffold. When adding it, follow SvelteKit conventions:
+Follow the repository's SvelteKit structure:
 
 - `src/routes/`: pages, layouts, and server endpoints.
-- `src/lib/`: shared components, utilities, and application logic.
+- `src/lib/components/[Component]/[Component].svelte`: every application component, with component-specific helpers alongside it.
+- `src/lib/training/`: plan generation, strength routines/settings, guided-session logic, and colocated unit tests.
+- `src/lib/state/`: shared browser/PWA reactive state and lifecycle helpers.
+- `src/lib/theme/`: shared sveltewind theme configuration.
+- `src/lib/assets/`: bundled assets.
 - `src/lib/server/`: server-only code and private integrations.
 - `static/`: public assets, icons, and PWA assets.
 
-Keep feature-specific code together and extract reusable behavior into focused modules. Place unit tests alongside the code they exercise; keep browser tests in a dedicated test directory.
+Keep `src/lib/` itself free of files. Put new modules in the appropriate domain directory; do not add root-level components, utilities, or placeholder barrels. Use `#lib/components/Name/Name.svelte` for component imports. Keep feature-specific helpers beside their component and unit tests beside the logic they exercise; browser tests live in `tests/`.
 
 ## Build, Test, and Development Commands
 
-Use npm for dependency management and commit the lockfile. No package scripts are configured yet. When scaffolding, provide and document scripts for local development, production builds, type checking, linting, formatting, and tests. Use the scripts actually defined in `package.json`; do not assume commands exist.
+Use npm for dependency management and commit the lockfile. Run `npm run dev` for development, `npm run check` for type checks, `npm run lint` for formatting/lint rules, and `npm test` for unit tests. Build with `npm run build`; use `npm run build:preview` before `npm run test:e2e`. Browser tests require Chrome and Playwright WebKit (`npx playwright install webkit`).
 
 ## Coding Style & Naming Conventions
 
@@ -41,7 +45,7 @@ Use npm for dependency management and commit the lockfile. No package scripts ar
 
 ## Testing & Pull Requests
 
-No testing framework, coverage threshold, or commit convention exists yet. Add tests for new behavior and bug fixes as tooling becomes available. Use descriptive names such as `feature.test.ts`.
+Use Node's test runner for colocated `*.test.ts` unit tests and Playwright for browser tests in `tests/`. Add meaningful tests for new behavior and bug fixes. No coverage threshold is configured.
 
 Write concise, imperative commit subjects. Pull requests should explain the change, link relevant issues, list validation performed, and include screenshots for visible UI changes. Verify responsive layouts and relevant PWA behavior, including installation and offline handling when implemented. Never commit secrets; keep private configuration on the server.
 

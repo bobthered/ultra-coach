@@ -13,7 +13,7 @@
 		Summary,
 		Ul
 	} from 'sveltewind/components';
-	import { suggestTraining, recommendationSources, type Profile } from './training.js';
+	import { suggestTraining, recommendationSources, type Profile } from '#lib/training/training.js';
 	let { profile }: { profile: Profile } = $props();
 	const suggestion = $derived(suggestTraining(profile));
 	const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });

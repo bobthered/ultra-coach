@@ -128,32 +128,28 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 
 ## Project structure
 
-- `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
-- `src/lib/DayPlan.svelte`: date navigation and daily running/strength exercise details.
-- `src/lib/Dashboard.svelte`: today's sessions, actual weekly totals, recent logs, and goal overview.
-- `src/lib/WeekSession.svelte` and `StrengthPreview.svelte`: compact weekly sessions and strength exercise dialogs.
-- `src/lib/app-display.svelte.ts`: persistent installed-mode detection and zoom-gesture handling.
-- `src/lib/GuidedWorkout.svelte` and `guided.ts`: circuit sequence, one-tap completion, timers, and saved state.
-- `src/lib/StrengthSettings.svelte`, `strength-settings.ts`, and `WeightControl.svelte`: routine settings, recorded-load memory, and five-pound controls.
-- `src/lib/strength.ts`: shared kettlebell exercise catalogue.
-- `static/exercises/`: original animated GIFs and reduced-motion posters.
-- `src/lib/pwa.svelte.ts`: persistent worker registration, update checks, and safe activation/reload.
-- `src/lib/training.ts`: typed plan generation, date helpers, exercises, and backup validation.
-- `src/lib/PlanRecommendation.svelte`: goal references, buildable target suggestions, gaps, and source explanations.
-- `src/lib/training.test.ts`: plan and data validation tests.
-- `src/routes/`: separate prerendered pages, shared layout, and document styles.
-- `src/lib/TreadmillGuide.svelte`: winter surface guidance and research links.
-- `src/service-worker/`: versioned offline cache and its worker-specific TypeScript configuration.
-- `static/manifest.webmanifest` and `static/icons/`: PWA identity, PNG icons, maskable icon, and favicon.
-- `tests/`: production browser checks.
-- `vite.config.ts`: SvelteKit, Tailwind, and Vercel adapter configuration.
-- `vercel.json`: deployment cache headers for the worker script and version metadata.
+Keep `src/lib/` free of loose files. Group shared code by purpose and use one directory per component:
+
+- `src/lib/components/[Component]/[Component].svelte`: all UI components, such as `TrainingApp/TrainingApp.svelte` and `DayPlan/DayPlan.svelte`.
+- Component-specific helpers stay alongside their component: `components/TrainingApp/chart.ts` and the generated `components/ExerciseDemo/exercise-media.ts` manifest.
+- `src/lib/training/`: plan generation, kettlebell exercises, guided circuit logic, saved workout settings, and colocated `*.test.ts` unit tests.
+- `src/lib/state/`: persistent PWA/update state and installed-mode gesture handling.
+- `src/lib/theme/`: shared sveltewind theme configuration.
+- `src/lib/assets/`: bundled assets.
+- `src/routes/`: prerendered pages, shared layout, and document styles.
+- `src/service-worker/`: offline cache and worker-specific TypeScript configuration.
+- `static/`: manifest, app icons, and original exercise GIFs/posters.
+- `scripts/`: exercise-media generator.
+- `tests/`: Chrome and WebKit browser checks.
+- `vite.config.ts` and `vercel.json`: build, deployment, and cache configuration.
+
+Import components with `#lib/components/Name/Name.svelte` and shared modules from their domain directories. Pure TypeScript training modules use relative `.ts` imports so Node can run their unit tests directly.
 
 ## UI and contribution conventions
 
 The stack is SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4, and [sveltewind](https://sveltewind.com/). Use `sveltewind/components` for HTML elements and `sveltewind/icons` for icons. Missing metadata primitives live in `src/lib/components/`, following sveltewind's typed props, element bindings, theme resolution, and snippet conventions. Native tags belong only inside approved primitives and the required document shell.
 
-Component styling uses Tailwind utility classes; `src/lib/componentTheme.ts` supplies shared sveltewind element defaults. Use `gray-*` and `yellow-*` shade utilities with explicit `dark:` variants, rather than semantic CSS color variables. `layout.css` defines a complete custom gray-50–950 scale with warm olive undertones, replacing Tailwind's cool gray values; yellow uses Tailwind's built-in scale. Global CSS otherwise contains only imports, document defaults, and accessibility resets. Do not add component style blocks or inline styles; ESLint enforces these rules. New native primitives need an explicit exception in `eslint.config.js`. The chart selects literal Tailwind height classes so its styling is included at build time.
+Component styling uses Tailwind utility classes; `src/lib/theme/componentTheme.ts` supplies shared sveltewind element defaults. Use `gray-*` and `yellow-*` shade utilities with explicit `dark:` variants, rather than semantic CSS color variables. `layout.css` defines a complete custom gray-50–950 scale with warm olive undertones, replacing Tailwind's cool gray values; yellow uses Tailwind's built-in scale. Global CSS otherwise contains only imports, document defaults, and accessibility resets. Do not add component style blocks or inline styles; ESLint enforces these rules. New native primitives need an explicit exception in `eslint.config.js`. The chart selects literal Tailwind height classes so its styling is included at build time.
 
 `SelectField.svelte` combines sveltewind's native Select with its ChevronDown icon. Shared select styling removes the platform appearance, keeps room for the arrow, and matches the input border, colors, and focus outline. On mobile, selects and inputs are 48 px high with 16 px text, and standard buttons have a 48 px minimum height. The native option picker and bound string/number values are retained.
 

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Div, H2, Input, Label, Option, P, Section } from 'sveltewind/components';
-	import Select from './SelectField.svelte';
-	import WeightControl from './WeightControl.svelte';
-	import { strengthWorkouts } from './strength.js';
+	import Select from '#lib/components/SelectField/SelectField.svelte';
+	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
+	import { strengthWorkouts } from '#lib/training/strength.js';
 	import {
 		convertWeights,
 		isStrengthSettings,
@@ -10,7 +10,7 @@
 		type StrengthSettings,
 		type WorkoutId,
 		type WorkoutSettings
-	} from './strength-settings.js';
+	} from '#lib/training/strength-settings.js';
 	let {
 		settings,
 		onChange

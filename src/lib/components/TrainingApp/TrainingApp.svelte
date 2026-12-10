@@ -2,17 +2,17 @@
 	import Title from '#lib/components/Title/Title.svelte';
 	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount, onDestroy } from 'svelte';
-	import DayPlan from './DayPlan.svelte';
-	import Dashboard from './Dashboard.svelte';
-	import GuidedWorkout from './GuidedWorkout.svelte';
-	import WeekSession from './WeekSession.svelte';
-	import StrengthPreview from './StrengthPreview.svelte';
-	import StrengthSettings from './StrengthSettings.svelte';
-	import Select from './SelectField.svelte';
+	import DayPlan from '#lib/components/DayPlan/DayPlan.svelte';
+	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
+	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
+	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
+	import StrengthPreview from '#lib/components/StrengthPreview/StrengthPreview.svelte';
+	import StrengthSettings from '#lib/components/StrengthSettings/StrengthSettings.svelte';
+	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import {
 		rememberedSettings,
 		type StrengthSettings as StrengthPreferences
-	} from './strength-settings.js';
+	} from '#lib/training/strength-settings.js';
 	import {
 		createGuide,
 		guideNotes,
@@ -20,8 +20,8 @@
 		summarizeGuide,
 		type GuidedDraft,
 		type GuidedSummary
-	} from './guided.js';
-	import { pwa, applyPwaUpdate, checkPwaUpdate } from './pwa.svelte.js';
+	} from '#lib/training/guided.js';
+	import { pwa, applyPwaUpdate, checkPwaUpdate } from '#lib/state/pwa.svelte.js';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import {
@@ -58,10 +58,10 @@
 		Thead,
 		Tr
 	} from 'sveltewind/components';
-	import TrainingEvidence from './TrainingEvidence.svelte';
-	import TreadmillGuide from './TreadmillGuide.svelte';
+	import TrainingEvidence from '#lib/components/TrainingEvidence/TrainingEvidence.svelte';
+	import TreadmillGuide from '#lib/components/TreadmillGuide/TreadmillGuide.svelte';
 	import { chartBarHeight } from './chart';
-	import PlanRecommendation from './PlanRecommendation.svelte';
+	import PlanRecommendation from '#lib/components/PlanRecommendation/PlanRecommendation.svelte';
 	import {
 		ArrowDownToLine,
 		ArrowUpFromLine,
@@ -98,7 +98,7 @@
 		type Session,
 		type TrainingData,
 		treadmillGain
-	} from '#lib/training.js';
+	} from '#lib/training/training.js';
 
 	type InstallPrompt = Event & {
 		prompt: () => Promise<void>;

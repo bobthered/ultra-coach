@@ -10,6 +10,6 @@ openGym's [frontend package](https://github.com/DuarteSantos8/openGym/blob/main/
 
 ## Original local illustrations
 
-`scripts/generate-exercise-demos.mjs` draws original joint, limb, support, and kettlebell shapes on a canvas. It creates 24-frame looping GIFs and PNG posters for the 22 unique movements in `src/lib/strength.ts`, plus the typed asset manifest in `src/lib/exercise-media.ts`.
+`scripts/generate-exercise-demos.mjs` draws original joint, limb, support, and kettlebell shapes on a canvas. It creates 24-frame looping GIFs and PNG posters for the 22 unique movements in `src/lib/training/strength.ts`, plus the typed asset manifest in `src/lib/components/ExerciseDemo/exercise-media.ts`.
 
 Run `npm run assets:exercise-demos` with Chrome installed to regenerate them. Assets live in `static/exercises/` and are precached by the PWA. Static posters support reduced motion; users can pause or play each demo. The illustrations supplement exercise names and technique cues, and do not detect form or count repetitions.

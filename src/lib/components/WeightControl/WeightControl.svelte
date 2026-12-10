@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, Div, Input, Label, Span } from 'sveltewind/components';
-	import { adjustWeight } from './strength-settings.js';
+	import { adjustWeight } from '#lib/training/strength-settings.js';
 	let {
 		label,
 		value,

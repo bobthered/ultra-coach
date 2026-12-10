@@ -6,10 +6,10 @@
 	import type { LayoutProps } from './$types';
 	import { theme } from 'sveltewind/theme';
 	import { classic } from 'sveltewind/themes';
-	import { configureComponentTheme } from '#lib/componentTheme.js';
+	import { configureComponentTheme } from '#lib/theme/componentTheme.js';
 	import { onMount } from 'svelte';
-	import { startPwa, pwa, applyPwaUpdate } from '#lib/pwa.svelte.js';
-	import { appDisplay, startAppDisplay } from '#lib/app-display.svelte.js';
+	import { startPwa, pwa, applyPwaUpdate } from '#lib/state/pwa.svelte.js';
+	import { appDisplay, startAppDisplay } from '#lib/state/app-display.svelte.js';
 
 	theme.set.theme(structuredClone(classic));
 	configureComponentTheme();

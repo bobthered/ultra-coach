@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { TrainingData } from '../src/lib/training.ts';
+import type { TrainingData } from '../src/lib/training/training.ts';
 
 test('guided rep work resumes offline and saves actual sets to the shared journal', async ({
 	page,

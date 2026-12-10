@@ -4,11 +4,10 @@
 	"private": true,
 	"type": "module",
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
-		"test": "node --test src/lib/training.test.ts src/lib/guided.test.ts",
+		"test": "node --test src/lib/training/training.test.ts src/lib/training/guided.test.ts",
 		"assets:exercise-demos": "node scripts/generate-exercise-demos.mjs",
 		"test:e2e": "playwright test --config tests/playwright.config.ts",
 		"dev": "vite dev",
