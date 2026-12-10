@@ -16,6 +16,7 @@ test('touch launches a visible guide from Home, Day, and Week in the installed a
 	await page.goto('/');
 	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Goblet squat', exact: true })).toBeInViewport();
 	await page.getByRole('button', { name: 'Save progress and close guide' }).tap();
@@ -39,6 +40,7 @@ test('starting a different workout visibly offers to resume or replace saved pro
 }) => {
 	await page.goto('/day?date=2026-12-08');
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await page.getByLabel('Weight per kettlebell', { exact: true }).fill('15');
 	await page.getByLabel('Weight per kettlebell', { exact: true }).press('Tab');
 	await page.getByRole('button', { name: 'Save progress and close guide' }).tap();
@@ -52,6 +54,7 @@ test('starting a different workout visibly offers to resume or replace saved pro
 	await page.getByRole('button', { name: 'Save progress and close guide' }).tap();
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
 	await page.getByRole('button', { name: 'Discard saved progress & start new', exact: true }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await expect(
 		page.getByRole('heading', { name: 'Kettlebell split squat', exact: true })
 	).toBeInViewport();
@@ -85,10 +88,12 @@ test('Settings configures circuits; five-pound controls and recorded inputs carr
 	await expect(page.getByRole('region', { name: 'Strength workout settings' })).toHaveCount(0);
 	await page.goto('/day?date=2026-12-08');
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	const guide = page.getByRole('dialog');
 	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
 	await expect(guide.getByRole('button', { name: 'Add rep', exact: true })).toHaveCount(0);
 	await guide.getByRole('button', { name: 'Increase weight by 5 lb', exact: true }).tap();
+	await page.clock.fastForward(1000);
 	await guide.getByRole('button', { name: 'Complete', exact: true }).tap();
 	await expect(guide.getByLabel('Rest time remaining')).toHaveText('00:43');
 	await expect(guide.getByText('Rest between exercises', { exact: true })).toBeVisible();
@@ -114,11 +119,12 @@ test('Settings configures circuits; five-pound controls and recorded inputs carr
 			await guide.getByRole('button', { name: 'Skip rest', exact: true }).tap();
 	}
 	await page.clock.fastForward(1000);
-	await guide.getByRole('button', { name: 'Review & save workout', exact: true }).tap();
+	await guide.getByRole('button', { name: 'Edit workout details', exact: true }).tap();
 	await page.getByLabel('Duration').fill('30');
 	await page.getByRole('button', { name: 'Save workout', exact: true }).tap();
 	await page.goto('/day?date=2026-12-15');
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('35');
 	await expect(guide.getByLabel('Rest between rounds / sets')).toHaveValue('17');
 	await expect(guide.getByLabel('Rest between exercises')).toHaveValue('43');

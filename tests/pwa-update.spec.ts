@@ -133,6 +133,7 @@ test('guided strength defers deployment reload and preserves its draft after clo
 		await page.goto(server.url);
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Start guided workout' }).click();
+		await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 		await page.getByLabel('Weight per kettlebell', { exact: true }).fill('25');
 		await page.getByLabel('Weight per kettlebell', { exact: true }).press('Tab');
 		await page.clock.fastForward(61_000);

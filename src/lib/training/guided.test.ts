@@ -12,6 +12,12 @@ import { buildPlan, defaultProfile, parseBackup, type Session } from './training
 import {
 	completeGuideSet,
 	createGuide,
+	beginGuide,
+	guideElapsed,
+	pauseGuideWorkout,
+	resumeGuideWorkout,
+	recordGuidedWorkout,
+	elapsedClock,
 	exerciseFormat,
 	exerciseSlug,
 	guideRemaining,
@@ -24,6 +30,9 @@ import {
 	guideNotes,
 	type GuidedDraft
 } from './guided.ts';
+
+const startedGuide = (...args: Parameters<typeof createGuide>) =>
+	beginGuide(createGuide(...args), args[1] ?? Date.now());
 
 const session = (workout: Session['workout'] = 'A'): Session => ({
 	id: `2026-12-08-strength${workout}`,
@@ -60,13 +69,13 @@ void test('catalogue doses become rep counts, timed holds, and separate left/rig
 	assert.equal(new Set(steps.map((step) => step.key)).size, steps.length);
 	for (const week of buildPlan({ ...defaultProfile('2026-12-07'), strengthDays: 7 })) {
 		for (const strength of week.sessions.filter((item) => item.kind === 'strength')) {
-			assert.ok(isGuidedDraft(createGuide(strength)));
+			assert.ok(isGuidedDraft(startedGuide(strength)));
 		}
 	}
 });
 
 void test('Complete confirms the target without rep tapping; skipped work stays explicit', () => {
-	let draft = createGuide(session(), 1000);
+	let draft = startedGuide(session(), 1000);
 	draft = completeGuideSet(draft, 2000);
 	assert.equal(draft.records[0].actual, 6);
 	assert.equal(draft.phase, 'rest');
@@ -83,7 +92,7 @@ void test('Complete confirms the target without rep tapping; skipped work stays 
 
 void test('timers use deadlines across backgrounding, pause correctly, and require confirmation', () => {
 	let draft: GuidedDraft = {
-		...createGuide(session(), 1000),
+		...startedGuide(session(), 1000),
 		restSeconds: 0,
 		exerciseRestSeconds: 0
 	};
@@ -106,7 +115,7 @@ void test('timers use deadlines across backgrounding, pause correctly, and requi
 void test('review, structured logs, and paused drafts survive validated backup round trips', () => {
 	const profile = defaultProfile('2026-12-07');
 	let draft: GuidedDraft = {
-		...createGuide(session(), 1000),
+		...startedGuide(session(), 1000),
 		restSeconds: 0,
 		exerciseRestSeconds: 0
 	};
@@ -136,7 +145,7 @@ void test('review, structured logs, and paused drafts survive validated backup r
 				guided: summary
 			}
 		},
-		guidedDraft: pauseGuideTimer(createGuide(session('B'), 1000), 2000)
+		guidedDraft: pauseGuideTimer(startedGuide(session('B'), 1000), 2000)
 	};
 	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
 	assert.throws(
@@ -172,7 +181,7 @@ void test('saved routine settings distinguish set and exercise rest and record t
 		restExerciseSeconds: 43,
 		weights: { 'Goblet squat': 16 }
 	};
-	let draft = createGuide({ ...session(), sets: 2 }, 1000, { A: configured });
+	let draft = startedGuide({ ...session(), sets: 2 }, 1000, { A: configured });
 	configured.weights['Goblet squat'] = 24;
 	assert.equal(draft.weights?.['Goblet squat'], 16);
 	draft = completeGuideSet({ ...draft, reps: 6 }, 2000);
@@ -198,17 +207,17 @@ void test('circuits visit every exercise in each round; old drafts keep their or
 	);
 	assert.equal(steps[1].exercise, 'Kettlebell step-up');
 	assert.equal(steps[8].exercise, 'Goblet squat');
-	const legacy = { ...createGuide(planned, 1000), format: undefined };
+	const legacy = { ...startedGuide(planned, 1000), format: undefined };
 	const resumed = nextGuideSet(completeGuideSet(legacy, 2000));
 	assert.equal(guideSteps(resumed.session, 'sets')[resumed.step].exercise, 'Goblet squat');
 	assert.equal(guideSteps(resumed.session, 'sets')[resumed.step].set, 2);
 	assert.ok(isGuidedDraft(resumed));
-	const custom = createGuide(planned, 1000, {
+	const custom = startedGuide(planned, 1000, {
 		A: { ...workoutSettings(undefined, 'A'), rounds: 2 }
 	});
 	assert.equal(custom.session.sets, 2);
 	assert.equal(summarizeGuide(custom).rounds, 2);
-	assert.equal(summarizeGuide(createGuide(planned)).rounds, undefined);
+	assert.equal(summarizeGuide(startedGuide(planned)).rounds, undefined);
 });
 
 void test('five-pound controls clamp at zero and work in kilograms', () => {
@@ -220,7 +229,7 @@ void test('five-pound controls clamp at zero and work in kilograms', () => {
 });
 
 void test('latest completed loads and rests carry forward while newer settings edits take precedence', () => {
-	let draft = createGuide(session(), 1000);
+	let draft = startedGuide(session(), 1000);
 	draft = completeGuideSet(
 		{ ...draft, weights: { 'Goblet squat': 25 }, restSeconds: 20, exerciseRestSeconds: 40 },
 		2000
@@ -256,7 +265,7 @@ void test('latest completed loads and rests carry forward while newer settings e
 });
 
 void test('settings and legacy drafts round-trip without losing old logs; invalid settings are rejected', () => {
-	const draft = createGuide(session(), 1000);
+	const draft = startedGuide(session(), 1000);
 	delete draft.exerciseRestSeconds;
 	delete draft.weights;
 	delete draft.weightUnit;
@@ -277,4 +286,72 @@ void test('settings and legacy drafts round-trip without losing old logs; invali
 			() => parseBackup(JSON.stringify({ ...data, strengthSettings: { A: setting } })),
 			/valid/
 		);
+});
+
+void test('preparation does not count toward workout time; closing pauses and resuming excludes the gap', () => {
+	const prepared = createGuide(session(), 1000);
+	assert.equal(prepared.phase, 'setup');
+	assert.equal(guideElapsed(prepared, 301000), 0);
+	let draft = beginGuide(prepared, 301000);
+	assert.equal(draft.phase, 'work');
+	assert.equal(draft.startedAt, new Date(301000).toISOString());
+	assert.equal(guideElapsed(draft, 361000), 60000);
+	draft = pauseGuideWorkout(draft, 361000);
+	assert.equal(guideElapsed(draft, 999000), 60000);
+	draft = resumeGuideWorkout(draft, 999000);
+	assert.equal(guideElapsed(draft, 1029000), 90000);
+	assert.equal(elapsedClock(3_661_000), '01:01:01');
+	assert.deepEqual(
+		parseBackup(
+			JSON.stringify({
+				version: 1,
+				profile: defaultProfile('2026-12-07'),
+				entries: {},
+				guidedDraft: draft
+			})
+		).guidedDraft,
+		draft
+	);
+});
+
+void test('the last exercise freezes total time and records one workout with no duplicate on retry', () => {
+	let draft: GuidedDraft = {
+		...startedGuide(session(), 1000),
+		restSeconds: 0,
+		exerciseRestSeconds: 0,
+		weights: { 'Goblet squat': 25 }
+	};
+	for (let index = 0; index < 8; index++) draft = completeGuideSet(draft, 186000);
+	assert.equal(draft.phase, 'review');
+	assert.equal(guideElapsed(draft, 900000), 185000);
+	const data = recordGuidedWorkout(
+		{ version: 1, profile: defaultProfile('2026-12-07'), entries: {} },
+		draft
+	);
+	const entry = data.entries[session().id];
+	assert.equal(entry.minutes, 4);
+	assert.equal(entry.guided?.elapsedMs, 185000);
+	assert.equal(entry.guided?.finishedAt, new Date(186000).toISOString());
+	assert.equal(entry.rpe, null);
+	assert.match(entry.notes, /Total workout time: 00:03:05/);
+	assert.equal(data.strengthSettings?.A?.weights['Goblet squat'], 25);
+	assert.deepEqual(recordGuidedWorkout(data, draft), data);
+	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
+});
+
+void test('unfinished and entirely skipped guides never count as completed workouts', () => {
+	const data = { version: 1 as const, profile: defaultProfile('2026-12-07'), entries: {} };
+	assert.deepEqual(recordGuidedWorkout(data, createGuide(session(), 1000)).entries, {});
+	let draft: GuidedDraft = {
+		...startedGuide(session(), 1000),
+		restSeconds: 0,
+		exerciseRestSeconds: 0
+	};
+	for (let index = 0; index < 8; index++) draft = completeGuideSet(draft, 2000, true);
+	assert.deepEqual(recordGuidedWorkout(data, draft).entries, {});
+	const legacy = { ...draft };
+	delete legacy.elapsedMs;
+	delete legacy.resumedAt;
+	delete legacy.finishedAt;
+	assert.equal(guideElapsed(legacy, 900000), 1000);
 });

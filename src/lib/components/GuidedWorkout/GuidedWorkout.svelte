@@ -17,8 +17,12 @@
 	import { X, Pause, Play, RotateCcw } from 'sveltewind/icons';
 	import ExerciseDemo from '#lib/components/ExerciseDemo/ExerciseDemo.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
+	import WorkoutSetup from '#lib/components/WorkoutSetup/WorkoutSetup.svelte';
 	import {
 		completeGuideSet,
+		beginGuide,
+		guideElapsed,
+		elapsedClock,
 		guideRemaining,
 		guideSteps,
 		nextGuideSet,
@@ -29,12 +33,14 @@
 	let {
 		draft,
 		storageIssue = '',
+		isLogged = false,
 		onChange,
 		onClose,
 		onReview
 	}: {
 		draft: GuidedDraft;
 		storageIssue?: string;
+		isLogged?: boolean;
 		onChange: (value: GuidedDraft) => void;
 		onClose: () => void;
 		onReview: () => void;
@@ -44,6 +50,7 @@
 	const step = $derived(steps[draft.step]);
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
 	const completed = $derived(draft.records.filter((record) => !record.isSkipped).length);
+	const elapsed = $derived(guideElapsed(draft, now));
 	const isCounter = $derived(draft.phase === 'work' && step?.mode === 'reps');
 	const clock = (seconds: number) =>
 		`${Math.floor(seconds / 60)
@@ -77,6 +84,14 @@
 			Guided strength · {draft.session.sets ?? 2}
 			{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
 		</Span><H2 id="guide-title" class="text-[22px]">{draft.session.title}</H2>
+		{#if draft.phase !== 'setup'}<P class="mt-3 text-[14px] text-gray-600 dark:text-gray-400">
+				Total time <Strong
+					aria-label="Workout elapsed time"
+					class="ml-2 font-mono text-[20px] text-gray-900 tabular-nums dark:text-gray-100"
+				>
+					{elapsedClock(elapsed)}
+				</Strong>
+			</P>{/if}
 	</Div><Button
 		type="button"
 		class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 dark:border-gray-700"
@@ -86,12 +101,17 @@
 		<X size={18} />
 	</Button>
 </Div>
-<Progress value={draft.step} max={steps.length} aria-label="Guided workout progress" />
-<P class="mt-2 mb-6 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-	{draft.step} / {steps.length} sets and sides recorded. {storageIssue
-		? 'Progress is only in memory.'
-		: 'Progress is saved on this device.'}
-</P>
+{#if draft.phase !== 'setup'}<Progress
+		value={draft.step}
+		max={steps.length}
+		aria-label="Guided workout progress"
+	/>
+	<P class="mt-2 mb-6 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+		{draft.step} / {steps.length} sets and sides recorded. {storageIssue
+			? 'Progress is only in memory.'
+			: 'Progress is saved on this device.'}
+	</P>
+{/if}
 {#if storageIssue}<P
 		role="alert"
 		class="mb-5 border-l-2 border-yellow-400 pl-3 text-[13px] max-[720px]:text-[15px]"
@@ -99,13 +119,26 @@
 		{storageIssue}
 	</P>{/if}
 
-{#if draft.phase === 'review'}
+{#if draft.phase === 'setup'}<WorkoutSetup
+		{draft}
+		{onChange}
+		onBegin={() => {
+			now = Date.now();
+			onChange(beginGuide(draft, now));
+		}}
+	/>
+{:else if draft.phase === 'review'}
 	<H3 class="mb-3 text-[20px]">Session review</H3><P
 		class="mb-5 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>
-		{completed} sets/sides completed; {draft.records.length - completed} skipped or partial. Review your
-		actual duration, effort, and notes before saving this workout to your journal.
+		{completed} sets/sides completed; {draft.records.length - completed} skipped or partial.
 	</P>
+	{#if isLogged}<P role="status" class="mb-5 border-l-2 border-yellow-400 pl-3 text-[15px]">
+			{storageIssue
+				? 'Workout recorded in memory. Export a backup before closing.'
+				: 'Workout saved to your journal.'} Total time: {elapsedClock(elapsed)}. You can edit
+			duration, effort, and notes below.
+		</P>{/if}
 	<Ol class="mb-6 divide-y divide-gray-200 dark:divide-gray-700">
 		{#each draft.records as record (record.key)}<Li
 				class="flex flex-wrap justify-between gap-2 py-3 text-[12px] max-[720px]:text-[14px]"
@@ -128,7 +161,7 @@
 		disabled={completed === 0}
 		onclick={onReview}
 	>
-		Review & save workout
+		{isLogged ? 'Edit workout details' : 'Review & save workout'}
 	</Button>{#if completed === 0}<P
 			class="mt-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 		>
@@ -171,6 +204,11 @@
 				{remaining > 0 ? 'Skip rest' : 'Next set'}
 			</Button>
 		</Div>
+		{#if step}<Div class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
+				<P class="mb-3 text-[14px] text-gray-600 dark:text-gray-400">
+					Upcoming: {step.dose}
+				</P><ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} />
+			</Div>{/if}
 	</Div>
 {:else if step}
 	<Div class="mb-4 flex flex-wrap items-end justify-between gap-3">

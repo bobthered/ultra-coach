@@ -46,6 +46,7 @@ test('week keeps metrics visible, expands coaching notes, and previews strength 
 	await preview.getByRole('button', { name: 'Close exercise preview', exact: true }).tap();
 	await trigger.tap();
 	await preview.getByRole('button', { name: 'Start guided workout', exact: true }).tap();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();
 	await page.getByRole('button', { name: 'Save progress and close guide' }).tap();
 	expect(documents).toEqual([]);

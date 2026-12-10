@@ -8,6 +8,7 @@ test('guided rep work resumes offline and saves actual sets to the shared journa
 	await page.clock.install({ time: new Date('2026-12-09T17:00:00Z') });
 	await page.goto('/day?date=2026-12-08');
 	await page.getByRole('button', { name: 'Start guided workout' }).click();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	const guide = page.getByRole('dialog');
 	await expect(guide.getByRole('heading', { name: 'Goblet squat', exact: true })).toBeVisible();
 	await expect(guide.getByRole('img')).toHaveAttribute('src', /goblet-squat.gif$/);
@@ -38,7 +39,7 @@ test('guided rep work resumes offline and saves actual sets to the shared journa
 		await guide.getByRole('button', { name: 'Skip set', exact: true }).click();
 	}
 	await expect(guide.getByRole('heading', { name: 'Session review' })).toBeVisible();
-	await guide.getByRole('button', { name: 'Review & save workout', exact: true }).click();
+	await guide.getByRole('button', { name: 'Edit workout details', exact: true }).click();
 	await page.getByLabel('Duration').fill('25');
 	await page.getByRole('button', { name: 'Save workout', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Resume guided workout' })).toHaveCount(0);
@@ -61,6 +62,7 @@ test('timed holds pause, catch up, and change sides; mobile respects reduced mot
 	await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
 	await page.goto('/day?date=2026-12-08');
 	await page.getByRole('button', { name: 'Start guided workout' }).click();
+	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	const guide = page.getByRole('dialog');
 	await expect(guide.getByRole('img')).toHaveAttribute('src', /goblet-squat.png$/);
 	await guide.getByLabel('Rest between rounds / sets').fill('0');

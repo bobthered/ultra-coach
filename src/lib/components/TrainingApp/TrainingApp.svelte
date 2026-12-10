@@ -16,7 +16,10 @@
 	import {
 		createGuide,
 		guideNotes,
-		pauseGuideTimer,
+		isGuideRecorded,
+		pauseGuideWorkout,
+		resumeGuideWorkout,
+		recordGuidedWorkout,
 		summarizeGuide,
 		type GuidedDraft,
 		type GuidedSummary
@@ -156,6 +159,9 @@
 
 	let isLogOpen = $state(false);
 	let isGuideOpen = $state(false);
+	const isGuideLogged = $derived(
+		Boolean(data.guidedDraft && isGuideRecorded(data, data.guidedDraft))
+	);
 	let isPreviewOpen = $state(false);
 	let previewSession = $state<Session | null>(null);
 	let isGuideChoiceOpen = $state(false);
@@ -419,10 +425,13 @@
 				: 'Workout marked skipped. No catch-up mileage added.';
 	};
 	const changeGuide = (draft: GuidedDraft) => {
-		persist({ ...data, guidedDraft: draft });
+		persist(recordGuidedWorkout(data, draft));
 	};
 	const closeGuide = () => {
-		if (data.guidedDraft?.status === 'running') changeGuide(pauseGuideTimer(data.guidedDraft));
+		if (data.guidedDraft) {
+			if (isGuideLogged) persist({ ...data, guidedDraft: null });
+			else changeGuide(pauseGuideWorkout(data.guidedDraft));
+		}
 		isGuideOpen = false;
 	};
 	const startGuided = (session: Session) => {
@@ -431,7 +440,11 @@
 			isGuideChoiceOpen = true;
 			return;
 		}
-		if (!data.guidedDraft) changeGuide(createGuide(session, Date.now(), strengthPreferences));
+		changeGuide(
+			data.guidedDraft
+				? resumeGuideWorkout(data.guidedDraft)
+				: createGuide(session, Date.now(), strengthPreferences)
+		);
 		isGuideOpen = true;
 	};
 	const reviewGuide = () => {
@@ -440,13 +453,22 @@
 		const summary = summarizeGuide(draft);
 		openLog(draft.session);
 		pendingGuided = summary;
-		actualMinutes = Math.max(1, Math.ceil((Date.now() - Date.parse(draft.startedAt)) / 60_000));
-		notes = guideNotes(summary);
+		if (!isGuideLogged) {
+			actualMinutes = Math.max(1, Math.ceil((summary.elapsedMs ?? 0) / 60_000));
+			notes = guideNotes(summary);
+		}
 		isGuideOpen = false;
 	};
 	$effect(() => {
-		if (!isGuideOpen && data.guidedDraft?.status === 'running')
-			changeGuide(pauseGuideTimer(data.guidedDraft));
+		if (!isGuideOpen && data.guidedDraft) {
+			if (isGuideLogged) persist({ ...data, guidedDraft: null });
+			else if (
+				data.guidedDraft.elapsedMs === undefined ||
+				data.guidedDraft.resumedAt != null ||
+				data.guidedDraft.status === 'running'
+			)
+				changeGuide(pauseGuideWorkout(data.guidedDraft));
+		}
 	});
 	const removeLog = (id: string) => {
 		const entries = { ...data.entries };
@@ -633,7 +655,7 @@
 							type="button"
 							class="min-h-11 px-3 font-medium underline"
 							onclick={() => {
-								isGuideOpen = true;
+								if (data.guidedDraft) startGuided(data.guidedDraft.session);
 							}}
 						>
 							Resume guided workout
@@ -1752,6 +1774,7 @@
 	{#if data.guidedDraft}<GuidedWorkout
 			draft={data.guidedDraft}
 			{storageIssue}
+			isLogged={isGuideLogged}
 			onChange={changeGuide}
 			onClose={closeGuide}
 			onReview={reviewGuide}
@@ -1775,7 +1798,7 @@
 			class="min-h-12 rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
 			onclick={() => {
 				isGuideChoiceOpen = false;
-				isGuideOpen = true;
+				if (data.guidedDraft) startGuided(data.guidedDraft.session);
 			}}
 		>
 			Resume saved workout
