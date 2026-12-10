@@ -20,9 +20,9 @@ export const configureComponentTheme = () => {
 		h3: 'font-semibold text-[14px] max-[720px]:text-[16px] leading-[1.5] m-0',
 		header: '',
 		input:
-			'[-webkit-tap-highlight-color:transparent] w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] max-[720px]:h-12 max-[720px]:min-h-12 font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
+			'[-webkit-tap-highlight-color:transparent] box-border w-full max-w-full rounded-md bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-w-0 text-[14px] max-[720px]:text-[16px] max-[720px]:h-12 max-[720px]:min-h-12 font-normal [outline-offset:2px] px-3 py-[10px] border border-solid border-gray-200 dark:border-gray-700 [&[type=date]]:appearance-none [&[type=date]]:[-webkit-appearance:none] [&[type=date]]:[min-inline-size:0] [&[type=date]]:text-left [&::-webkit-datetime-edit]:min-w-0 [&::-webkit-datetime-edit]:p-0 [&::-webkit-date-and-time-value]:min-w-0 [&::-webkit-date-and-time-value]:text-left [&:focus]:outline-2 [&:focus]:outline-solid [&:focus]:outline-yellow-900 [&:focus]:dark:outline-yellow-300',
 		label:
-			'flex flex-col gap-2 text-[12px] max-[720px]:text-[14px] text-gray-900 dark:text-gray-100',
+			'flex min-w-0 max-w-full flex-col gap-2 text-[12px] max-[720px]:text-[14px] text-gray-900 dark:text-gray-100',
 		li: '',
 		main: '',
 		nav: '',

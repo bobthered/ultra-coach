@@ -82,9 +82,9 @@
 				})}
 			</H2>
 		</Div>
-		<Div class="flex items-end gap-2">
+		<Div class="grid w-full max-w-80 min-w-0 grid-cols-[48px_minmax(0,1fr)_48px] items-end gap-2">
 			<A
-				class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
 				href={dayHref(addDays(selectedDate, -1))}
 				aria-label="Previous day"
 			>
@@ -101,7 +101,7 @@
 				/>
 			</Label>
 			<A
-				class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
 				href={dayHref(addDays(selectedDate, 1))}
 				aria-label="Next day"
 			>
