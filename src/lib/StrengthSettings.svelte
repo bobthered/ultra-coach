@@ -1,0 +1,132 @@
+<script lang="ts">
+	import { Div, H2, Input, Label, Option, P, Section, Select } from 'sveltewind/components';
+	import WeightControl from './WeightControl.svelte';
+	import { strengthWorkouts } from './strength.js';
+	import {
+		convertWeights,
+		isStrengthSettings,
+		workoutSettings,
+		type StrengthSettings,
+		type WorkoutId,
+		type WorkoutSettings
+	} from './strength-settings.js';
+	let {
+		settings,
+		onChange
+	}: { settings?: StrengthSettings; onChange: (settings: StrengthSettings) => void } = $props();
+	let workoutId = $state<WorkoutId>('A');
+	let error = $state('');
+	const workout = $derived(strengthWorkouts.find((item) => item.id === workoutId)!);
+	const selected = $derived(workoutSettings(settings, workoutId));
+	const save = (setting: WorkoutSettings) => {
+		if (!isStrengthSettings({ [workoutId]: setting })) {
+			error = 'Use 0–600 whole seconds for rest and a weight from 0 to 1,000 in the selected unit.';
+			return;
+		}
+		error = '';
+		onChange({ ...settings, [workoutId]: { ...setting, updatedAt: new Date().toISOString() } });
+	};
+	const rest = (field: 'restSetSeconds' | 'restExerciseSeconds', input: HTMLInputElement) => {
+		if (!input.validity.valid || input.value === '') {
+			error = 'Enter a whole number from 0 to 600 seconds.';
+			return;
+		}
+		save({ ...selected, [field]: Number(input.value) });
+	};
+</script>
+
+<Section
+	aria-labelledby="strength-settings-title"
+	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
+>
+	<H2 id="strength-settings-title">Strength workout settings</H2>
+	<P class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">
+		Choose a routine and set your loads and recovery. Changes save on this device and apply to new
+		guided workouts. Recorded loads and rest times carry forward; your edits here override older
+		recordings. A resumed workout keeps its own settings.
+	</P>
+	<Div class="grid grid-cols-2 gap-5 max-[480px]:grid-cols-1">
+		<Label>
+			Workout routine<Select bind:value={workoutId}>
+				{#each strengthWorkouts as item (item.id)}<Option value={item.id}>
+						{item.id} · {item.name}
+					</Option>{/each}
+			</Select>
+		</Label>
+		<Label>
+			Weight unit<Select
+				value={selected.weightUnit}
+				onchange={(event) =>
+					save(convertWeights(selected, event.currentTarget.value as 'kg' | 'lb'))}
+			>
+				<Option value="kg">Kilograms (kg)</Option><Option value="lb">Pounds (lb)</Option>
+			</Select>
+		</Label>
+		<Label>
+			Rest between rounds / sets · seconds<Input
+				type="number"
+				min="0"
+				max="600"
+				step="1"
+				required
+				value={selected.restSetSeconds}
+				onchange={(event) => rest('restSetSeconds', event.currentTarget)}
+			/>
+		</Label>
+		<Label>
+			Circuit rounds<Input
+				type="number"
+				min="1"
+				max="10"
+				step="1"
+				placeholder="Use scheduled plan"
+				value={selected.rounds}
+				onchange={(event) => {
+					const input = event.currentTarget;
+					if (!input.validity.valid) {
+						error = 'Choose 1–10 circuit rounds, or leave blank to use the plan.';
+						return;
+					}
+					const setting = { ...selected };
+					if (input.value === '') delete setting.rounds;
+					else setting.rounds = Number(input.value);
+					save(setting);
+				}}
+			/>
+		</Label>
+		<Label>
+			Rest between exercises · seconds<Input
+				type="number"
+				min="0"
+				max="600"
+				step="1"
+				required
+				value={selected.restExerciseSeconds}
+				onchange={(event) => rest('restExerciseSeconds', event.currentTarget)}
+			/>
+		</Label>
+	</Div>
+	<P class="mt-6 mb-3 text-[12px] text-gray-600 dark:text-gray-400">
+		Load per kettlebell. Enter 0 for bodyweight; leave blank to choose later. Changing units
+		converts saved weights. Buttons adjust by 5 lb (the equivalent amount when using kg). Finish
+		every exercise before repeating the circuit. Change-side breaks are capped at 10 seconds.
+	</P>
+	<Div class="divide-y divide-gray-200 dark:divide-gray-700">
+		{#each workout.exercises as exercise (exercise.name)}<Div class="py-4">
+				<WeightControl
+					label={`${exercise.name} weight`}
+					value={selected.weights[exercise.name]}
+					unit={selected.weightUnit}
+					onChange={(value: number | undefined) => {
+						const weights = { ...selected.weights };
+						if (value === undefined) delete weights[exercise.name];
+						else weights[exercise.name] = value;
+						save({ ...selected, weights });
+					}}
+				/>
+			</Div>{/each}
+	</Div>
+	{#if error}<P role="alert" class="mt-3 text-[13px] text-red-700 dark:text-red-400">
+			{error}
+		</P>{/if}
+</Section>

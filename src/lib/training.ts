@@ -1,4 +1,5 @@
 import { isGuidedDraft, isGuidedSummary, type GuidedDraft, type GuidedSummary } from './guided.ts';
+import { isStrengthSettings, type StrengthSettings } from './strength-settings.ts';
 export type Profile = {
 	raceName: string;
 	raceMiles: number;
@@ -66,6 +67,7 @@ export type Entry = {
 };
 
 export type TrainingData = {
+	strengthSettings?: StrengthSettings;
 	guidedDraft?: GuidedDraft | null;
 	version: 1;
 	profile: Profile;
@@ -591,6 +593,7 @@ export const parseBackup = (raw: string): TrainingData => {
 	}
 	if (
 		data.version !== 1 ||
+		(data.strengthSettings !== undefined && !isStrengthSettings(data.strengthSettings)) ||
 		!data.profile ||
 		typeof data.profile.kettlebells !== 'string' ||
 		typeof data.profile.isConfirmed !== 'boolean' ||
@@ -651,6 +654,7 @@ export const parseBackup = (raw: string): TrainingData => {
 		version: 1,
 		profile: { ...data.profile },
 		entries,
+		...(data.strengthSettings !== undefined ? { strengthSettings: data.strengthSettings } : {}),
 		...(data.guidedDraft !== undefined ? { guidedDraft: data.guidedDraft } : {})
 	};
 };

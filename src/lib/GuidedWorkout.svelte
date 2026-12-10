@@ -14,8 +14,9 @@
 		Span,
 		Strong
 	} from 'sveltewind/components';
-	import { X, Minus, Plus, Pause, Play, RotateCcw } from 'sveltewind/icons';
+	import { X, Pause, Play, RotateCcw } from 'sveltewind/icons';
 	import ExerciseDemo from './ExerciseDemo.svelte';
+	import WeightControl from './WeightControl.svelte';
 	import {
 		completeGuideSet,
 		guideRemaining,
@@ -39,16 +40,11 @@
 		onReview: () => void;
 	} = $props();
 	let now = $state(Date.now());
-	const steps = $derived(guideSteps(draft.session));
+	const steps = $derived(guideSteps(draft.session, draft.format ?? 'sets'));
 	const step = $derived(steps[draft.step]);
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
 	const completed = $derived(draft.records.filter((record) => !record.isSkipped).length);
 	const isCounter = $derived(draft.phase === 'work' && step?.mode === 'reps');
-	const isCompleteEnabled = $derived(
-		draft.phase === 'work' &&
-			step &&
-			(isCounter ? draft.reps >= step.target : remaining === 0 && draft.status !== 'ready')
-	);
 	const clock = (seconds: number) =>
 		`${Math.floor(seconds / 60)
 			.toString()
@@ -78,7 +74,8 @@
 >
 	<Div>
 		<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
-			Guided strength · {draft.session.sets ?? 2} sets per exercise
+			Guided strength · {draft.session.sets ?? 2}
+			{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
 		</Span><H2 id="guide-title" class="text-[22px]">{draft.session.title}</H2>
 	</Div><Button
 		type="button"
@@ -115,6 +112,10 @@
 				</Span><Strong class="font-medium">
 					{record.actual}
 					{record.mode === 'time' ? 'sec' : 'reps'}{record.isSkipped ? ' · skipped/partial' : ''}
+					{#if record.weight !== undefined}
+						· {record.weight === 0
+							? 'bodyweight'
+							: `${record.weight} ${record.weightUnit} / bell`}{/if}
 				</Strong>
 			</Li>{/each}
 	</Ol>
@@ -132,7 +133,13 @@
 {:else if draft.phase === 'rest'}
 	<Div class="py-5 text-center">
 		<Span class="text-[12px] text-gray-600 dark:text-gray-400">
-			{step?.side === 'right' ? 'Change sides' : 'Rest between sets'}
+			{step?.side === 'right'
+				? 'Change sides'
+				: draft.records.at(-1)?.exercise !== step?.exercise
+					? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
+						? 'Rest between rounds'
+						: 'Rest between exercises'
+					: 'Rest between sets'}
 		</Span><P
 			class="my-5 text-[64px] leading-none font-medium tabular-nums"
 			aria-label="Rest time remaining"
@@ -164,13 +171,27 @@
 	<Div class="mb-4 flex flex-wrap items-end justify-between gap-3">
 		<Div>
 			<Span class="mb-2 block text-[12px] text-gray-600 dark:text-gray-400">
-				Set {step.set} / {draft.session.sets ?? 2}{step.side === 'both'
+				{draft.format === 'circuit' ? 'Round' : 'Set'}
+				{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
 					? ''
 					: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}
 			</Span><H3 class="text-[20px]">{step.exercise}</H3>
 		</Div><Strong class="text-[14px] text-yellow-900 dark:text-yellow-300">{step.dose}</Strong>
 	</Div>
 	{#key step.exercise}<ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} />{/key}
+	<Div class="mt-5">
+		<WeightControl
+			label="Weight per kettlebell"
+			unit={draft.weightUnit ?? 'lb'}
+			value={draft.weights?.[step.exercise]}
+			onChange={(value: number | undefined) => {
+				const weights = { ...draft.weights };
+				if (value === undefined) delete weights[step.exercise];
+				else weights[step.exercise] = value;
+				onChange({ ...draft, weights, weightUnit: draft.weightUnit ?? 'lb' });
+			}}
+		/>
+	</Div>
 	<P class="my-5 text-[14px] leading-relaxed">{step.cue}</P>
 	<Div
 		class="rounded-lg border border-gray-200 bg-gray-50 px-5 py-6 text-center dark:border-gray-700 dark:bg-gray-950"
@@ -182,30 +203,11 @@
 		</P>
 		<P
 			class="my-5 text-[64px] leading-none font-medium tabular-nums"
-			aria-label={isCounter ? 'Reps completed' : 'Exercise time remaining'}
+			aria-label={isCounter ? 'Repetition target' : 'Exercise time remaining'}
 		>
-			{isCounter ? draft.reps : clock(remaining)}
+			{isCounter ? `${step.target}–${step.maximum}` : clock(remaining)}
 		</P>
-		{#if isCounter}<Div class="flex items-center justify-center gap-4">
-				<Button
-					type="button"
-					class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
-					aria-label="Remove rep"
-					disabled={draft.reps === 0}
-					onclick={() => onChange({ ...draft, reps: Math.max(0, draft.reps - 1) })}
-				>
-					<Minus size={20} />
-				</Button><Button
-					type="button"
-					class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-yellow-400 px-6 font-medium text-gray-950"
-					aria-label="Add rep"
-					disabled={draft.reps >= 1000}
-					onclick={() =>
-						onChange({ ...draft, reps: Math.min(1000, draft.reps + 1), status: 'running' })}
-				>
-					<Plus size={20} />Add rep
-				</Button>
-			</Div>{:else}<Div class="flex flex-wrap justify-center gap-3">
+		{#if !isCounter}<Div class="flex flex-wrap justify-center gap-3">
 				{#if remaining > 0}<Button
 						type="button"
 						class="inline-flex min-h-12 items-center gap-2 rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
@@ -235,10 +237,9 @@
 		<Button
 			type="button"
 			class="min-h-11 rounded-md bg-yellow-400 px-5 text-[13px] font-medium text-gray-950 disabled:opacity-40"
-			disabled={!isCompleteEnabled}
 			onclick={() => finishSet()}
 		>
-			Complete set
+			Complete
 		</Button><Button
 			type="button"
 			class="min-h-11 px-2 text-[12px] text-gray-600 underline dark:text-gray-400"
@@ -247,22 +248,43 @@
 			Skip set
 		</Button>
 	</Div>
-	<Label class="mt-6 max-w-52">
-		Rest between sets · seconds<Input
-			type="number"
-			min="0"
-			max="600"
-			step="5"
-			value={draft.restSeconds}
-			onchange={(event) => {
-				const seconds = Number(event.currentTarget.value);
-				if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 600)
-					onChange({ ...draft, restSeconds: seconds });
-			}}
-		/>
-	</Label>
+	<Div class="mt-6 grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
+		<Label>
+			Rest between rounds / sets · seconds<Input
+				type="number"
+				min="0"
+				max="600"
+				step="1"
+				value={draft.restSeconds}
+				onchange={(event) => {
+					const seconds = Number(event.currentTarget.value);
+					if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 600)
+						onChange({ ...draft, restSeconds: seconds });
+				}}
+			/>
+		</Label>
+		<Label>
+			Rest between exercises · seconds<Input
+				type="number"
+				min="0"
+				max="600"
+				step="1"
+				value={draft.exerciseRestSeconds ?? draft.restSeconds}
+				onchange={(event) => {
+					const input = event.currentTarget;
+					if (input.validity.valid && input.value !== '')
+						onChange({ ...draft, exerciseRestSeconds: Number(input.value) });
+				}}
+			/>
+		</Label>
+	</Div>
+	<P class="mt-3 text-[11px] text-gray-600 dark:text-gray-400">
+		Recorded loads and rest times are remembered for the next workout. Configure defaults on the
+		Settings page.
+	</P>
 	<P class="mt-3 text-[11px] leading-relaxed text-gray-600 dark:text-gray-400">
-		The demo is illustrative; count your own reps. Timers use elapsed clock time and catch up after
-		backgrounding. Finishing a timer never marks a set complete without your confirmation.
+		Count your own reps, then press Complete to confirm the displayed target ({step.target}
+		{step.mode === 'reps' ? 'reps' : 'seconds'}). Timers are optional and never mark an exercise
+		complete automatically. Use Skip set for unfinished work.
 	</P>
 {/if}

@@ -133,7 +133,8 @@ test('guided strength defers deployment reload and preserves its draft after clo
 		await page.goto(server.url);
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Start guided workout' }).click();
-		await page.getByRole('button', { name: 'Add rep', exact: true }).click({ clickCount: 2 });
+		await page.getByLabel('Weight per kettlebell', { exact: true }).fill('25');
+		await page.getByLabel('Weight per kettlebell', { exact: true }).press('Tab');
 		await page.clock.fastForward(61_000);
 		server.deployment.number = 2;
 		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -141,13 +142,13 @@ test('guided strength defers deployment reload and preserves its draft after clo
 			timeout: 20000
 		});
 		await expect(page.locator('meta[name="test-deployment"]')).toHaveAttribute('content', '1');
-		await expect(page.getByLabel('Reps completed')).toHaveText('2');
+		await expect(page.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
 		await page.getByRole('button', { name: 'Save progress and close guide' }).click();
 		await expect(page.locator('meta[name="test-deployment"]')).toHaveAttribute('content', '2', {
 			timeout: 20000
 		});
 		await page.getByRole('button', { name: 'Resume guided workout' }).click();
-		await expect(page.getByLabel('Reps completed')).toHaveText('2');
+		await expect(page.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
 	} finally {
 		await server.close();
 	}

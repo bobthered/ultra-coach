@@ -5,6 +5,11 @@
 	import DayPlan from './DayPlan.svelte';
 	import Dashboard from './Dashboard.svelte';
 	import GuidedWorkout from './GuidedWorkout.svelte';
+	import StrengthSettings from './StrengthSettings.svelte';
+	import {
+		rememberedSettings,
+		type StrengthSettings as StrengthPreferences
+	} from './strength-settings.js';
 	import {
 		createGuide,
 		guideNotes,
@@ -131,6 +136,7 @@
 		entries: {}
 	});
 	let draft = $state<Profile>({ ...defaultProfile('2026-12-09') });
+	const strengthPreferences = $derived(rememberedSettings(data.strengthSettings, data.entries));
 	let today = $state('2026-12-09');
 	let selectedWeek = $state(0);
 	const isSetupOpen = $derived(view === 'settings');
@@ -148,6 +154,8 @@
 
 	let isLogOpen = $state(false);
 	let isGuideOpen = $state(false);
+	let isGuideChoiceOpen = $state(false);
+	let pendingGuideSession = $state<Session | null>(null);
 	let guideElement = $state<HTMLDialogElement | null>(null);
 	const guideStage = $derived(
 		data.guidedDraft ? `${data.guidedDraft.phase}-${data.guidedDraft.step}` : ''
@@ -175,6 +183,7 @@
 		pwa.isUpdateBlocked =
 			isLogOpen ||
 			isGuideOpen ||
+			isGuideChoiceOpen ||
 			(isSetupOpen && JSON.stringify(draft) !== JSON.stringify(data.profile)) ||
 			Boolean(storageIssue) ||
 			Boolean(unreadableData);
@@ -385,6 +394,14 @@
 		persist({
 			...data,
 			entries: { ...data.entries, [activeSession.id]: entry },
+			...(pendingGuided && status === 'done'
+				? {
+						strengthSettings: rememberedSettings(data.strengthSettings, {
+							...data.entries,
+							[activeSession.id]: entry
+						})
+					}
+				: {}),
 			...(pendingGuided && data.guidedDraft?.session.id === activeSession.id
 				? { guidedDraft: null }
 				: {})
@@ -405,10 +422,11 @@
 	};
 	const startGuided = (session: Session) => {
 		if (data.guidedDraft && data.guidedDraft.session.id !== session.id) {
-			message = 'Resume or discard the saved guided session before starting another.';
+			pendingGuideSession = session;
+			isGuideChoiceOpen = true;
 			return;
 		}
-		if (!data.guidedDraft) changeGuide(createGuide(session));
+		if (!data.guidedDraft) changeGuide(createGuide(session, Date.now(), strengthPreferences));
 		isGuideOpen = true;
 	};
 	const reviewGuide = () => {
@@ -909,6 +927,11 @@
 						</Div>
 					</Form>
 				</Section>
+				<StrengthSettings
+					settings={strengthPreferences}
+					onChange={(strengthSettings: StrengthPreferences) =>
+						persist({ ...data, strengthSettings })}
+				/>
 			{/if}
 			{#if week && view !== 'settings'}
 				<Div
@@ -1314,6 +1337,12 @@
 						</Table>
 					</Div>
 				{:else if view === 'strength'}
+					<A
+						href={resolve('/settings#strength-settings-title')}
+						class="mb-6 inline-flex min-h-11 items-center text-[13px] text-yellow-900 underline dark:text-yellow-300"
+					>
+						Configure circuit rounds, weights, and recovery in Settings
+					</A>
 					<Div
 						class="strength-intro mx-0 mt-0 mb-8 grid grid-cols-[2fr_1fr] gap-12 border-t border-b border-t-gray-200 border-b-gray-200 px-0 py-6 max-[720px]:grid-cols-1 max-[720px]:gap-6 dark:border-t-gray-700 dark:border-b-gray-700 [&_>_div]:border-l [&_>_div]:border-l-gray-200 [&_>_div]:pl-6 max-[720px]:[&_>_div]:border-0 max-[720px]:[&_>_div]:border-solid max-[720px]:[&_>_div]:border-[color:currentColor] max-[720px]:[&_>_div]:p-0 [&_>_div]:dark:border-l-gray-700 [&_>_div_strong]:block [&_>_div_strong]:text-[14px] [&_>_div_strong]:font-medium [&_>_p]:text-[14px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:dark:text-gray-400"
 					>
@@ -1775,4 +1804,50 @@
 			onClose={closeGuide}
 			onReview={reviewGuide}
 		/>{/if}
+</Dialog>
+
+<Dialog
+	bind:isVisible={isGuideChoiceOpen}
+	aria-labelledby="guide-choice-title"
+	class="fixed inset-0 m-auto max-h-[calc(100dvh_-_32px)] w-[min(480px,_calc(100%_-_24px))] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 text-gray-900 backdrop:bg-black/55 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+>
+	<H2 id="guide-choice-title">Resume your saved workout?</H2>
+	<P class="my-5 text-[14px] leading-relaxed">
+		You have saved progress for <Strong>{data.guidedDraft?.session.title}</Strong> on {data
+			.guidedDraft?.session.date}. Resume it, or discard that progress to start {pendingGuideSession?.title}.
+		Your journal logs will be kept.
+	</P>
+	<Div class="flex flex-col gap-3">
+		<Button
+			type="button"
+			class="min-h-12 rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
+			onclick={() => {
+				isGuideChoiceOpen = false;
+				isGuideOpen = true;
+			}}
+		>
+			Resume saved workout
+		</Button>
+		<Button
+			type="button"
+			class="min-h-12 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+			onclick={() => {
+				if (!pendingGuideSession) return;
+				changeGuide(createGuide(pendingGuideSession, Date.now(), strengthPreferences));
+				isGuideChoiceOpen = false;
+				isGuideOpen = true;
+			}}
+		>
+			Discard saved progress & start new
+		</Button>
+		<Button
+			type="button"
+			class="min-h-11 underline"
+			onclick={() => {
+				isGuideChoiceOpen = false;
+			}}
+		>
+			Cancel
+		</Button>
+	</Div>
 </Dialog>

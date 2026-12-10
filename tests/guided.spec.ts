@@ -15,21 +15,25 @@ test('guided rep work resumes offline and saves actual sets to the shared journa
 	await expect(guide.getByRole('img')).toHaveAttribute('src', /goblet-squat.png$/);
 	await page.screenshot({ path: 'test-results/guided-mobile-start.png' });
 	await guide.getByRole('button', { name: 'Play demo' }).click();
-	await expect(guide.getByRole('button', { name: 'Complete set', exact: true })).toBeDisabled();
-	await guide.getByRole('button', { name: 'Add rep', exact: true }).click({ clickCount: 3 });
-	await expect(guide.getByLabel('Reps completed')).toHaveText('3');
+	await expect(guide.getByRole('button', { name: 'Complete', exact: true })).toBeEnabled();
+	await guide.getByLabel('Weight per kettlebell', { exact: true }).fill('25');
+	await guide.getByLabel('Weight per kettlebell', { exact: true }).press('Tab');
+	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
 	await guide.getByRole('button', { name: 'Save progress and close guide' }).click();
 	await expect(page.getByRole('button', { name: 'Resume guided workout' })).toBeVisible();
 	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 	await context.setOffline(true);
 	await page.reload();
 	await page.getByRole('button', { name: 'Resume guided workout' }).click();
-	await expect(guide.getByLabel('Reps completed')).toHaveText('3');
-	await guide.getByRole('button', { name: 'Add rep', exact: true }).click({ clickCount: 3 });
-	await guide.getByLabel('Rest between sets').fill('0');
-	await guide.getByLabel('Rest between sets').press('Tab');
-	await guide.getByRole('button', { name: 'Complete set', exact: true }).click();
-	await expect(guide.getByLabel('Reps completed')).toHaveText('0');
+	await expect(guide.getByLabel('Weight per kettlebell', { exact: true })).toHaveValue('25');
+
+	await guide.getByLabel('Rest between rounds / sets').fill('0');
+	await guide.getByLabel('Rest between exercises').fill('0');
+	await guide.getByLabel('Rest between rounds / sets').press('Tab');
+	await guide.getByRole('button', { name: 'Complete', exact: true }).click();
+	await expect(
+		guide.getByRole('heading', { name: 'Kettlebell step-up', exact: true })
+	).toBeVisible();
 	while (await guide.getByRole('button', { name: 'Skip set', exact: true }).count()) {
 		await guide.getByRole('button', { name: 'Skip set', exact: true }).click();
 	}
@@ -59,8 +63,9 @@ test('timed holds pause, catch up, and change sides; mobile respects reduced mot
 	await page.getByRole('button', { name: 'Start guided workout' }).click();
 	const guide = page.getByRole('dialog');
 	await expect(guide.getByRole('img')).toHaveAttribute('src', /goblet-squat.png$/);
-	await guide.getByLabel('Rest between sets').fill('0');
-	await guide.getByLabel('Rest between sets').press('Tab');
+	await guide.getByLabel('Rest between rounds / sets').fill('0');
+	await guide.getByLabel('Rest between exercises').fill('0');
+	await guide.getByLabel('Rest between rounds / sets').press('Tab');
 	while (!(await guide.getByRole('heading', { name: 'Suitcase carry', exact: true }).count()))
 		await guide.getByRole('button', { name: 'Skip set', exact: true }).click();
 	await expect(guide.getByLabel('Exercise time remaining')).toHaveText('00:30');
@@ -71,12 +76,12 @@ test('timed holds pause, catch up, and change sides; mobile respects reduced mot
 	await expect(guide.getByLabel('Exercise time remaining')).toHaveText('00:20');
 	await guide.getByRole('button', { name: 'Resume timer', exact: true }).click();
 	await page.clock.fastForward(20_000);
-	await expect(guide.getByRole('button', { name: 'Complete set', exact: true })).toBeEnabled();
+	await expect(guide.getByRole('button', { name: 'Complete', exact: true })).toBeEnabled();
 	await expect(
 		guide.getByText('Timer finished. Confirm the set when you are ready.')
 	).toBeVisible();
-	await guide.getByRole('button', { name: 'Complete set', exact: true }).click();
-	await expect(guide.getByText('Set 1 / 2 · Right side', { exact: true })).toBeVisible();
+	await guide.getByRole('button', { name: 'Complete', exact: true }).click();
+	await expect(guide.getByText('Round 1 / 2 · Right side', { exact: true })).toBeVisible();
 	await expect(guide.getByLabel('Exercise time remaining')).toHaveText('00:30');
 	await expect(guide.getByRole('button', { name: 'Start timer', exact: true })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

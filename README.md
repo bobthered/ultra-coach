@@ -11,7 +11,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
-- Guided strength sessions with 22 original animated movement illustrations, rep counters, work/rest timers, and local resume.
+- Guided strength circuits with 22 original animated movement illustrations, one-tap completion, optional work timers, rest timers, and local resume.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
 - A Day page with a date picker, Today/Tomorrow/Saturday shortcuts, full kettlebell exercise details, and shared workout logging.
 - Local storage with validated JSON backup export/import for manual device transfers.
@@ -91,9 +91,13 @@ Runs include planned distance, ascent, surface, and effort guidance. Strength se
 
 ## Guided strength workouts
 
-Choose **Start guided workout** from Day or the dashboard, or **Start guide** beside a strength session in This Week. The guide uses that scheduled workout and its prescribed number of sets. Rep exercises have manual counters; timed holds and carries have start/pause/resume/reset controls. Targets begin at the lower end of the displayed dose range. Unilateral exercises guide each side separately. Rest defaults to 90 seconds for main sessions and 30 for support work, with up to 10 seconds to change sides; rest is editable from 0–600 seconds and can be skipped.
+Choose **Start guided workout** from Day or the dashboard, or **Start guide** beside a strength session in This Week. New guides use circuits: complete exercise 1, then 2, then 3, and the remaining exercises before repeating the sequence for the next round. Unilateral movements guide both sides before moving on. The plan's set count supplies the default number of rounds; Settings can override it with 1–10 rounds. Existing saved guides retain their original ordering so their progress stays aligned with their records. If another workout is saved, a visible dialog offers to resume it or discard its progress and start the selected workout; completed journal logs remain intact.
 
-Confirm each completed set or explicitly skip it. A finished timer does not automatically record exercise completion. At the end, review completed and skipped sets, then confirm actual duration, effort, and notes in the shared logging form. Structured per-set records are retained with the journal entry. Completing a guide edits the same scheduled session rather than adding a duplicate. Duration initially includes elapsed wall time, including breaks; correct it before saving.
+**Settings → Strength workout settings** saves defaults separately for routines A–G. Set each exercise's weight per kettlebell, select kg or lb, choose circuit rounds, and configure rest between rounds/sets and between exercises independently (0–600 whole seconds). New routines default to pounds; existing unit choices are preserved. The **−5 lb/+5 lb** buttons change loads by five pounds, using the equivalent amount when displaying kg. Unit changes convert saved weights. Enter 0 for bodyweight or leave a weight blank to choose later. Main routines default to 90 seconds between rounds and 120 between exercises; support routines use 30 and 45. Side-change breaks are capped at 10 seconds. Settings save when a field is committed or loses focus and apply to new guides. Resumed guides retain their settings.
+
+Weights and both rest intervals can also be changed inside a guide. Each recorded set keeps the weight and unit used at the time; the journal notes and structured backup preserve those loads. After saving the workout, the latest completed load for each exercise and the session's rest times become defaults for the next performance of that routine. Skipped exercises do not overwrite remembered loads. Newer edits on Settings take precedence over older recordings. Older guided journal records also supply remembered weights. Rest screens distinguish changing sides, recovering between rounds, and recovering before the next exercise, and all rests can be skipped.
+
+Count your own repetitions, then press **Complete** once to confirm the displayed target (the lower end of the prescribed range). No per-rep tapping is required. Timed holds and carries provide optional start/pause/resume/reset controls; Complete confirms the prescribed hold duration even when using your own timer. Use **Skip set** for unfinished work; skipped timed work retains the elapsed timer value as partial work. A finished timer never records completion automatically. At the end, review completed and skipped sets, then confirm actual duration, effort, and notes in the shared logging form. Structured per-set records are retained with the journal entry. Completing a guide edits the same scheduled session rather than adding a duplicate. Duration initially includes elapsed wall time, including breaks; correct it before saving.
 
 Progress saves on each action in local storage. Closing the guide pauses it; **Resume guided workout** is available across pages and after reload. One draft is retained at a time, independently of completed logs; discard it to start a different workout. Backups include the draft and guided records. Timers use absolute deadlines, catch up after backgrounding while open, and still require confirmation. Open guides defer PWA update reloads.
 
@@ -120,7 +124,8 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 - `src/lib/TrainingApp.svelte`: training views, logging, backups, and install/update controls.
 - `src/lib/DayPlan.svelte`: date navigation and daily running/strength exercise details.
 - `src/lib/Dashboard.svelte`: today's sessions, actual weekly totals, recent logs, and goal overview.
-- `src/lib/GuidedWorkout.svelte` and `guided.ts`: guided session UI, timers, counters, and saved state.
+- `src/lib/GuidedWorkout.svelte` and `guided.ts`: circuit sequence, one-tap completion, timers, and saved state.
+- `src/lib/StrengthSettings.svelte`, `strength-settings.ts`, and `WeightControl.svelte`: routine settings, recorded-load memory, and five-pound controls.
 - `src/lib/strength.ts`: shared kettlebell exercise catalogue.
 - `static/exercises/`: original animated GIFs and reduced-motion posters.
 - `src/lib/pwa.svelte.ts`: persistent worker registration, update checks, and safe activation/reload.
