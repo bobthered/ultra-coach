@@ -90,6 +90,8 @@ Titles use plain text, such as `Training journal · Ultra Coach`. The local Titl
 
 `/week` keeps running RPE, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.
 
+The build chart on Week and Full Build has **Bar** and **Line** views. The last choice is saved separately in `localStorage` as `ultra-coach.chart-type.v1`, shared across both pages, and restored on reload or offline use. Both styles support selecting weeks with touch or keyboard; switching styles keeps the current selection. Line coordinates resize with the chart. Invalid/missing preferences default to bars; unavailable storage leaves the toggle usable and shows a save message. This device preference is separate from training backups.
+
 ## Day view
 
 `/day` selects today in the device's local timezone. Previous/next controls, the date picker, and Today/Tomorrow/Saturday links update the URL without refreshing. `/day?date=2026-12-12` can be bookmarked or shared. Invalid dates fall back to today; dates outside the plan show an empty state rather than another day's workouts. The default today refreshes on focus and once per minute across midnight.
@@ -131,7 +133,7 @@ Logs accept the actual surface and incline. **Use incline estimate** explicitly 
 Keep `src/lib/` free of loose files. Group shared code by purpose and use one directory per component:
 
 - `src/lib/components/[Component]/[Component].svelte`: all UI components, such as `TrainingApp/TrainingApp.svelte` and `DayPlan/DayPlan.svelte`.
-- Component-specific helpers stay alongside their component: `components/TrainingApp/chart.ts` and the generated `components/ExerciseDemo/exercise-media.ts` manifest.
+- Component-specific helpers stay alongside their component: `components/BuildChart/chart.ts` and the generated `components/ExerciseDemo/exercise-media.ts` manifest.
 - `src/lib/training/`: plan generation, kettlebell exercises, guided circuit logic, saved workout settings, and colocated `*.test.ts` unit tests.
 - `src/lib/state/`: persistent PWA/update state and installed-mode gesture handling.
 - `src/lib/theme/`: shared sveltewind theme configuration.

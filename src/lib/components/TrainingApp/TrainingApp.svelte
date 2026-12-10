@@ -60,7 +60,7 @@
 	} from 'sveltewind/components';
 	import TrainingEvidence from '#lib/components/TrainingEvidence/TrainingEvidence.svelte';
 	import TreadmillGuide from '#lib/components/TreadmillGuide/TreadmillGuide.svelte';
-	import { chartBarHeight } from './chart';
+	import BuildChart from '#lib/components/BuildChart/BuildChart.svelte';
 	import PlanRecommendation from '#lib/components/PlanRecommendation/PlanRecommendation.svelte';
 	import {
 		ArrowDownToLine,
@@ -1078,66 +1078,7 @@
 					</Div>
 				{/if}
 				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
-				{#if view === 'week' || view === 'season'}
-					<Section
-						class="build-chart mb-10 rounded-lg border border-solid border-gray-200 bg-white px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 max-[480px]:pb-4 dark:border-gray-700 dark:bg-gray-900 max-[480px]:[&_h2]:text-[16px]"
-						aria-labelledby="chart-title"
-					>
-						<Div
-							class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
-						>
-							<Div>
-								<Span
-									class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-								>
-									The bigger picture
-								</Span>
-								<H2 id="chart-title">Mileage across the build</H2>
-							</Div>
-							<Span
-								class="chart-key flex items-center gap-2 text-[11px] text-gray-600 max-[720px]:hidden max-[720px]:text-[13px] dark:text-gray-400 [&_>_span]:h-2 [&_>_span]:w-2 [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500"
-							>
-								<Span></Span>Weekly running target
-							</Span>
-						</Div>
-						<Div class="chart-layout flex gap-4 pb-6 max-[480px]:gap-2">
-							<Div
-								class="chart-axis flex w-9 flex-col justify-between pb-0 [font-family:monospace] text-[10px] text-gray-600 max-[720px]:text-[12px] max-[480px]:w-8 dark:text-gray-400"
-							>
-								<Span>{peakMiles} mi</Span><Span>{Math.round(peakMiles / 2)}</Span><Span>0</Span>
-							</Div>
-							<Div
-								class="bars grid h-36 [flex:1] auto-cols-fr grid-flow-col gap-2 border-b border-b-gray-200 [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-200)_50%_)] max-[720px]:h-32 max-[720px]:gap-1 max-[480px]:gap-[3px] min-[1600px]:h-44 dark:border-b-gray-700 dark:[background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-700)_50%_)]"
-							>
-								{#each weeks as item (item.index)}<Button
-										type="button"
-										class={`chart-bar ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''}` +
-											' relative flex h-full min-w-0 flex-col items-stretch justify-end border-0 border-solid border-[color:currentColor] bg-transparent p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-[50%] [&_>_small]:[transform:translateX(-50%)] [&_>_small]:text-gray-600 [&_>_small]:[font:10px_monospace] max-[480px]:[&_>_small]:text-[12px] [&_>_small]:dark:text-gray-400 [&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-[2px_2px_0_0] [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500 [&.is-recovery_>_span]:bg-gray-300 [&.is-recovery_>_span]:dark:bg-gray-700 [&.is-selected_>_span]:bg-yellow-400 [&.is-selected_>_span]:dark:bg-yellow-400 [&.is-selected:hover_>_span]:bg-yellow-400 [&.is-selected:hover_>_span]:dark:bg-yellow-400 [&:hover_>_span]:bg-gray-900 [&:hover_>_span]:dark:bg-gray-100'}
-										aria-label={`Week ${item.index + 1}: ${item.miles} miles, ${item.phase}`}
-										aria-pressed={item.index === selectedWeek}
-										onclick={() => {
-											selectedWeek = item.index;
-										}}
-									>
-										<Span class={chartBarHeight(item.miles, peakMiles)}></Span><Small>
-											{item.index === 0 ||
-											(item.index + 1) % 4 === 0 ||
-											item.index === weeks.length - 1
-												? item.index + 1
-												: ''}
-										</Small>
-									</Button>{/each}
-							</Div>
-						</Div>
-						<Div
-							class="chart-caption mt-3 flex justify-between gap-4 border-t border-t-gray-200 pt-3 text-[11px] text-gray-600 max-[720px]:flex-col max-[720px]:gap-1 max-[720px]:text-[13px] dark:border-t-gray-700 dark:text-gray-400 [&_>_span:first-child]:text-gray-900 [&_>_span:first-child]:dark:text-gray-100"
-						>
-							<Span>
-								Week {selectedWeek + 1} · {week.phase} · {week.miles} mi · {number(week.gain)} ft
-							</Span><Span>Race mileage excluded · select a week to explore</Span>
-						</Div>
-					</Section>
-				{/if}
+				{#if view === 'week' || view === 'season'}<BuildChart {weeks} bind:selectedWeek />{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
 						{weeks}

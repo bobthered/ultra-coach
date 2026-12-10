@@ -25,3 +25,9 @@ const heights = [
 
 export const chartBarHeight = (miles: number, peakMiles: number) =>
 	heights[Math.min(20, Math.max(0, Math.round((miles / Math.max(1, peakMiles)) * 20)))];
+
+export const chartCoordinates = (miles: number[], peak: number, width: number, height: number) =>
+	miles.map((value, index) => ({
+		x: ((index + 0.5) / miles.length) * width,
+		y: 6 + (1 - Math.min(1, Math.max(0, value / Math.max(1, peak)))) * Math.max(0, height - 12)
+	}));
