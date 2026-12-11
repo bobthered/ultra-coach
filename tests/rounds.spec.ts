@@ -31,6 +31,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				.getByRole('navigation', { name: 'App navigation' })
 				.getByRole('link', { name: 'Settings', exact: true })
 				.click();
+			await page.getByRole('link', { name: 'Strength workout settings', exact: true }).click();
 			const settings = page.getByRole('region', { name: 'Strength workout settings' });
 			await settings.getByLabel('Circuit rounds').fill('4');
 			await settings.getByLabel('Circuit rounds').press('Tab');
@@ -71,7 +72,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(guide.getByText('Round 1 / 4', { exact: true })).toBeVisible();
 			await guide.getByRole('button', { name: 'Save progress and close guide' }).click();
 			await page.clock.fastForward(1000);
-			await page.goto('/settings');
+			await page.goto('/settings/strength');
 			await expect(settings.getByLabel('Circuit rounds')).toHaveValue('4');
 			await settings.getByLabel('Circuit rounds').fill('6');
 			await settings.getByLabel('Circuit rounds').press('Tab');
@@ -80,7 +81,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await day.getByRole('button', { name: 'Start guided workout', exact: true }).click();
 			await expect(guide.getByText('Round 1 / 4', { exact: true })).toBeVisible();
 			await guide.getByRole('button', { name: 'Save progress and close guide' }).click();
-			await page.goto('/settings');
+			await page.goto('/settings/strength');
 			await expect(settings.getByLabel('Circuit rounds')).toHaveValue('6');
 			await settings.getByLabel('Circuit rounds').fill('');
 			await settings.getByLabel('Circuit rounds').press('Tab');

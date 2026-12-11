@@ -67,6 +67,7 @@ test('mobile layouts, dark appearance, plan browsing, and invalid imports', asyn
 	await expect(page.getByRole('heading', { name: 'Own the descent' })).toBeVisible();
 	await page.getByRole('link', { name: 'The full build', exact: true }).click();
 	await expect(page.getByRole('table')).toBeVisible();
+	await page.goto('/settings/device');
 	await page.locator('input[type=file]').setInputFiles({
 		name: 'bad.json',
 		mimeType: 'application/json',
@@ -144,7 +145,8 @@ test('daily running and strength use automatic goal-based targets without enteri
 	await page.getByRole('link', { name: 'The full build', exact: true }).click();
 	await expect(page.locator('.season-summary')).toContainText('80 mi');
 	await page.reload();
-	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
+	await page.getByRole('link', { name: 'Settings', exact: true }).click();
+	await page.getByRole('link', { name: 'Race & training baseline', exact: true }).click();
 	await expect(page.getByLabel('Strength days')).toHaveValue('7');
 	await expect(page.getByLabel('Running days')).toHaveValue('7');
 	await expect(page.getByLabel('Plan targets')).toHaveValue('suggested');
@@ -202,6 +204,8 @@ for (const mode of ['standalone', 'ios'] as const) {
 			'page'
 		);
 		await navigation.getByRole('link', { name: 'Settings', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+		await page.getByRole('link', { name: 'Race & training baseline', exact: true }).click();
 		await expect(page.getByLabel('Race date')).toBeVisible();
 		await expect(navigation.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute(
 			'aria-current',
@@ -289,7 +293,8 @@ test('warm gray shades and yellow states follow light and dark appearance', asyn
 		'background-color',
 		await shadeColor(page, 'background-color', 'yellow-950')
 	);
-	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
+	await page.getByRole('link', { name: 'Settings', exact: true }).click();
+	await page.getByRole('link', { name: 'Race & training baseline', exact: true }).click();
 	await page.getByLabel('Current weekly miles').focus();
 	await expect(page.getByLabel('Current weekly miles')).toHaveCSS(
 		'outline-color',
@@ -308,7 +313,27 @@ const routes = [
 		heading: 'Strong up. Steady down.'
 	},
 	{ path: '/journal', title: 'Training journal · Ultra Coach', heading: 'Every mile has a story' },
-	{ path: '/settings', title: 'Plan settings · Ultra Coach', heading: 'Race & training baseline' }
+	{ path: '/settings', title: 'Settings · Ultra Coach', heading: 'Settings' },
+	{
+		path: '/settings/training',
+		title: 'Training settings \u00b7 Ultra Coach',
+		heading: 'Race & training baseline'
+	},
+	{
+		path: '/settings/heart-rate',
+		title: 'Heart rate settings \u00b7 Ultra Coach',
+		heading: 'Heart rate & training load'
+	},
+	{
+		path: '/settings/strength',
+		title: 'Strength settings \u00b7 Ultra Coach',
+		heading: 'Strength workout settings'
+	},
+	{
+		path: '/settings/device',
+		title: 'Device settings \u00b7 Ultra Coach',
+		heading: 'Device & backup'
+	}
 ];
 
 test('each route serves its own HTML and clean title, with client-side navigation and history', async ({
@@ -345,8 +370,8 @@ test('each route serves its own HTML and clean title, with client-side navigatio
 	await expect(page).toHaveTitle('Kettlebell strength · Ultra Coach');
 	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 	await expect(page).toHaveTitle('Training journal · Ultra Coach');
-	await page.getByRole('link', { name: 'Plan settings', exact: true }).click();
-	await expect(page).toHaveTitle('Plan settings · Ultra Coach');
+	await page.getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(page).toHaveTitle('Settings · Ultra Coach');
 	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await expect(page).toHaveTitle('This week · Ultra Coach');
 	expect(
@@ -377,7 +402,7 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	page
 }) => {
 	await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
-	await page.goto('/settings');
+	await page.goto('/settings/training');
 	await page.evaluate(() => {
 		(window as Window & { documentMarker?: string }).documentMarker = 'settings';
 	});
@@ -410,7 +435,7 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	await expect(page.getByLabel('Average incline')).toHaveValue('5');
 	await expect(page.getByLabel('Actual elevation gain')).toHaveValue('1318');
 	await page.keyboard.press('Escape');
-	await page.goto('/settings');
+	await page.goto('/settings/training');
 	await expect(page.getByLabel('Treadmill maximum incline')).toHaveValue('10');
 });
 

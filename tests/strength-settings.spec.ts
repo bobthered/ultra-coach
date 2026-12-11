@@ -65,7 +65,7 @@ test('starting a different workout visibly offers to resume or replace saved pro
 test('Settings configures circuits; five-pound controls and recorded inputs carry into the next session', async ({
 	page
 }) => {
-	await page.goto('/settings');
+	await page.goto('/settings/strength');
 	const settings = page.getByRole('region', { name: 'Strength workout settings' });
 	await settings.getByLabel('Rest between rounds / sets').fill('17');
 	await settings.getByLabel('Rest between exercises').fill('43');

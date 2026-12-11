@@ -40,7 +40,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				await page.setViewportSize({ width, height: 844 });
 				for (const colorScheme of ['light', 'dark'] as const) {
 					await page.emulateMedia({ colorScheme });
-					await page.goto('/settings');
+					await page.goto('/settings/training');
 					await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 					for (const name of ['Plan start', 'Race date']) {
 						const date = page.getByLabel(name, { exact: true });
@@ -51,7 +51,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 						await expectContained(date);
 					}
 					await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
-					await page.goto('/settings');
+					await page.goto('/settings/training');
 					await expect(page.getByLabel('Plan start', { exact: true })).toHaveValue('2026-12-07');
 					await expect(page.getByLabel('Race date', { exact: true })).toHaveValue('2027-04-23');
 					await page.goto('/day?date=2026-12-08');

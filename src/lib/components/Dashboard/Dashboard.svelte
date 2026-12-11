@@ -166,7 +166,9 @@
 			{:else}<P class="py-4 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400">
 					No training is scheduled for today. <A class="underline" href={resolve('/day')}>
 						Browse dates
-					</A> or <A class="underline" href={resolve('/settings')}>update your race plan</A>.
+					</A> or <A class="underline" href={resolve('/settings/training')}>
+						update your race plan
+					</A>.
 				</P>{/each}
 		</Section>
 		<Section aria-labelledby="dashboard-week" class="mb-10">

@@ -256,7 +256,7 @@
 				>
 					Your plan runs from {formatDate(weeks[0]?.sessions[0]?.date ?? today)} through {formatDate(
 						weeks.at(-1)?.sessions.at(-1)?.date ?? today
-					)}. Choose another date or <A class="underline" href={resolve('/settings')}>
+					)}. Choose another date or <A class="underline" href={resolve('/settings/training')}>
 						adjust your plan settings
 					</A>.
 				</P>

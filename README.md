@@ -87,11 +87,24 @@ Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (Thi
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
 
+## Settings routes
+
+`/settings` is a short directory with four focused pages:
+
+- `/settings/training`: race goal, dates, running/strength frequency, baseline, treadmill preferences, and plan targets.
+- `/settings/heart-rate`: resting/max HR used for training-load calculations.
+- `/settings/strength`: routine selection, circuit rounds, kettlebell weights, and rest times.
+- `/settings/device`: installation, update checks, backup import/export, and recovery.
+
+The training page groups its fields into **Race goal**, **Current training**, **Weekly routine**, **Terrain & treadmill**, and **Plan targets**, with one save action. Suggested peak mileage/climbing stay visible in a compact summary; longer planning and treadmill explanations expand on demand.
+
+Each page has its own title, a link back to all settings, and client-side SvelteKit navigation. Values stay in the existing local data store; changing HR or strength settings does not rebuild the race plan. All subpages are prerendered and precached for direct offline loads. Older section bookmarks such as `/settings#strength-settings-title` route to the matching page. Device controls no longer repeat on training pages; storage errors retain a direct export action for data still held in memory.
+
 ## Walks, rucks, and heart-rate load
 
 Use **Log walk / ruck** on Day for an additional session, or change **Activity** when logging a planned run. Quick tabs choose Run/Walk/Ruck and Outdoors/Treadmill. Rucks store pack weight in pounds; treadmill walks can estimate ascent from actual miles and incline. Sessions remain editable and available offline and in backups.
 
-Configure **Settings > Heart rate & training load** with resting and maximum HR from your COROS profile, then log duration and average HR. No perceived-effort rating is requested or stored. Older backups still import; legacy effort fields are discarded while distance, time, notes, weights, and workout progress remain.
+Configure **Settings > Heart rate & training load** (`/settings/heart-rate`) with resting and maximum HR from your COROS profile, then log duration and average HR. No perceived-effort rating is requested or stored. Older backups still import; legacy effort fields are discarded while distance, time, notes, weights, and workout progress remain.
 
 HR load uses the published Banister TRIMP variant: `minutes * r * 0.64 * exp(1.92 * r)`, where `r = (average HR - resting HR) / (max HR - resting HR)`. For example, 60 minutes at average HR 145, resting 50, and max 190 yields **95.9 TRIMP**. This is explicitly an **average-HR estimate**, separate from plan-completion percentages and from COROS's proprietary scores. See [TRIMP method and limits](https://www.firstbeat.com/en/science-and-physiology/training-load-and-trimp/).
 

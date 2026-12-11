@@ -30,8 +30,9 @@
 		descents later.
 	</P>
 	<P>
-		<A class="underline" href={resolve('/settings')}>Change weekday surface and maximum incline</A>.
-		Settings apply year-round until you change them; the app does not infer weather or machine
+		<A class="underline" href={resolve('/settings/training')}>
+			Change weekday surface and maximum incline
+		</A>. Settings apply year-round until you change them; the app does not infer weather or machine
 		capabilities.
 	</P>
 	<P>

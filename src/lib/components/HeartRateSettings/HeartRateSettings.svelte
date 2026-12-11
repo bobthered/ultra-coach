@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { A, Button, Div, Form, H2, P, Section } from 'sveltewind/components';
+	import { A, Button, Div, Form, H1, P, Section } from 'sveltewind/components';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { isHeartRateSettings, type HeartRateSettings } from '#lib/training/training-load.js';
 	let {
@@ -21,7 +21,7 @@
 	aria-labelledby="heart-rate-title"
 	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
-	<H2 id="heart-rate-title">Heart rate & training load</H2>
+	<H1 class="text-[24px]" id="heart-rate-title">Heart rate & training load</H1>
 	<P class="mt-2 mb-5 text-[14px] text-gray-600 dark:text-gray-400">
 		Copy resting and maximum HR from your COROS profile. Use your personal values; the app does not
 		guess from age. Log average HR and duration to estimate cardiovascular load with Banister TRIMP.

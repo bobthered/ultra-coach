@@ -20,7 +20,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 					Object.defineProperty(navigator, 'standalone', { get: () => true })
 				);
 				await page.emulateMedia({ colorScheme });
-				await page.goto('/settings');
+				await page.goto('/settings/training');
 				await expect(page.getByLabel('Current weekly miles')).toBeVisible();
 				for (const select of await page.getByRole('combobox').all()) {
 					await expect(select).toHaveCSS('height', '48px');
@@ -38,12 +38,6 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				await expect(page.getByLabel('Running days / week')).toHaveValue('7');
 				await page.getByLabel('Goal focus').selectOption('strong');
 				await expect(page.getByLabel('Goal focus')).toHaveValue('strong');
-				await page.getByLabel('Weight unit').selectOption('kg');
-				await expect(page.getByLabel('Weight unit')).toHaveValue('kg');
-				await page.getByLabel('Workout routine').selectOption('B');
-				await expect(
-					page.getByLabel('Kettlebell split squat weight', { exact: true })
-				).toBeVisible();
 				await page.getByLabel('Goal focus').focus();
 				await expect(page.getByLabel('Goal focus')).toHaveCSS('outline-style', 'solid');
 				await page.getByLabel('Goal focus').scrollIntoViewIfNeeded();
@@ -52,9 +46,17 @@ for (const engine of ['chromium', 'webkit'] as const) {
 					await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 				).toBe(true);
 				await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
-				await page.goto('/settings');
+				await page.goto('/settings/training');
 				await expect(page.getByLabel('Running days / week')).toHaveValue('7');
 				await expect(page.getByLabel('Goal focus')).toHaveValue('strong');
+				await page.goto('/settings/strength');
+				await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+				await page.getByLabel('Weight unit').selectOption('kg');
+				await expect(page.getByLabel('Weight unit')).toHaveValue('kg');
+				await page.getByLabel('Workout routine').selectOption('B');
+				await expect(
+					page.getByLabel('Kettlebell split squat weight', { exact: true })
+				).toBeVisible();
 			} finally {
 				await browser.close();
 			}

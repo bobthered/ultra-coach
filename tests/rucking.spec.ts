@@ -16,7 +16,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			});
 			const page = await context.newPage();
 			await page.clock.install({ time: new Date('2026-12-11T17:00:00Z') });
-			await page.goto('/settings');
+			await page.goto('/settings/heart-rate');
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			await page.getByLabel('Resting heart rate').fill('50');
 			await page.getByLabel('Maximum heart rate').fill('190');

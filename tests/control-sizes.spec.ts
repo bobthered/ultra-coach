@@ -40,7 +40,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 				for (const colorScheme of ['light', 'dark'] as const) {
 					await page.emulateMedia({ colorScheme });
-					await page.goto('/settings');
+					await page.goto('/settings/training');
 					await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 					await expectDefaultControls(page);
 					await expect(page.getByLabel('Plan start', { exact: true })).toHaveCSS('height', '48px');

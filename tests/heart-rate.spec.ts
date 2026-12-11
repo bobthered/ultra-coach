@@ -48,7 +48,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				.filter({ has: page.getByRole('heading', { name: 'Legacy walk', exact: true }) });
 			await expect(legacy).toContainText('HR load: unavailable');
 			await expect(legacy).not.toContainText('RPE');
-			await page.goto('/settings');
+			await page.goto('/settings/heart-rate');
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			await page.getByLabel('Resting heart rate').fill('140');
 			await page.getByLabel('Maximum heart rate').fill('100');
@@ -65,7 +65,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(dialog.getByLabel(/Effort|RPE/)).toHaveCount(0);
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await expect(dialog).toHaveCount(0);
-			await page.goto('/settings');
+			await page.goto('/settings/heart-rate');
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			await page.getByLabel('Maximum heart rate').fill('200');
 			await page.getByRole('button', { name: 'Save heart-rate settings', exact: true }).click();

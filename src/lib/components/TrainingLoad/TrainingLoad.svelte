@@ -238,8 +238,9 @@
 			class="mb-5 rounded-md bg-gray-50 p-4 text-[14px] text-gray-600 dark:bg-gray-950 dark:text-gray-400"
 		>
 			No measured HR load or goals in these 12 weeks. Log duration and average HR, and configure
-			your resting/max HR in <A href={resolve('/settings')} class="underline">Settings</A>, or set a
-			weekly goal below.
+			your resting/max HR in <A href={resolve('/settings/heart-rate')} class="underline">
+				Heart rate settings
+			</A>, or set a weekly goal below.
 		</P>{/if}
 	<Div
 		class="border-t border-gray-200 pt-5 dark:border-gray-700"

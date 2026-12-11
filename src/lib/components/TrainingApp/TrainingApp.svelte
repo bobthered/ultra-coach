@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { installation, type InstallPrompt } from '#lib/state/installation.svelte.js';
+	import SettingsIndex from '#lib/components/SettingsIndex/SettingsIndex.svelte';
+	import TrainingSettings from '#lib/components/TrainingSettings/TrainingSettings.svelte';
+	import DeviceSettings from '#lib/components/DeviceSettings/DeviceSettings.svelte';
 	import TrainingLoad from '#lib/components/TrainingLoad/TrainingLoad.svelte';
 	import HeartRateSettings from '#lib/components/HeartRateSettings/HeartRateSettings.svelte';
 	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
@@ -18,7 +22,6 @@
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
 	import StrengthPreview from '#lib/components/StrengthPreview/StrengthPreview.svelte';
 	import StrengthSettings from '#lib/components/StrengthSettings/StrengthSettings.svelte';
-	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import {
 		rememberedSettings,
 		configuredStrengthSession,
@@ -54,11 +57,9 @@
 		H2,
 		H3,
 		Header,
-		Input,
 		Label,
 		Main,
 		Nav,
-		Option,
 		P,
 		Progress,
 		Section,
@@ -79,8 +80,6 @@
 	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import PlanRecommendation from '#lib/components/PlanRecommendation/PlanRecommendation.svelte';
 	import {
-		ArrowDownToLine,
-		ArrowUpFromLine,
 		CalendarDays,
 		CalendarRange,
 		House,
@@ -116,12 +115,20 @@
 		treadmillGain
 	} from '#lib/training/training.js';
 
-	type InstallPrompt = Event & {
-		prompt: () => Promise<void>;
-		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-	};
 	type View = 'dashboard' | 'day' | 'week' | 'season' | 'strength' | 'journal' | 'settings';
-	let { view = 'dashboard' }: { view?: View } = $props();
+	type SettingsSection = 'training' | 'heart-rate' | 'strength' | 'device';
+	let { view = 'dashboard', settingsSection }: { view?: View; settingsSection?: SettingsSection } =
+		$props();
+	const settingsTitle = $derived(
+		settingsSection
+			? {
+					training: 'Training settings',
+					'heart-rate': 'Heart rate settings',
+					strength: 'Strength settings',
+					device: 'Device settings'
+				}[settingsSection]
+			: 'Settings'
+	);
 	const pageTitle = $derived(
 		{
 			dashboard: 'Dashboard',
@@ -130,7 +137,7 @@
 			season: 'The full build',
 			strength: 'Kettlebell strength',
 			journal: 'Training journal',
-			settings: 'Plan settings'
+			settings: settingsTitle
 		}[view] + ' · Ultra Coach'
 	);
 	const navigationItems = [
@@ -161,14 +168,14 @@
 
 	let isOnline = $state(true);
 	const isOfflineReady = $derived(pwa.isOfflineReady);
-	let isInstalled = $state(false);
+	const isInstalled = $derived(installation.isInstalled);
 	let isStandalone = $state(false);
 	const isUpdateReady = $derived(pwa.isUpdateReady);
 	let storageIssue = $state('');
 	let message = $state('');
 	let setupError = $state('');
 	let unreadableData = $state('');
-	let installPrompt = $state<InstallPrompt | null>(null);
+	const installPrompt = $derived(installation.prompt);
 
 	let isLogOpen = $state(false);
 	let isGuideOpen = $state(false);
@@ -216,14 +223,15 @@
 	$effect(() => {
 		if (isGainEstimated) actualGain = treadmillGain(actualMiles, actualIncline);
 	});
-	let fileInput = $state<HTMLInputElement | null>(null);
 	$effect(() => {
 		pwa.isUpdateBlocked =
 			isLogOpen ||
 			isGuideOpen ||
 			isPreviewOpen ||
 			isGuideChoiceOpen ||
-			(isSetupOpen && JSON.stringify(draft) !== JSON.stringify(data.profile)) ||
+			(isSetupOpen &&
+				settingsSection === 'training' &&
+				JSON.stringify(draft) !== JSON.stringify(data.profile)) ||
 			Boolean(storageIssue) ||
 			Boolean(unreadableData);
 	});
@@ -295,6 +303,17 @@
 	};
 
 	onMount(() => {
+		if (isSetupOpen && !settingsSection) {
+			const legacy = {
+				'#plan-settings': '/settings/training',
+				'#settings-title': '/settings/training',
+				'#heart-rate-title': '/settings/heart-rate',
+				'#strength-settings-title': '/settings/strength',
+				'#device-title': '/settings/device'
+			} as const;
+			const target = legacy[window.location.hash as keyof typeof legacy];
+			if (target) void goto(resolve(target), { replaceState: true });
+		}
 		today = dateKey(new Date());
 		data = { version: 1, profile: defaultProfile(today), entries: {} };
 		try {
@@ -331,11 +350,11 @@
 		window.addEventListener('offline', updateOnline);
 		const captureInstall = (event: Event) => {
 			event.preventDefault();
-			installPrompt = event as InstallPrompt;
+			installation.prompt = event as InstallPrompt;
 		};
 		const installed = () => {
-			isInstalled = true;
-			installPrompt = null;
+			installation.isInstalled = true;
+			installation.prompt = null;
 		};
 		window.addEventListener('beforeinstallprompt', captureInstall);
 		window.addEventListener('appinstalled', installed);
@@ -344,7 +363,7 @@
 			isStandalone =
 				displayMode.matches ||
 				(navigator as Navigator & { standalone?: boolean }).standalone === true;
-			if (isStandalone) isInstalled = true;
+			if (isStandalone) installation.isInstalled = true;
 		};
 		updateDisplayMode();
 		displayMode.addEventListener('change', updateDisplayMode);
@@ -610,7 +629,7 @@
 		try {
 			await installPrompt.prompt();
 			await installPrompt.userChoice;
-			installPrompt = null;
+			installation.prompt = null;
 		} catch {
 			message = 'Use your browser’s install menu, or Share → Add to Home Screen on iPhone.';
 		}
@@ -667,7 +686,7 @@
 				href={resolve('/settings')}
 				aria-current={isSetupOpen ? 'page' : undefined}
 			>
-				<Settings2 size={18} strokeWidth={1.5} />Plan settings
+				<Settings2 size={18} strokeWidth={1.5} />Settings
 			</A>
 		</Nav>
 		<Div
@@ -699,7 +718,7 @@
 				aria-current={isSetupOpen ? 'page' : undefined}
 				href={resolve('/settings')}
 			>
-				<Settings2 size={18} strokeWidth={1.5} />Plan settings
+				<Settings2 size={18} strokeWidth={1.5} />Settings
 			</A><Span
 				class="device-note block px-3 pt-5 pb-1 text-[12px] leading-[1.7] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 			>
@@ -727,7 +746,7 @@
 									: view === 'strength'
 										? 'Strength library'
 										: view === 'settings'
-											? 'Plan settings'
+											? settingsTitle
 											: 'Journal'}{/if}
 			</Span><Span class="connection flex items-center gap-2">
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
@@ -776,7 +795,16 @@
 					class="notice warning mb-6 flex items-center justify-between gap-4 border border-l-[3px] border-solid border-gray-200 border-l-yellow-400 bg-gray-100 px-4 py-3 text-[13px] max-[720px]:text-[15px] dark:border-gray-700 dark:border-l-yellow-400 dark:bg-gray-800"
 					role="alert"
 				>
-					{storageIssue}
+					{storageIssue}<A class="shrink-0 underline" href={resolve('/settings/device')}>
+						Device & backup
+					</A>
+					{#if !unreadableData}<Button
+							type="button"
+							class="shrink-0 rounded-md border border-gray-300 px-3 dark:border-gray-600"
+							onclick={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
+						>
+							Export current data
+						</Button>{/if}
 				</Div>{/if}
 			{#if isUpdateReady}<Div
 					class="notice sticky top-20 z-10 mb-6 flex items-center justify-between gap-4 border border-solid border-gray-200 bg-gray-100 px-4 py-3 text-[13px] max-[720px]:text-[15px] dark:border-gray-700 dark:bg-gray-800"
@@ -818,265 +846,64 @@
 						15 min/mi trail pace. Confirm these before using the suggestions.
 					</Span><A
 						class="button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
-						href={resolve('/settings')}
+						href={resolve('/settings/training')}
 					>
 						Set my baseline <ChevronRight size={16} />
 					</A>
 				</Div>{/if}
 			{#if isSetupOpen}
-				<Section
-					id="plan-settings"
-					class="settings-panel mb-10 rounded-lg border border-solid border-gray-200 bg-white p-6 max-[480px]:p-5 dark:border-gray-700 dark:bg-gray-900 [&_>_p]:mb-6 [&_>_p]:max-w-200 [&_>_p]:text-[13px] [&_>_p]:text-gray-600 [&_>_p]:max-[720px]:text-[15px] [&_>_p]:dark:text-gray-400"
-					aria-labelledby="settings-title"
-				>
-					<Div
-						class="section-heading mb-6 flex items-center justify-between gap-4 [&_.small-label]:mb-1"
+				{#if settingsSection}<A
+						href={resolve('/settings')}
+						class="mb-5 inline-flex min-h-12 items-center gap-2 text-[14px] text-gray-600 dark:text-gray-400"
 					>
-						<Div>
-							<Span
-								class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-							>
-								Make the plan yours
-							</Span>
-							<H1 id="settings-title" class="text-[24px]">Race & training baseline</H1>
-						</Div>
-						<A
-							class="icon-button inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
-							aria-label="Close plan settings"
-							href={resolve('/')}
-						>
-							<X size={18} />
-						</A>
-					</Div>
-					<P>
-						Use your consistent average from the last 4–6 weeks. Choose your race and running and
-						strength frequency. Suggested mode calculates peak targets for you from the goal,
-						baseline, time budget, and published-plan references. Seven strength days means two main
-						weighted days plus five light support days. Taper and race preparation reduce frequency.
-					</P>
-					<Form
-						onsubmit={saveProfile}
-						class="profile-form grid grid-cols-3 gap-5 max-[720px]:grid-cols-2 max-[480px]:grid-cols-1"
-					>
-						<Label>
-							Weekday running surface
-							<Select bind:value={draft.weekdayRunMode}>
-								<Option value="treadmill">Treadmill · Monday–Friday</Option>
-								<Option value="outdoor">Outdoors</Option>
-							</Select>
-						</Label>
-						<Div>
-							<NumberInput
-								label="Treadmill maximum incline · %"
-								type="number"
-								min="0"
-								max="30"
-								step="0.5"
-								bind:value={draft.treadmillMaxIncline}
-								required
-							/>
-						</Div>
-						<P
-							class="form-wide col-span-full text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-						>
-							Enter your machine’s actual limit; 12% is only an editable starting value. This
-							setting changes weekday run instructions, not the mileage budget. Weekends retain
-							outdoor terrain goals. Change back to outdoors when the winter routine ends.
-						</P>
-						<Label class="form-wide col-[1_/_-1]">
-							Goal / race name<Input
-								type="text"
-								maxlength={100}
-								bind:value={draft.raceName}
-								required
-							/>
-						</Label>
-						<Div>
-							<NumberInput
-								label="Race distance · mi"
-								type="number"
-								min="3"
-								max="200"
-								step="0.1"
-								bind:value={draft.raceMiles}
-								required
-							/>
-						</Div>
-						<Div>
-							<NumberInput
-								label="Race elevation gain · ft"
-								type="number"
-								min="0"
-								max="100000"
-								step="1"
-								bind:value={draft.raceGain}
-								required
-							/>
-						</Div>
-						<Label>
-							Running days / week<Select bind:value={draft.runDays}>
-								<Option value={4}>4 · Tue, Thu, Sat, Sun</Option><Option value={5}>
-									5 · Tue–Thu, Sat, Sun
-								</Option><Option value={6}>6 · Tue–Sun</Option><Option value={7}>
-									7 · every day
-								</Option>
-							</Select>
-						</Label>
-						<Label>
-							Strength days / week<Select bind:value={draft.strengthDays}>
-								{#each [0, 1, 2, 3, 4, 5, 6, 7] as count (count)}<Option value={count}>
-										{count}{count > 2
-											? ` · 2 main + ${count - 2} light support`
-											: count === 2
-												? ' · recommended main sessions'
-												: ''}
-									</Option>{/each}
-							</Select>
-						</Label>
-						<Label>
-							Goal focus<Select bind:value={draft.goalFocus}>
-								<Option value="finish">Finish-focused build</Option><Option value="strong">
-									Stronger performance build
-								</Option>
-							</Select>
-						</Label>
-						<Label>
-							Plan targets<Select bind:value={draft.targetMode}>
-								<Option value="suggested">Suggest targets for me</Option><Option value="manual">
-									Set my own peak targets
-								</Option>
-							</Select>
-						</Label>
-						<Div>
-							<NumberInput
-								label="Peak run / hike hours available"
-								type="number"
-								min="1"
-								max="60"
-								step="0.5"
-								bind:value={draft.peakRunHours}
-								required
-							/>
-						</Div>
-						<Div>
-							<NumberInput
-								label="Typical trail pace · min/mi"
-								type="number"
-								min="5"
-								max="40"
-								step="0.5"
-								bind:value={draft.trailPace}
-								required
-							/>
-						</Div>
-						<Label>
-							Plan start<Input type="date" bind:value={draft.startDate} required />
-						</Label><Label>
-							Race date<Input type="date" bind:value={draft.raceDate} required />
-						</Label><Div>
-							<NumberInput
-								label="Current weekly miles"
-								type="number"
-								min="5"
-								max="100"
-								step="1"
-								bind:value={draft.weeklyMiles}
-								required
-							/>
-						</Div><Div>
-							<NumberInput
-								label="Current weekly gain · ft"
-								type="number"
-								min="0"
-								max="30000"
-								step="50"
-								bind:value={draft.weeklyGain}
-								required
-							/>
-						</Div><Div>
-							<NumberInput
-								label="Recent longest run · mi"
-								type="number"
-								min="1"
-								max="40"
-								bind:value={draft.longestRun}
-								required
-							/>
-						</Div>{#if draft.targetMode === 'manual'}<Div>
-								<NumberInput
-									label="Desired peak · mi/week"
-									type="number"
-									min="5"
-									max="100"
-									bind:value={draft.peakMiles}
-									required
-								/>
-							</Div>
-							<Div>
-								<NumberInput
-									label="Peak weekly gain · ft"
-									type="number"
-									min="0"
-									max="50000"
-									step="50"
-									bind:value={draft.peakGain}
-									required
-								/>
-							</Div>{/if}
-						<Div class="form-wide col-[1_/_-1]"><PlanRecommendation profile={draft} /></Div>
-						<Div>
-							<NumberInput
-								label="Build progression · %"
-								type="number"
-								min="0"
-								max="8"
-								step="0.5"
-								bind:value={draft.growthPercent}
-								required
-							/>
-						</Div>
-						<Label class="form-wide col-[1_/_-1]">
-							Available kettlebells<Input
-								type="text"
-								maxlength={120}
-								bind:value={draft.kettlebells}
-								placeholder="e.g. 12 kg, 16 kg, 24 kg"
-							/>
-						</Label>
-						<P
-							class="form-wide form-hint col-[1_/_-1] text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-						>
-							Peak is a ceiling, not a promise. Build progression is a configurable heuristic, not a
-							scientifically validated safety threshold. Every fourth week backs off. Elevation
-							grows separately. Keep a week steady or lower the baseline if recovery is poor; the
-							app never increases targets from your completion rate.
-						</P>
-						{#if setupError}<P
-								class="form-wide error col-[1_/_-1] text-[13px] text-red-700 max-[720px]:text-[15px] dark:text-red-400"
-								role="alert"
-							>
-								{setupError}
-							</P>{/if}
-						<Div class="form-wide col-[1_/_-1]">
-							<Button
-								type="submit"
-								class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
-							>
-								Save baseline & rebuild
-							</Button>
-						</Div>
-					</Form>
-				</Section>
-				<HeartRateSettings
-					settings={data.heartRateSettings}
-					onChange={(heartRateSettings: HeartRateProfile | undefined) =>
-						persist({ ...data, heartRateSettings })}
-				/>
-				<StrengthSettings
-					settings={strengthPreferences}
-					onChange={(strengthSettings: StrengthPreferences) =>
-						persist({ ...data, strengthSettings })}
-				/>
+						<ChevronLeft size={18} />All settings
+					</A>{/if}
+				{#if settingsSection === 'training'}<TrainingSettings
+						bind:profile={draft}
+						error={setupError}
+						onSave={saveProfile}
+					/>
+				{:else if settingsSection === 'heart-rate'}
+					<HeartRateSettings
+						settings={data.heartRateSettings}
+						onChange={(heartRateSettings: HeartRateProfile | undefined) =>
+							persist({ ...data, heartRateSettings })}
+					/>
+				{:else if settingsSection === 'strength'}<StrengthSettings
+						settings={strengthPreferences}
+						onChange={(strengthSettings: StrengthPreferences) =>
+							persist({ ...data, strengthSettings })}
+					/>
+				{:else if settingsSection === 'device'}<DeviceSettings
+						{isOfflineReady}
+						{isInstalled}
+						isInstallAvailable={Boolean(installPrompt)}
+						isChecking={pwa.isChecking}
+						updateMessage={pwa.updateMessage}
+						{unreadableData}
+						onCheck={() => {
+							void checkPwaUpdate(true);
+						}}
+						onInstall={() => {
+							void install();
+						}}
+						onExport={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
+						onImport={(event: Event) => {
+							void importBackup(event);
+						}}
+						onRecoveryDownload={() => download(unreadableData, 'ultra-coach-recovery.json')}
+						onClearUnreadable={() => {
+							if (
+								window.confirm(
+									'Have you downloaded a recovery copy? Clear the unreadable data and save the current plan?'
+								)
+							) {
+								unreadableData = '';
+								persist(data);
+							}
+						}}
+					/>
+				{:else}<SettingsIndex />{/if}
 			{/if}
 			{#if week && view !== 'settings'}
 				<Div
@@ -1410,7 +1237,7 @@
 					</Div>
 				{:else if view === 'strength'}
 					<A
-						href={resolve('/settings#strength-settings-title')}
+						href={resolve('/settings/strength')}
 						class="mb-6 inline-flex min-h-12 items-center text-[13px] text-yellow-900 underline max-[720px]:text-[15px] dark:text-yellow-300"
 					>
 						Configure circuit rounds, weights, and recovery in Settings
@@ -1434,7 +1261,7 @@
 								{data.profile.kettlebells}
 							</Strong><A
 								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
-								href={resolve('/settings')}
+								href={resolve('/settings/training')}
 							>
 								Edit weights
 							</A>
@@ -1608,96 +1435,6 @@
 				{/if}
 			{/if}
 
-			<Section
-				class="device-panel mt-12 flex items-center justify-between gap-8 border-t border-b border-t-gray-200 border-b-gray-200 px-0 py-7 max-[1200px]:items-start max-[720px]:flex-col max-[720px]:gap-5 dark:border-t-gray-700 dark:border-b-gray-700 [&_.install-hint]:mt-2 [&_.install-hint]:text-[11px] [&_.install-hint]:max-[720px]:text-[13px] [&_h2]:mb-2 [&_h2]:text-[14px] [&_h2]:max-[720px]:text-[16px] [&_p]:max-w-160 [&_p]:text-[12px] [&_p]:text-gray-600 [&_p]:max-[720px]:text-[14px] [&_p]:dark:text-gray-400"
-				aria-labelledby="device-title"
-			>
-				<Div>
-					<H2 id="device-title">Device & backup</H2>
-					{#if pwa.updateMessage}<P
-							role="status"
-							class="mt-2 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-						>
-							{pwa.updateMessage}
-						</P>{/if}
-					<P>
-						{isOfflineReady
-							? 'App cached for offline use.'
-							: 'Offline caching becomes available after opening a production build online.'} Logs stay
-						in this browser. Clearing site data removes them. Export regularly, or import a backup on
-						another device.
-					</P>
-					{#if !isInstalled && !installPrompt}<P class="install-hint ">
-							Install from your browser menu. On iPhone: Share → Add to Home Screen. Installation
-							needs HTTPS or localhost.
-						</P>{/if}
-				</Div>
-				<Div
-					class="backup-actions flex max-w-80 shrink-0 [flex-wrap:wrap] justify-end gap-2 max-[1200px]:max-w-40 max-[720px]:max-w-[none] max-[720px]:justify-start [&_button]:min-h-12 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[11px] [&_button]:max-[720px]:text-[13px]"
-				>
-					<Button
-						type="button"
-						class="rounded-md border border-gray-200 bg-white px-3 text-[12px] max-[720px]:text-[14px] dark:border-gray-700 dark:bg-gray-900"
-						disabled={pwa.isChecking}
-						onclick={() => {
-							void checkPwaUpdate(true);
-						}}
-					>
-						{pwa.isChecking ? 'Checking updates…' : 'Check for updates'}
-					</Button>
-					{#if installPrompt && !isInstalled}<Button
-							type="button"
-							class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
-							onclick={() => {
-								void install();
-							}}
-						>
-							Install app
-						</Button>{/if}<Button
-						type="button"
-						class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
-						onclick={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
-					>
-						<ArrowDownToLine size={16} />Export backup
-					</Button><Button
-						type="button"
-						class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
-						onclick={() => fileInput?.click()}
-					>
-						<ArrowUpFromLine size={16} />Import backup
-					</Button><Input
-						class="visually-hidden absolute h-[1px] w-[1px] overflow-hidden p-0 whitespace-nowrap [clip-path:inset(50%)]"
-						type="file"
-						accept="application/json,.json"
-						bind:element={fileInput}
-						onchange={(event) => {
-							void importBackup(event);
-						}}
-						aria-label="Import training backup"
-					/>{#if unreadableData}<Button
-							type="button"
-							class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
-							onclick={() => download(unreadableData, 'ultra-coach-recovery.json')}
-						>
-							Download unreadable data
-						</Button><Button
-							type="button"
-							class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
-							onclick={() => {
-								if (
-									window.confirm(
-										'Have you downloaded a recovery copy? Clear the unreadable data and save the current plan?'
-									)
-								) {
-									unreadableData = '';
-									persist(data);
-								}
-							}}
-						>
-							Clear unreadable data
-						</Button>{/if}
-				</Div>
-			</Section>
 			<Footer
 				class="app-footer flex items-start justify-between gap-8 px-0 py-6 text-[11px] text-gray-600 max-[720px]:flex-col max-[720px]:gap-4 max-[720px]:text-[13px] dark:text-gray-400 [&_details]:max-w-130 [&_p]:mt-3 [&_summary]:text-right max-[720px]:[&_summary]:text-left"
 			>

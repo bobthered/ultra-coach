@@ -1,6 +1,6 @@
 <script lang="ts">
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
-	import { Div, H2, Label, Option, P, Section } from 'sveltewind/components';
+	import { Div, H1, Label, Option, P, Section } from 'sveltewind/components';
 	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import { strengthWorkouts } from '#lib/training/strength.js';
@@ -41,7 +41,7 @@
 	aria-labelledby="strength-settings-title"
 	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
-	<H2 id="strength-settings-title">Strength workout settings</H2>
+	<H1 class="text-[24px]" id="strength-settings-title">Strength workout settings</H1>
 	<P
 		class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>

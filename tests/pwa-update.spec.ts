@@ -73,6 +73,7 @@ test('a second deployment automatically activates and reloads while preserving s
 }) => {
 	const server = await deploymentServer();
 	try {
+		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 		await page.goto(server.url);
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
@@ -80,11 +81,13 @@ test('a second deployment automatically activates and reloads while preserving s
 		await page.getByLabel('Duration').fill('55');
 		await page.getByLabel('Notes').fill('Keep after deployment');
 		await page.getByRole('button', { name: 'Save workout', exact: true }).click();
+		await page.goto(`${server.url}/settings/device`);
 		server.deployment.number = 2;
 		await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
 		await expect(page.locator('meta[name="test-deployment"]')).toHaveAttribute('content', '2', {
 			timeout: 20000
 		});
+		await page.goto(server.url);
 		await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
 		await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 		await expect(page.getByText('Keep after deployment')).toBeVisible();
@@ -98,7 +101,7 @@ test('resume checks download an update but defer reload until an open workout is
 }) => {
 	const server = await deploymentServer();
 	try {
-		await page.clock.install();
+		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 		await page.goto(server.url);
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
