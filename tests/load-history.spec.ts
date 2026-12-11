@@ -50,6 +50,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				{ version: 1, profile: defaultProfile(today), heartRateSettings: reference, entries }
 			);
 			await page.goto('/');
+			await page.getByRole('link', { name: 'View training load history', exact: true }).click();
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			const history = page.getByRole('region', { name: 'Training load history', exact: true });
 			await expect(history.getByTestId('load-recent')).toContainText('671.3');
@@ -125,6 +126,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await expect(dialog).toHaveCount(0);
 			await page.goto('/');
+			await page.getByRole('link', { name: 'View training load history', exact: true }).click();
 			await expect(history.getByTestId('load-recent')).toContainText('671.3');
 			await expect(history.getByRole('status').filter({ hasText: 'Partial load' })).toContainText(
 				'420 of 450 logged minutes'

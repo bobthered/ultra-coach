@@ -37,9 +37,9 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	await page.getByLabel('Duration').fill('55');
 	await page.getByLabel('Notes').fill('Trail loop. Fuel sat well.');
 	await page.getByRole('button', { name: 'Save workout' }).click();
-	await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
+	await expect(page.locator('.dashboard-week')).toContainText('4.2');
 	await page.reload();
-	await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
+	await expect(page.locator('.dashboard-week')).toContainText('4.2');
 	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 	await page.evaluate(async () => {
 		await navigator.serviceWorker.ready;
@@ -47,7 +47,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	await context.setOffline(true);
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
-	await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
+	await expect(page.locator('.dashboard-week')).toContainText('4.2');
 	await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 	await expect(page.getByText('Trail loop. Fuel sat well.')).toBeVisible();
 	await context.setOffline(false);

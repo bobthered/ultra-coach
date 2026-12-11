@@ -1055,9 +1055,6 @@
 					/>{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
-						trainingLoadGoals={data.trainingLoadGoals}
-						onLoadGoalsChange={(trainingLoadGoals: TrainingLoadGoals) =>
-							persist({ ...data, trainingLoadGoals })}
 						{weeks}
 						entries={data.entries}
 						heartRateSettings={data.heartRateSettings}

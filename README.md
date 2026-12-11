@@ -4,7 +4,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 
 ## What is included
 
-- A home dashboard with today's training, recorded weekly progress, recent sessions, and race countdown.
+- A compact bento dashboard with today's workouts, weekly totals, overall progress, HR load, race countdown, and latest activity. Cards open Day, This Week, Full Build, and Journal for detail.
 - Independently toggled Overall, Mileage, Climbing, Strength, and Training Load progress lines against a flat 100% goal, with saved chart selections.
 - A configurable weekly plan with foundation, build, race-specific, recovery, and taper phases.
 - Four to seven running days and zero to seven strength days, independently configurable.
@@ -114,7 +114,7 @@ HR describes cardiovascular load and can smooth out intervals or miss muscular/d
 
 ## Training-load history and goals
 
-**Dashboard** and **Full Build** show 12 calendar weeks of HR load, with known TRIMP totals, estimated plan targets (or saved overrides), and a table of exact values. Date navigation inspects past or future weeks. Rolling cards show the last 7 days, preceding 7 days, and the last 28 days divided by four as a weekly average. The average needs 28 calendar days since the first recorded workout; a change percentage needs 14 days, usable HR on every logged workout in both windows, and a nonzero previous total.
+**Full Build** shows 12 calendar weeks of HR load, with known TRIMP totals, estimated plan targets (or saved overrides), and a table of exact values. Date navigation inspects past or future weeks. Rolling cards show the last 7 days, preceding 7 days, and the last 28 days divided by four as a weekly average. The average needs 28 calendar days since the first recorded workout; a change percentage needs 14 days, usable HR on every logged workout in both windows, and a nonzero previous total.
 
 Unknown HR contributes no inferred load: partial totals and covered workouts/minutes are explicitly identified. Empty weeks are blank, not invented zero-load training. Completed, non-note workouts count by date, including races and work outside the current plan; skipped, rest, and future-dated work do not. Unlogged days are not confirmed rest.
 
@@ -138,7 +138,7 @@ The build chart on Week and Full Build has **Bar** and **Line** views. The last 
 
 ## Progress against the plan
 
-Dashboard and Full Build compare training against a flat **100% reference** and an emphasized **Optimized goal zone (100% to under 150%)**. Independently toggle **Overall**, **Mileage**, **Climbing**, **Strength**, and **Training Load** to overlay any combination of lines. Distinct colors and dash patterns identify them. All five start enabled; selections persist across routes, reloads, and offline use in `ultra-coach.progress-series.v1`. This device preference is separate from backups. Select a week for exact actual, due, and full-week values for every metric.
+The dashboard links its high-level Overall and HR-load cards to the detailed charts in **Full Build**. Full Build compares training against a flat **100% reference** and an emphasized **Optimized goal zone (100% to under 150%)**. Independently toggle **Overall**, **Mileage**, **Climbing**, **Strength**, and **Training Load** to overlay any combination of lines. Distinct colors and dash patterns identify them. All five start enabled; selections persist across routes, reloads, and offline use in `ultra-coach.progress-series.v1`. This device preference is separate from backups. Select a week for exact actual, due, and full-week values for every metric.
 
 **Overall** averages mileage, climbing, strength, and training-load completion equally, capping each component at 100%. Only components with a target due enter the average; missed scheduled work counts as zero. Extra running cannot offset missed strength or climbing. If logged workouts lack usable HR, Training Load and Overall show an incomplete-data gap rather than a misleading percentage. Known load remains visible separately. This is an app-defined plan-completion score, not a physiological readiness score.
 

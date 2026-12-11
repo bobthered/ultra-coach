@@ -58,6 +58,7 @@ for (const engine of ['chromium', 'webkit'] as const)
 			);
 			await page.goto('/');
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
 			const chart = page.getByRole('region', { name: 'Progress against the plan', exact: true });
 			const summary = chart.getByTestId('progress-summary');
 			for (const label of ['Overall', 'Mileage', 'Climbing', 'Strength', 'Training Load'])
@@ -97,7 +98,8 @@ for (const engine of ['chromium', 'webkit'] as const)
 				'aria-pressed',
 				'true'
 			);
-			await page.getByRole('link', { name: 'The full build', exact: true }).click();
+			await page.goto('/');
+			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
 			await expect(chart.getByRole('button', { name: 'Climbing', exact: true })).toHaveAttribute(
 				'aria-pressed',
 				'false'
@@ -135,6 +137,8 @@ for (const engine of ['chromium', 'webkit'] as const)
 			await page.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await expect(page.getByRole('dialog')).toHaveCount(0);
 			await page.goto('/');
+			await expect(page.getByTestId('dashboard-progress')).toContainText('100%');
+			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
 			await expect(summary.locator('[data-metric="overall"]')).toContainText('100%');
 			await expect(chart.getByRole('button', { name: 'Overall', exact: true })).toHaveAttribute(
 				'aria-pressed',

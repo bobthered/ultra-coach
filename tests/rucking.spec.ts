@@ -72,6 +72,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await dialog.getByLabel('Actual elevation gain').fill('700');
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await page.goto('/');
+			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			const chart = page.getByRole('region', { name: 'Progress against the plan', exact: true });
 			await expect(chart.getByRole('button', { name: 'Overall', exact: true })).toHaveAttribute(
