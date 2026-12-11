@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TrainingLoad from '#lib/components/TrainingLoad/TrainingLoad.svelte';
 	import HeartRateSettings from '#lib/components/HeartRateSettings/HeartRateSettings.svelte';
 	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
@@ -9,6 +10,7 @@
 	import {
 		activitySummary,
 		sessionTrainingLoad,
+		type TrainingLoadGoals,
 		type HeartRateSettings as HeartRateProfile
 	} from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
@@ -1211,9 +1213,19 @@
 				{/if}
 				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
 				{#if view === 'week' || view === 'season'}<BuildChart {weeks} bind:selectedWeek />{/if}
-				{#if view === 'season'}<ProgressChart {weeks} entries={data.entries} {today} />{/if}
+				{#if view === 'season'}<TrainingLoad
+						entries={data.entries}
+						{today}
+						settings={data.heartRateSettings}
+						goals={data.trainingLoadGoals}
+						onGoalsChange={(trainingLoadGoals: TrainingLoadGoals) =>
+							persist({ ...data, trainingLoadGoals })}
+					/><ProgressChart {weeks} entries={data.entries} {today} />{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
+						trainingLoadGoals={data.trainingLoadGoals}
+						onLoadGoalsChange={(trainingLoadGoals: TrainingLoadGoals) =>
+							persist({ ...data, trainingLoadGoals })}
 						{weeks}
 						entries={data.entries}
 						heartRateSettings={data.heartRateSettings}

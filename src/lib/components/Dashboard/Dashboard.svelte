@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TrainingLoad from '#lib/components/TrainingLoad/TrainingLoad.svelte';
 	import {
 		A,
 		Article,
@@ -15,7 +16,11 @@
 	import { ArrowRight, Check } from 'sveltewind/icons';
 	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import { resolve } from '$app/paths';
-	import { activitySummary, type HeartRateSettings } from '#lib/training/training-load.js';
+	import {
+		activitySummary,
+		type HeartRateSettings,
+		type TrainingLoadGoals
+	} from '#lib/training/training-load.js';
 	import {
 		addDays,
 		daysBetween,
@@ -31,6 +36,8 @@
 		weeks,
 		entries,
 		heartRateSettings,
+		trainingLoadGoals,
+		onLoadGoalsChange,
 		today,
 		onLog,
 		onGuide
@@ -39,6 +46,8 @@
 		weeks: Week[];
 		entries: Record<string, Entry>;
 		heartRateSettings?: HeartRateSettings;
+		trainingLoadGoals?: TrainingLoadGoals;
+		onLoadGoalsChange: (goals: TrainingLoadGoals) => void;
 		today: string;
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
@@ -214,6 +223,13 @@
 				</Div>
 			</Div>
 		</Section>
+		<TrainingLoad
+			{entries}
+			{today}
+			settings={heartRateSettings}
+			goals={trainingLoadGoals}
+			onGoalsChange={onLoadGoalsChange}
+		/>
 		<ProgressChart {weeks} {entries} {today} />
 		<Section aria-labelledby="dashboard-recent">
 			<Div class="mb-4 flex items-center justify-between gap-3">

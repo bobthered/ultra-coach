@@ -99,6 +99,16 @@ Missing HR or settings leaves load unavailable without blocking workout logging.
 
 HR describes cardiovascular load and can smooth out intervals or miss muscular/downhill stress. Rucks contribute actual miles and ascent, and pack weight stays visible alongside strength records; there is no invented pack multiplier or equivalent-mile conversion. Dedicated kettlebell sessions remain a separate strength target.
 
+## Training-load history and goals
+
+**Dashboard** and **Full Build** show 12 calendar weeks of HR load, with known TRIMP totals, saved weekly goals, and a table of exact values. Date navigation inspects past or future weeks. Rolling cards show the last 7 days, preceding 7 days, and the last 28 days divided by four as a weekly average. The average needs 28 calendar days since the first recorded workout; a change percentage needs 14 days, usable HR on every logged workout in both windows, and a nonzero previous total.
+
+Unknown HR contributes no inferred load: partial totals and covered workouts/minutes are explicitly identified. Empty weeks are blank, not invented zero-load training. Completed, non-note workouts count by date, including races and work outside the current plan; skipped, rest, and future-dated work do not. Unlogged days are not confirmed rest.
+
+Set a **Weekly HR-load goal** for the inspected Monday-Sunday week. Goals persist locally and in backups, separately for every week. Today's due amount is linear: `weekly goal * elapsed days / 7` (inclusive of today). Future weeks have no due load; completed weeks use the full goal. Leave the field blank and save to remove a goal. **Use 28-day average** copies the observed weekly baseline into the field only when enough history and complete logged-HR coverage are available; save to apply it. There is no universal TRIMP goal for a 100-mile race, and goals do not change the mileage/strength plan automatically. Lower goals can represent recovery and taper weeks.
+
+Higher TRIMP measures more cardiovascular training stress, not guaranteed fitness, readiness, or injury risk. **Check endurance progress** compares repeat sessions using min/mi, speed change, and average HR. It requires matching activity/surface/pack, similar distance and ascent, and matching recorded treadmill incline. The user must still confirm the same route, weather, and protocol; logged breaks affect pace. See [TRIMP interpretation](https://www.firstbeat.com/en/science-and-physiology/training-load-and-trimp/) and the [review of standardized HR performance monitoring](https://pmc.ncbi.nlm.nih.gov/articles/PMC9940993/).
+
 ## Control sizing
 
 Inputs, selects, and buttons default to **3rem (48px)** on both desktop and mobile, including date fields. Explicit compact controls use the shared sveltewind `small` variant (`variants={['small']}`), which is 2.25rem (36px). Numeric fields use native number inputs with decrement/increment buttons that respect bounds and decimal steps (ruck pack buttons change by 5 lb). Kettlebell controls retain their 5 lb adjustments; the available-kettlebells list stays text because it accepts multiple weights and units. Avoid local height overrides on standard controls; multiline notes keep their natural height. Chart graphics retain their full plotting height independently of their 3rem buttons.

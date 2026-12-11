@@ -1,4 +1,9 @@
-import { isHeartRateSettings, type HeartRateSettings } from './training-load.ts';
+import {
+	isHeartRateSettings,
+	isTrainingLoadGoals,
+	type HeartRateSettings,
+	type TrainingLoadGoals
+} from './training-load.ts';
 import { isGuidedDraft, isGuidedSummary, type GuidedDraft, type GuidedSummary } from './guided.ts';
 import { isStrengthSettings, type StrengthSettings } from './strength-settings.ts';
 export type Profile = {
@@ -71,6 +76,7 @@ export type Entry = {
 };
 
 export type TrainingData = {
+	trainingLoadGoals?: TrainingLoadGoals;
 	heartRateSettings?: HeartRateSettings;
 	strengthSettings?: StrengthSettings;
 	guidedDraft?: GuidedDraft | null;
@@ -598,6 +604,7 @@ export const parseBackup = (raw: string): TrainingData => {
 	}
 	if (
 		data.version !== 1 ||
+		(data.trainingLoadGoals !== undefined && !isTrainingLoadGoals(data.trainingLoadGoals)) ||
 		(data.heartRateSettings !== undefined && !isHeartRateSettings(data.heartRateSettings)) ||
 		(data.strengthSettings !== undefined && !isStrengthSettings(data.strengthSettings)) ||
 		!data.profile ||
@@ -675,6 +682,9 @@ export const parseBackup = (raw: string): TrainingData => {
 		version: 1,
 		profile: { ...data.profile },
 		entries,
+		...(data.trainingLoadGoals !== undefined
+			? { trainingLoadGoals: { ...data.trainingLoadGoals } }
+			: {}),
 		...(data.heartRateSettings !== undefined
 			? { heartRateSettings: { ...data.heartRateSettings } }
 			: {}),

@@ -1,6 +1,26 @@
 import type { Entry } from './training.ts';
 
 export type HeartRateSettings = { restingHeartRate: number; maxHeartRate: number };
+export type TrainingLoadGoals = Record<string, number>;
+
+export const isTrainingLoadGoals = (value: unknown): value is TrainingLoadGoals => {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+	return Object.entries(value).every(([week, goal]) => {
+		const date = new Date(`${week}T12:00:00`);
+		return (
+			/^\d{4}-\d{2}-\d{2}$/.test(week) &&
+			Number.isFinite(date.getTime()) &&
+			date.getFullYear() === Number(week.slice(0, 4)) &&
+			date.getMonth() + 1 === Number(week.slice(5, 7)) &&
+			date.getDate() === Number(week.slice(8, 10)) &&
+			date.getDay() === 1 &&
+			typeof goal === 'number' &&
+			Number.isInteger(goal) &&
+			goal >= 1 &&
+			goal <= 10000
+		);
+	});
+};
 
 export const isHeartRateSettings = (value: unknown): value is HeartRateSettings => {
 	if (!value || typeof value !== 'object') return false;
