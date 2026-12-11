@@ -20,6 +20,7 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	context
 }) => {
 	const errors: string[] = [];
+	await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
@@ -375,6 +376,7 @@ test('every prerendered page is available offline before it has been visited', a
 test('treadmill settings and explicitly estimated ascent survive page navigation and reload', async ({
 	page
 }) => {
+	await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 	await page.goto('/settings');
 	await page.evaluate(() => {
 		(window as Window & { documentMarker?: string }).documentMarker = 'settings';
@@ -390,7 +392,7 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await expect(page.locator('.schedule')).toContainText('Treadmill: aim for about');
 	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
-	await expect(page.getByLabel('Actual running surface')).toHaveValue('treadmill');
+	await expect(page.getByLabel('Actual surface')).toHaveValue('treadmill');
 	await page.getByLabel('Actual distance').fill('5');
 	await page.getByLabel('Average incline').fill('5');
 	await page.getByRole('button', { name: 'Use incline estimate' }).click();

@@ -102,6 +102,12 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			const chart = page.getByRole('region', { name: 'Progress against the plan', exact: true });
 			const summary = chart.getByTestId('progress-summary');
+			await expect(chart.getByRole('button', { name: 'Overall', exact: true })).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+			await expect(chart.getByLabel('Overall progress breakdown')).toBeVisible();
+			await chart.getByRole('button', { name: 'Mileage', exact: true }).click();
 			await expect(summary).toContainText(`${currentPercent}%`);
 			await expect(chart.getByTestId('progress-category')).toHaveText('Excessive');
 			await expect(summary).toContainText('Week in progress');
@@ -146,15 +152,20 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			const percentage = formatPercent(((weeks[1].miles * 1.5 + 2) / dueMiles) * 100);
 			await expect(summary).toContainText(`${percentage}%`);
 			await page.reload();
+			await expect(page.getByRole('banner')).toContainText(/Available offline|Offline[\s\S]*ready/);
+			await chart.getByRole('button', { name: 'Mileage', exact: true }).click();
 			await expect(summary).toContainText(`${percentage}%`);
 			await page.getByRole('link', { name: 'The full build', exact: true }).click();
 			await expect(page).toHaveURL(/\/build$/);
 			await expect(page.getByRole('table')).toBeVisible();
+			await chart.getByRole('button', { name: 'Mileage', exact: true }).click();
 			await expect(summary).toContainText(`${percentage}%`);
 			await page.setViewportSize({ width: 1440, height: 1000 });
 			await chart.screenshot({ path: `test-results/${engine}-progress-desktop.png` });
 			await context.setOffline(true);
 			await page.reload();
+			await expect(page.getByRole('banner')).toContainText(/Available offline|Offline[\s\S]*ready/);
+			await chart.getByRole('button', { name: 'Mileage', exact: true }).click();
 			await expect(summary).toContainText(`${percentage}%`);
 			await context.setOffline(false);
 			await page.clock.fastForward(86_400_000);
@@ -182,7 +193,11 @@ for (const engine of ['chromium', 'webkit'] as const) {
 					{ key: STORAGE_KEY, miles: (weeks[0].miles * percent) / 100 }
 				);
 				await page.reload();
+				await expect(page.getByRole('banner')).toContainText(
+					/Available offline|Offline[\s\S]*ready/
+				);
 				await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+				await chart.getByRole('button', { name: 'Mileage', exact: true }).click();
 				await chart.getByLabel('Progress week', { exact: true }).selectOption('0');
 				await expect(chart.getByTestId('progress-category')).toHaveText(label);
 				await expect(summary).toContainText(`${formatPercent(percent)}%`);

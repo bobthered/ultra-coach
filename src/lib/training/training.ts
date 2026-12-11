@@ -50,6 +50,8 @@ export type Week = {
 };
 
 export type Entry = {
+	activityMode?: 'run' | 'walk' | 'ruck';
+	packWeightLb?: number;
 	guided?: GuidedSummary;
 	isNoteOnly?: boolean;
 	date: string;
@@ -623,6 +625,14 @@ export const parseBackup = (raw: string): TrainingData => {
 			!isNumberInRange(entry.minutes, 0, 1000000) ||
 			(entry.rpe !== null && !isNumberInRange(entry.rpe, 1, 10)) ||
 			(isNoteOnly !== undefined && typeof isNoteOnly !== 'boolean') ||
+			(entry.activityMode !== undefined && !['run', 'walk', 'ruck'].includes(entry.activityMode)) ||
+			(entry.activityMode !== undefined && entry.kind !== 'run' && entry.kind !== 'race') ||
+			(entry.packWeightLb !== undefined &&
+				(!isNumberInRange(entry.packWeightLb, 0, 300) || entry.activityMode !== 'ruck')) ||
+			(entry.activityMode === 'ruck' &&
+				entry.status === 'done' &&
+				!isNoteOnly &&
+				!isNumberInRange(entry.packWeightLb, 0.1, 300)) ||
 			(entry.surface !== undefined && !['outdoor', 'treadmill'].includes(entry.surface)) ||
 			(entry.treadmillIncline !== undefined && !isNumberInRange(entry.treadmillIncline, 0, 30)) ||
 			(entry.isGainEstimated !== undefined && typeof entry.isGainEstimated !== 'boolean') ||
@@ -642,6 +652,8 @@ export const parseBackup = (raw: string): TrainingData => {
 			minutes: entry.minutes,
 			rpe: entry.rpe,
 			notes: entry.notes,
+			...(entry.activityMode ? { activityMode: entry.activityMode } : {}),
+			...(entry.packWeightLb !== undefined ? { packWeightLb: entry.packWeightLb } : {}),
 			...(entry.guided ? { guided: entry.guided } : {}),
 			...(entry.surface ? { surface: entry.surface } : {}),
 			...(entry.treadmillIncline !== undefined ? { treadmillIncline: entry.treadmillIncline } : {}),

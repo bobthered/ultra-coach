@@ -1,6 +1,7 @@
 import { addDays, type Entry, type Week } from './training.ts';
 
-export type ProgressMetric = 'miles' | 'gain' | 'strength';
+export type ComponentMetric = 'miles' | 'gain' | 'strength';
+export type ProgressMetric = ComponentMetric | 'overall';
 export const progressCategories = [
 	{ id: 'excessive', label: 'Excessive', minimum: 150, range: '150% and above' },
 	{ id: 'optimized', label: 'Optimized', minimum: 100, range: '100% to under 150%' },
@@ -20,6 +21,7 @@ export type PlanProgress = {
 	fullPlanned: number;
 	actual: number | null;
 	percent: number | null;
+	components?: { metric: ComponentMetric; progress: PlanProgress }[];
 };
 
 // Compare this week's actual work with sessions due through today, keeping the goal at 100%.
@@ -29,6 +31,29 @@ export const planProgress = (
 	today: string,
 	metric: ProgressMetric
 ): PlanProgress[] => {
+	if (metric === 'overall') {
+		const metrics = ['miles', 'gain', 'strength'] as const;
+		const series = metrics.map((component) => planProgress(weeks, entries, today, component));
+		return weeks.map((week, index) => {
+			const components = metrics.map((component, componentIndex) => ({
+				metric: component,
+				progress: series[componentIndex][index]
+			}));
+			const due = components.filter((component) => component.progress.percent !== null);
+			const percent = due.length
+				? due.reduce((sum, component) => sum + Math.min(100, component.progress.percent!), 0) /
+					due.length
+				: null;
+			return {
+				week,
+				components,
+				planned: due.length ? 100 : 0,
+				fullPlanned: components.some((component) => component.progress.fullPlanned > 0) ? 100 : 0,
+				actual: week.start > today ? null : (percent ?? 0),
+				percent
+			};
+		});
+	}
 	const dates = weeks.flatMap((week) => week.sessions.map((session) => session.date)).sort();
 	const start = dates[0] ?? weeks[0]?.start ?? today;
 	const end = dates.at(-1) ?? today;

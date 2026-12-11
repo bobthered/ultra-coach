@@ -166,3 +166,29 @@ void test('race-day distance and logs after the end of the plan do not inflate t
 	const points = planProgress(weeks, entries, '2027-04-25', 'miles');
 	assert.equal(points.at(-1)?.actual, 2);
 });
+
+void test('overall equally weights due targets and caps surplus volume so it cannot cover missing strength', () => {
+	const entries = { run: log('2026-12-07', { miles: 30, gain: 800 }) };
+	const overall = planProgress([scheduledWeek], entries, '2026-12-10', 'overall')[0];
+	assert.ok(Math.abs((overall.percent ?? 0) - 200 / 3) < 1e-10);
+	assert.equal(overall.components?.[0].progress.percent, 200);
+	assert.equal(overall.components?.[2].progress.percent, 0);
+	assert.equal(planProgress([scheduledWeek], entries, '2026-12-06', 'overall')[0].percent, null);
+	assert.equal(planProgress([scheduledWeek], {}, '2026-12-10', 'overall')[0].percent, 0);
+});
+
+void test('rucking contributes actual distance and ascent, not a completed strength session', () => {
+	const entries = {
+		ruck: log('2026-12-07', {
+			miles: 5,
+			gain: 200,
+			activityMode: 'ruck' as const,
+			packWeightLb: 40
+		})
+	};
+	const firstDay = planProgress([scheduledWeek], entries, '2026-12-07', 'overall')[0];
+	assert.equal(firstDay.percent, 100);
+	assert.equal(firstDay.components?.[2].progress.percent, null);
+	const secondDay = planProgress([scheduledWeek], entries, '2026-12-08', 'overall')[0];
+	assert.ok(Math.abs((secondDay.percent ?? 0) - 200 / 3) < 1e-10);
+});

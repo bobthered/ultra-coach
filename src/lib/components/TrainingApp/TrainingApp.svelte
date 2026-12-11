@@ -3,6 +3,7 @@
 	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import DayPlan from '#lib/components/DayPlan/DayPlan.svelte';
+	import { activitySummary, sessionTrainingLoad } from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
 	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
@@ -182,10 +183,15 @@
 	let actualMiles = $state(0);
 	let actualGain = $state(0);
 	let actualMinutes = $state(0);
-	let actualRpe = $state(3);
+	let actualRpe = $state<number | undefined>(3);
 	let notes = $state('');
 	let logError = $state('');
 	let actualSurface = $state<'outdoor' | 'treadmill'>('outdoor');
+	let actualActivity = $state<'run' | 'walk' | 'ruck'>('run');
+	let actualPackWeight = $state(0);
+	const liveLoad = $derived(
+		sessionTrainingLoad({ status: 'done', minutes: actualMinutes, rpe: actualRpe ?? null })
+	);
 	let actualIncline = $state(0);
 	let isGainEstimated = $state(false);
 	$effect(() => {
@@ -355,28 +361,52 @@
 		const entry = data.entries[session.id];
 		isNoteOnlyLog = entry?.isNoteOnly === true;
 		actualSurface = entry?.surface ?? session.surface ?? 'outdoor';
+		actualActivity = entry?.activityMode ?? 'run';
+		actualPackWeight = entry?.packWeightLb ?? 0;
 		actualIncline = entry?.treadmillIncline ?? 0;
 		isGainEstimated = entry?.isGainEstimated ?? false;
 		actualMiles = entry?.miles ?? 0;
 		actualGain = entry?.gain ?? 0;
 		actualMinutes = entry?.minutes ?? 0;
-		actualRpe = entry?.rpe ?? 3;
+		actualRpe =
+			entry?.activityMode === 'ruck' || entry?.activityMode === 'walk'
+				? (entry.rpe ?? undefined)
+				: (entry?.rpe ?? 3);
 		notes = entry?.notes ?? '';
 		logError = '';
 		isLogOpen = true;
 	};
+	const addWalk = (date: string) => {
+		let stamp = Date.now();
+		while (data.entries[`${date}-activity-${stamp}`]) stamp++;
+		openLog({
+			id: `${date}-activity-${stamp}`,
+			date,
+			title: 'Walk / ruck',
+			kind: 'run',
+			miles: 0,
+			gain: 0,
+			detail: 'Additional walking session.',
+			surface: 'outdoor'
+		});
+		actualActivity = 'ruck';
+		actualRpe = undefined;
+	};
 	const saveLog = (status: Entry['status']) => {
 		if (!activeSession) return;
 		if (
-			![actualMiles, actualGain, actualMinutes, actualRpe].every(Number.isFinite) ||
+			![actualMiles, actualGain, actualMinutes].every(Number.isFinite) ||
 			actualMiles < 0 ||
 			actualMiles > 200 ||
 			actualGain < 0 ||
 			actualGain > 100000 ||
 			actualMinutes < 0 ||
 			actualMinutes > 10000 ||
-			actualRpe < 1 ||
-			actualRpe > 10 ||
+			(status === 'done' &&
+				(actualRpe === undefined ||
+					!Number.isFinite(actualRpe) ||
+					actualRpe < 1 ||
+					actualRpe > 10)) ||
 			(actualSurface === 'treadmill' &&
 				(!Number.isFinite(actualIncline) || actualIncline < 0 || actualIncline > 30))
 		) {
@@ -386,6 +416,16 @@
 		}
 		if (status === 'done' && !isNoteOnlyLog && actualMinutes <= 0) {
 			logError = 'Add the actual time spent on this workout.';
+			return;
+		}
+		if (
+			status === 'done' &&
+			!isNoteOnlyLog &&
+			actualActivity === 'ruck' &&
+			(activeSession.kind === 'run' || activeSession.kind === 'race') &&
+			(!Number.isFinite(actualPackWeight) || actualPackWeight < 0.1 || actualPackWeight > 300)
+		) {
+			logError = 'Enter a pack weight greater than 0 and no more than 300 lb.';
 			return;
 		}
 		const isDistanceSession = activeSession.kind === 'run' || activeSession.kind === 'race';
@@ -398,14 +438,20 @@
 			miles: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualMiles : 0,
 			gain: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualGain : 0,
 			minutes: status === 'done' && !isNoteOnlyLog ? actualMinutes : 0,
-			rpe: actualRpe,
+			rpe: status === 'done' ? (actualRpe ?? null) : null,
 			notes,
 			...(pendingGuided && activeSession.kind === 'strength' && status === 'done'
 				? { guided: pendingGuided }
 				: {}),
-			...(isDistanceSession && status === 'done' && !isNoteOnlyLog
+			...(isDistanceSession && !isNoteOnlyLog
 				? {
 						surface: actualSurface,
+						activityMode: actualActivity,
+						...(actualActivity === 'ruck' &&
+						Number.isFinite(actualPackWeight) &&
+						actualPackWeight > 0
+							? { packWeightLb: actualPackWeight }
+							: {}),
 						...(actualSurface === 'treadmill'
 							? { treadmillIncline: actualIncline, isGainEstimated }
 							: {})
@@ -1240,6 +1286,7 @@
 						entries={data.entries}
 						onLog={openLog}
 						onGuide={startGuided}
+						onAddWalk={addWalk}
 					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
 					<Div
@@ -1450,6 +1497,10 @@
 														: ''}{number(entry.miles)} mi · {number(entry.gain)} ft gain{entry.isGainEstimated
 													? ' · estimated ascent'
 													: ''}
+											</P>{/if}{#if activitySummary(entry)}<P
+												class="mt-2 text-[13px] text-gray-600 dark:text-gray-400"
+											>
+												{activitySummary(entry)}
 											</P>{/if}{#if entry.notes}<P
 												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 											>
@@ -1459,7 +1510,7 @@
 									<Div class="journal-actions flex items-start gap-4">
 										{#if weeks
 											.flatMap((item) => item.sessions)
-											.find((session) => session.id === id)}<Button
+											.find((session) => session.id === id) || entry.activityMode}<Button
 												type="button"
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												onclick={() => {
@@ -1467,6 +1518,17 @@
 														.flatMap((item) => item.sessions)
 														.find((item) => item.id === id);
 													if (session) openLog(session);
+													else if (entry.activityMode)
+														openLog({
+															id,
+															date: entry.date,
+															title: entry.title,
+															kind: 'run',
+															miles: 0,
+															gain: 0,
+															detail: 'Additional walking session.',
+															surface: entry.surface
+														});
 												}}
 											>
 												Edit
@@ -1644,8 +1706,26 @@
 		>
 			{#if !isNoteOnlyLog && (activeSession.kind === 'run' || activeSession.kind === 'race')}
 				<Label class="col-span-full">
-					Actual running surface
+					Activity<Select aria-label="Activity" bind:value={actualActivity}>
+						<Option value="run">Run / trail run-hike</Option><Option value="walk">
+							Walk
+						</Option><Option value="ruck">Ruck / weighted walk</Option>
+					</Select>
+				</Label>
+				{#if actualActivity === 'ruck'}<Label class="col-span-full">
+						Pack weight · lb<Input
+							type="number"
+							min="0.1"
+							max="300"
+							step="0.1"
+							bind:value={actualPackWeight}
+							required
+						/>
+					</Label>{/if}
+				<Label class="col-span-full">
+					Actual surface
 					<Select
+						aria-label="Actual surface"
 						bind:value={actualSurface}
 						onchange={() => {
 							isGainEstimated = false;
@@ -1723,10 +1803,32 @@
 					min="1"
 					max="10"
 					step="1"
-					bind:value={actualRpe}
+					value={actualRpe ?? ''}
+					oninput={(event) => {
+						const value = event.currentTarget.valueAsNumber;
+						actualRpe = Number.isFinite(value) ? value : undefined;
+					}}
 					required
 				/>
-			</Label><Label class="form-wide col-[1_/_-1]">
+			</Label>{#if !isNoteOnlyLog}<P
+					data-testid="session-load-preview"
+					class="col-span-full text-[13px] text-gray-600 dark:text-gray-400"
+				>
+					{liveLoad === null
+						? 'Enter duration and effort to calculate session load.'
+						: `Session load: ${number(liveLoad)} AU (minutes × RPE).`}
+					{actualActivity === 'ruck'
+						? 'Include pack weight and hills in your overall effort rating. Actual miles and ascent count; rucking does not complete a strength session.'
+						: 'Rate the effort of the whole session.'}
+					<A
+						href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/"
+						target="_blank"
+						rel="noreferrer"
+						class="underline"
+					>
+						About session-RPE
+					</A>
+				</P>{/if}<Label class="form-wide col-[1_/_-1]">
 				Notes<Textarea
 					bind:value={notes}
 					rows={4}

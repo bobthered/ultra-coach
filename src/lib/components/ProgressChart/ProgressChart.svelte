@@ -30,12 +30,13 @@
 	} from '#lib/training/progress.js';
 	let { weeks, entries, today }: { weeks: Week[]; entries: Record<string, Entry>; today: string } =
 		$props();
-	let metric = $state<ProgressMetric>('miles');
+	let metric = $state<ProgressMetric>('overall');
 	let chosenWeek = $state<number | null>(null);
 	let plot = $state<HTMLDivElement | null>(null);
 	let width = $state(800);
 	let height = $state(208);
 	const metrics = [
+		{ id: 'overall', label: 'Overall', unit: '%' },
 		{ id: 'miles', label: 'Mileage', unit: 'mi' },
 		{ id: 'gain', label: 'Climbing', unit: 'ft' },
 		{ id: 'strength', label: 'Strength', unit: 'sessions' }
@@ -99,7 +100,7 @@
 		<Div
 			role="group"
 			aria-label="Progress metric"
-			class="flex flex-wrap gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-700"
+			class="flex flex-wrap gap-1 rounded-lg border border-gray-200 p-1 max-[480px]:grid max-[480px]:w-full max-[480px]:grid-cols-2 dark:border-gray-700"
 		>
 			{#each metrics as item (item.id)}<Button
 					type="button"
@@ -251,14 +252,35 @@
 								In goal zone
 							</Span>{/if}
 					</P>{/if}
-				<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
-					{point.actual === null ? 'No actual progress yet' : `${amount(point.actual)} logged`} / {amount(
-						point.planned
-					)} planned{point.week.start <= today && today <= addDays(point.week.start, 6)
-						? ` through ${formatDate(today)}`
-						: ''}
-				</P>
-				{#if point.week.start <= today && today <= addDays(point.week.start, 6)}<P
+				{#if metric === 'overall'}<Div
+						class="mt-3 space-y-2 text-[13px]"
+						aria-label="Overall progress breakdown"
+					>
+						{#each point.components ?? [] as component (component.metric)}<P
+								class="flex flex-wrap justify-between gap-2"
+							>
+								<Strong class="font-medium">
+									{metrics.find((item) => item.id === component.metric)?.label}
+								</Strong><Span class="text-gray-600 dark:text-gray-400">
+									{component.progress.percent === null
+										? component.progress.actual === null
+											? 'Upcoming'
+											: 'Nothing due yet'
+										: `${percentage(component.progress.percent)}% · ${number(component.progress.actual ?? 0)} / ${number(component.progress.planned)} ${metrics.find((item) => item.id === component.metric)?.unit}`}
+								</Span>
+							</P>{/each}
+						<P class="pt-1 text-gray-600 dark:text-gray-400">
+							Equal-weight average of categories due so far, each capped at 100%. Extra mileage
+							cannot cover missed strength or climbing.
+						</P>
+					</Div>{:else}<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
+						{point.actual === null ? 'No actual progress yet' : `${amount(point.actual)} logged`} / {amount(
+							point.planned
+						)} planned{point.week.start <= today && today <= addDays(point.week.start, 6)
+							? ` through ${formatDate(today)}`
+							: ''}
+					</P>{/if}
+				{#if metric !== 'overall' && point.week.start <= today && today <= addDays(point.week.start, 6)}<P
 						class="mt-1 text-[13px] text-gray-600 dark:text-gray-400"
 					>
 						Full-week goal: {amount(point.fullPlanned)}

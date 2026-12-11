@@ -20,6 +20,7 @@
 		Strong
 	} from 'sveltewind/components';
 	import { ChevronLeft, ChevronRight, Check } from 'sveltewind/icons';
+	import { activitySummary } from '#lib/training/training-load.js';
 	import {
 		addDays,
 		dateKey,
@@ -36,13 +37,15 @@
 		today,
 		entries,
 		onLog,
-		onGuide
+		onGuide,
+		onAddWalk
 	}: {
 		weeks: Week[];
 		today: string;
 		entries: Record<string, Entry>;
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
+		onAddWalk: (date: string) => void;
 	} = $props();
 	const isValidDate = (value: string | null): value is string =>
 		Boolean(
@@ -53,9 +56,27 @@
 		);
 	const requestedDate = $derived(isBrowser ? page.url.searchParams.get('date') : null);
 	const selectedDate = $derived(isValidDate(requestedDate) ? requestedDate : today);
-	const sessions = $derived(
-		weeks.flatMap((week) => week.sessions).filter((session) => session.date === selectedDate)
-	);
+	const sessions = $derived([
+		...weeks.flatMap((week) => week.sessions).filter((session) => session.date === selectedDate),
+		...Object.entries(entries)
+			.filter(
+				([id, entry]) =>
+					entry.date === selectedDate &&
+					entry.kind === 'run' &&
+					id.includes('-activity-') &&
+					!weeks.some((week) => week.sessions.some((session) => session.id === id))
+			)
+			.map(([id, entry]): Session => ({
+				id,
+				date: entry.date,
+				title: entry.title,
+				kind: 'run',
+				miles: entry.miles,
+				gain: entry.gain,
+				detail: 'Additional walking session.',
+				surface: entry.surface
+			}))
+	]);
 	const selectedWeek = $derived(
 		weeks.find((week) => week.sessions.some((session) => session.date === selectedDate))
 	);
@@ -120,6 +141,13 @@
 			</A>
 		{/each}
 	</Div>
+	<Button
+		type="button"
+		class="mb-6 rounded-md border border-gray-200 px-4 text-[14px] dark:border-gray-700"
+		onclick={() => onAddWalk(selectedDate)}
+	>
+		Log walk / ruck
+	</Button>
 	{#if requestedDate && !isValidDate(requestedDate)}<P
 			role="status"
 			class="mb-6 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
@@ -138,15 +166,19 @@
 						<Span
 							class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 						>
-							{session.kind === 'strength'
-								? `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
-								: session.kind === 'rest'
-									? 'Recovery'
-									: session.kind === 'race'
-										? 'Race day'
-										: session.surface === 'treadmill'
-											? 'Treadmill run'
-											: 'Outdoor run'}
+							{entry?.activityMode === 'ruck'
+								? 'Ruck'
+								: entry?.activityMode === 'walk'
+									? 'Walk'
+									: session.kind === 'strength'
+										? `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
+										: session.kind === 'rest'
+											? 'Recovery'
+											: session.kind === 'race'
+												? 'Race day'
+												: session.surface === 'treadmill'
+													? 'Treadmill run'
+													: 'Outdoor run'}
 						</Span>
 						<H3 class="text-[18px]">{session.title}</H3>
 					</Div>
@@ -191,6 +223,11 @@
 							: entry.status === 'skipped'
 								? 'Skipped'
 								: `Recorded: ${entry.minutes} min${session.kind === 'run' || session.kind === 'race' ? ` · ${entry.miles} mi · ${entry.gain} ft` : ''}`}
+					</P>{/if}
+				{#if entry && activitySummary(entry)}<P
+						class="mb-3 text-[13px] text-gray-600 dark:text-gray-400"
+					>
+						{activitySummary(entry)}
 					</P>{/if}
 				{#if session.kind === 'strength'}<Button
 						type="button"

@@ -87,6 +87,14 @@ Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (Thi
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
 
+## Walks, rucks, and session load
+
+Use **Log walk / ruck** on Day to record an additional session, or select **Activity** while logging a scheduled run. Record actual miles, ascent, minutes, surface, and whole-session RPE. Rucks also store pack weight in pounds; treadmill walks can use the existing incline-based ascent estimate. Additional sessions remain editable on Day and in the journal, and travel with backups and offline storage.
+
+Session load is **duration in minutes x session RPE**, expressed in arbitrary units (AU). For example, 60 minutes at RPE 6 is 360 AU, versus 180 AU at RPE 3. Rate the complete effort, including the pack and hills. Missing effort stays unknown. Pack weight is recorded separately without an automatic multiplier or conversion to running miles. Rucking contributes actual distance and ascent, but does not complete a kettlebell strength session.
+
+This uses the established [session-RPE approach](https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/). [Load-carriage research](https://pmc.ncbi.nlm.nih.gov/articles/PMC3922835/) shows why extra weight matters; this app does not claim a validated ruck-to-running conversion or estimate calories.
+
 ## Control sizing
 
 Inputs, selects, and buttons default to **3rem (48px)** on both desktop and mobile, including date fields. Explicit compact controls use the shared sveltewind `small` variant (`variants={['small']}`), which is 2.25rem (36px). Avoid local height overrides on standard controls; multiline notes keep their natural height. Chart graphics retain their full plotting height independently of their 3rem buttons.
@@ -100,6 +108,8 @@ The build chart on Week and Full Build has **Bar** and **Line** views. The last 
 ## Progress against the plan
 
 Dashboard and Full Build compare logged training with a horizontal **100% full-plan reference** and an emphasized **Optimized goal zone (100% to under 150%)**. Switch between **Mileage**, **Climbing**, and **Strength**, then select a week to see actual and planned amounts. Percentages use each week's own prescription, so recovery and taper weeks retain the same reference line. Values above 100% remain visible; weeks without a target have no percentage.
+
+**Overall** combines mileage, climbing, and strength as an equal-weight average of completion, with each component capped at 100%. Only categories with a target due through today enter the average; a missed scheduled category counts as zero. The breakdown keeps each component's uncapped percentage and totals visible. This is an app-defined plan-completion score, separate from session load; extra running cannot offset missed strength or climbing.
 
 The current week compares work recorded so far with the sessions scheduled through today, inclusive. A 35-mile week with 5 miles scheduled on day one shows 100% after logging those 5 miles. Targets follow the actual schedule, so rest days do not add mileage and weekend long runs are only due on their scheduled dates. Mileage, climbing, and strength all use this rule. The full-week goal remains visible separately; completed weeks use their full targets, and days with no target due have no percentage. Future weeks stay blank. Only completed, non-note running or strength logs count; skipped workouts, race results, and entries outside the plan dates are excluded. Treadmill ascent uses the saved gain, including explicitly estimated values. Edits to logs or the plan recalculate the chart immediately, and saved progress remains available offline.
 

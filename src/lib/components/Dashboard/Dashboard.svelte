@@ -15,6 +15,7 @@
 	import { ArrowRight, Check } from 'sveltewind/icons';
 	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import { resolve } from '$app/paths';
+	import { activitySummary } from '#lib/training/training-load.js';
 	import {
 		addDays,
 		daysBetween,
@@ -171,7 +172,7 @@
 			>
 				<Div>
 					<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-						Running recorded
+						Distance recorded
 					</Span><P class="mt-2 text-[27px] font-medium tabular-nums">
 						{number(totals.miles)}
 						<Span
@@ -239,7 +240,11 @@
 						(entry.kind === 'run' || entry.kind === 'race')
 							? `${number(entry.miles)} mi · ${number(entry.gain)} ft`
 							: ''}
-					</Span>
+					</Span>{#if activitySummary(entry)}<P
+							class="w-full text-[13px] text-gray-600 dark:text-gray-400"
+						>
+							{activitySummary(entry)}
+						</P>{/if}
 				</Article>{:else}<P
 					class="text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 				>
