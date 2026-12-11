@@ -11,6 +11,7 @@
 		class?: string;
 		children?: Snippet;
 		value?: T;
+		variants?: string[];
 	} = $props();
 </script>
 

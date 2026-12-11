@@ -670,7 +670,7 @@
 					>
 						<Button
 							type="button"
-							class="min-h-11 px-3 font-medium underline"
+							class="px-3 font-medium underline"
 							onclick={() => {
 								if (data.guidedDraft) startGuided(data.guidedDraft.session);
 							}}
@@ -678,7 +678,7 @@
 							Resume guided workout
 						</Button><Button
 							type="button"
-							class="min-h-11 px-3 text-[12px] underline max-[720px]:text-[14px]"
+							class="px-3 text-[12px] underline max-[720px]:text-[14px]"
 							onclick={() => {
 								if (
 									window.confirm(
@@ -720,7 +720,7 @@
 				>
 					<Span>{message}</Span><Button
 						type="button"
-						class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
+						class="icon-button inline-flex min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 						aria-label="Dismiss message"
 						onclick={() => {
 							message = '';
@@ -737,7 +737,7 @@
 						Sample inputs: 25 mi/week, 1,500 ft gain, 10-mile long run, 16 peak running hours, and
 						15 min/mi trail pace. Confirm these before using the suggestions.
 					</Span><A
-						class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+						class="button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 						href={resolve('/settings')}
 					>
 						Set my baseline <ChevronRight size={16} />
@@ -761,7 +761,7 @@
 							<H1 id="settings-title" class="text-[24px]">Race & training baseline</H1>
 						</Div>
 						<A
-							class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
+							class="icon-button inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 							aria-label="Close plan settings"
 							href={resolve('/')}
 						>
@@ -970,7 +970,7 @@
 						<Div class="form-wide col-[1_/_-1]">
 							<Button
 								type="submit"
-								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+								class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 							>
 								Save baseline & rebuild
 							</Button>
@@ -1041,7 +1041,7 @@
 						>
 							<Button
 								type="button"
-								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
+								class="icon-button inline-flex min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 								aria-label="Previous week"
 								disabled={selectedWeek === 0}
 								onclick={() => {
@@ -1059,7 +1059,7 @@
 							</Div>
 							<Button
 								type="button"
-								class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
+								class="icon-button inline-flex min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 								aria-label="Next week"
 								disabled={selectedWeek >= weeks.length - 1}
 								onclick={() => {
@@ -1303,7 +1303,7 @@
 				{:else if view === 'strength'}
 					<A
 						href={resolve('/settings#strength-settings-title')}
-						class="mb-6 inline-flex min-h-11 items-center text-[13px] text-yellow-900 underline max-[720px]:text-[15px] dark:text-yellow-300"
+						class="mb-6 inline-flex min-h-12 items-center text-[13px] text-yellow-900 underline max-[720px]:text-[15px] dark:text-yellow-300"
 					>
 						Configure circuit rounds, weights, and recovery in Settings
 					</A>
@@ -1414,7 +1414,7 @@
 								effort, and notes will live here.
 							</P>
 							<A
-								class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+								class="button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 								href={resolve('/week')}
 							>
 								Open this week
@@ -1510,11 +1510,11 @@
 						</P>{/if}
 				</Div>
 				<Div
-					class="backup-actions flex max-w-80 shrink-0 [flex-wrap:wrap] justify-end gap-2 max-[1200px]:max-w-40 max-[720px]:max-w-[none] max-[720px]:justify-start [&_button]:min-h-9 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[11px] [&_button]:max-[720px]:text-[13px]"
+					class="backup-actions flex max-w-80 shrink-0 [flex-wrap:wrap] justify-end gap-2 max-[1200px]:max-w-40 max-[720px]:max-w-[none] max-[720px]:justify-start [&_button]:min-h-12 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[11px] [&_button]:max-[720px]:text-[13px]"
 				>
 					<Button
 						type="button"
-						class="min-h-11 rounded-md border border-gray-200 bg-white px-3 text-[12px] max-[720px]:text-[14px] dark:border-gray-700 dark:bg-gray-900"
+						class="rounded-md border border-gray-200 bg-white px-3 text-[12px] max-[720px]:text-[14px] dark:border-gray-700 dark:bg-gray-900"
 						disabled={pwa.isChecking}
 						onclick={() => {
 							void checkPwaUpdate(true);
@@ -1524,7 +1524,7 @@
 					</Button>
 					{#if installPrompt && !isInstalled}<Button
 							type="button"
-							class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+							class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 							onclick={() => {
 								void install();
 							}}
@@ -1532,13 +1532,13 @@
 							Install app
 						</Button>{/if}<Button
 						type="button"
-						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+						class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 						onclick={() => download(JSON.stringify(data, null, 2), `ultra-coach-${today}.json`)}
 					>
 						<ArrowDownToLine size={16} />Export backup
 					</Button><Button
 						type="button"
-						class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+						class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 						onclick={() => fileInput?.click()}
 					>
 						<ArrowUpFromLine size={16} />Import backup
@@ -1553,7 +1553,7 @@
 						aria-label="Import training backup"
 					/>{#if unreadableData}<Button
 							type="button"
-							class="button-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+							class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
 							onclick={() => download(unreadableData, 'ultra-coach-recovery.json')}
 						>
 							Download unreadable data
@@ -1623,7 +1623,7 @@
 			</Div>
 			<Button
 				type="button"
-				class="icon-button inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
+				class="icon-button inline-flex min-w-12 items-center justify-center rounded-md border border-solid border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&:hover:not(:disabled)]:bg-gray-100 [&:hover:not(:disabled)]:dark:bg-gray-800"
 				aria-label="Close workout log"
 				onclick={() => (isLogOpen = false)}
 			>
@@ -1668,7 +1668,7 @@
 					<Div class="self-end">
 						<Button
 							type="button"
-							class="min-h-11 rounded-md border border-gray-200 px-3 text-[12px] hover:bg-gray-100 max-[720px]:text-[14px] dark:border-gray-700 hover:dark:bg-gray-800"
+							class="rounded-md border border-gray-200 px-3 text-[12px] hover:bg-gray-100 max-[720px]:text-[14px] dark:border-gray-700 hover:dark:bg-gray-800"
 							disabled={actualMiles <= 0}
 							onclick={() => {
 								isGainEstimated = true;
@@ -1753,7 +1753,7 @@
 					Mark skipped
 				</Button><Button
 					type="submit"
-					class="button-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+					class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 				>
 					Save workout <Check size={16} />
 				</Button>
@@ -1813,7 +1813,7 @@
 	<Div class="flex flex-col gap-3">
 		<Button
 			type="button"
-			class="min-h-12 rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
+			class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
 			onclick={() => {
 				isGuideChoiceOpen = false;
 				if (data.guidedDraft) startGuided(data.guidedDraft.session);
@@ -1823,7 +1823,7 @@
 		</Button>
 		<Button
 			type="button"
-			class="min-h-12 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+			class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
 			onclick={() => {
 				if (!pendingGuideSession) return;
 				changeGuide(createGuide(pendingGuideSession, Date.now(), strengthPreferences));
@@ -1835,7 +1835,7 @@
 		</Button>
 		<Button
 			type="button"
-			class="min-h-11 underline"
+			class="underline"
 			onclick={() => {
 				isGuideChoiceOpen = false;
 			}}

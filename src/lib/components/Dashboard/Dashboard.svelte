@@ -85,7 +85,7 @@
 				</Div>
 				<A
 					href={resolve('/day')}
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
+					class="inline-flex min-h-12 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 				>
 					Open Day <ArrowRight size={16} />
 				</A>
@@ -129,7 +129,7 @@
 					</P>
 					{#if session.kind === 'strength'}<Button
 							type="button"
-							class="mt-4 min-h-11 rounded-md border border-gray-200 px-4 text-[13px] font-medium max-[720px]:text-[15px] dark:border-gray-700"
+							class="mt-4 rounded-md border border-gray-200 px-4 text-[13px] font-medium max-[720px]:text-[15px] dark:border-gray-700"
 							onclick={() => onGuide(session)}
 						>
 							Start guided workout
@@ -137,7 +137,7 @@
 					{#if session.kind !== 'rest'}<Div class="mt-4 flex flex-wrap items-center gap-4">
 							<Button
 								type="button"
-								class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
+								class="inline-flex items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
 								onclick={() => onLog(session)}
 							>
 								{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
@@ -160,7 +160,7 @@
 		<Section aria-labelledby="dashboard-week" class="mb-10">
 			<Div class="mb-5 flex items-center justify-between gap-3">
 				<H2 id="dashboard-week">This week at a glance</H2><A
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
+					class="inline-flex min-h-12 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 					href={resolve('/week')}
 				>
 					View week <ArrowRight size={16} />
@@ -215,7 +215,7 @@
 		<Section aria-labelledby="dashboard-recent">
 			<Div class="mb-4 flex items-center justify-between gap-3">
 				<H2 id="dashboard-recent">Recent training</H2><A
-					class="inline-flex min-h-11 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
+					class="inline-flex min-h-12 items-center gap-2 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 					href={resolve('/journal')}
 				>
 					Journal <ArrowRight size={16} />
@@ -271,12 +271,12 @@
 			>
 				<Strong>{currentWeek.phase}</Strong> · {currentWeek.focus}
 			</P>{/if}<A
-			class="mt-6 flex min-h-11 items-center justify-between gap-3 text-[13px] font-medium max-[720px]:text-[15px]"
+			class="mt-6 flex min-h-12 items-center justify-between gap-3 text-[13px] font-medium max-[720px]:text-[15px]"
 			href={resolve('/build')}
 		>
 			See the full build <ArrowRight size={16} />
 		</A><A
-			class="flex min-h-11 items-center justify-between gap-3 text-[13px] max-[720px]:text-[15px]"
+			class="flex min-h-12 items-center justify-between gap-3 text-[13px] max-[720px]:text-[15px]"
 			href={resolve('/strength')}
 		>
 			Kettlebell workouts <ArrowRight size={16} />

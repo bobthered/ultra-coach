@@ -1,26 +1,26 @@
-// Literal utilities let Tailwind include chart heights without inline styles.
+// Container units size graphics against the plot independently of the 3rem button.
 const heights = [
-	'h-[3%]',
-	'h-[5%]',
-	'h-[10%]',
-	'h-[15%]',
-	'h-[20%]',
-	'h-[25%]',
-	'h-[30%]',
-	'h-[35%]',
-	'h-[40%]',
-	'h-[45%]',
-	'h-[50%]',
-	'h-[55%]',
-	'h-[60%]',
-	'h-[65%]',
-	'h-[70%]',
-	'h-[75%]',
-	'h-[80%]',
-	'h-[85%]',
-	'h-[90%]',
-	'h-[95%]',
-	'h-[100%]'
+	'h-[3cqh]',
+	'h-[5cqh]',
+	'h-[10cqh]',
+	'h-[15cqh]',
+	'h-[20cqh]',
+	'h-[25cqh]',
+	'h-[30cqh]',
+	'h-[35cqh]',
+	'h-[40cqh]',
+	'h-[45cqh]',
+	'h-[50cqh]',
+	'h-[55cqh]',
+	'h-[60cqh]',
+	'h-[65cqh]',
+	'h-[70cqh]',
+	'h-[75cqh]',
+	'h-[80cqh]',
+	'h-[85cqh]',
+	'h-[90cqh]',
+	'h-[95cqh]',
+	'h-[100cqh]'
 ] as const;
 
 export const chartBarHeight = (miles: number, peakMiles: number) =>

@@ -97,7 +97,7 @@
 		</Div>
 		<Button
 			type="button"
-			class="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-20 inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+			class="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-20 inline-flex min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
 			aria-label="Save progress and close guide"
 			onclick={onClose}
 		>
@@ -174,7 +174,7 @@
 				>
 					<Button
 						type="button"
-						class="min-h-12 px-3 underline"
+						class="px-3 underline"
 						disabled={recordPage === 0}
 						onclick={() => recordPage--}
 					>
@@ -183,7 +183,7 @@
 						{recordPage + 1} / {Math.max(1, Math.ceil(draft.records.length / 3))}
 					</Span><Button
 						type="button"
-						class="min-h-12 px-3 underline"
+						class="px-3 underline"
 						disabled={(recordPage + 1) * 3 >= draft.records.length}
 						onclick={() => recordPage++}
 					>
@@ -192,7 +192,7 @@
 				</Div>
 				<Button
 					type="button"
-					class="min-h-12 shrink-0 rounded-md bg-yellow-400 px-4 font-medium text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
+					class="shrink-0 rounded-md bg-yellow-400 px-4 font-medium text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
 					disabled={completed === 0}
 					onclick={onReview}
 				>
@@ -232,7 +232,7 @@
 				<Div class="flex shrink-0 justify-center gap-3">
 					{#if remaining > 0}<Button
 							type="button"
-							class="inline-flex min-h-12 items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+							class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
 							onclick={draft.status === 'running' ? pause : start}
 						>
 							{#if draft.status === 'running'}<Pause size={16} />Pause{:else}<Play
@@ -241,7 +241,7 @@
 						</Button>{/if}
 					<Button
 						type="button"
-						class="min-h-12 rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
+						class="rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
 						onclick={() => onChange(nextGuideSet(draft))}
 					>
 						{remaining > 0 ? 'Skip rest' : 'Next set'}
@@ -338,7 +338,7 @@
 									</Strong>
 									{#if remaining > 0}<Button
 											type="button"
-											class="inline-flex min-h-12 items-center gap-2 rounded-md border border-gray-200 px-3 dark:border-gray-700"
+											class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 dark:border-gray-700"
 											onclick={draft.status === 'running' ? pause : start}
 										>
 											{#if draft.status === 'running'}<Pause size={16} />Pause timer{:else}<Play
@@ -350,7 +350,7 @@
 									<Button
 										type="button"
 										aria-label="Reset timer"
-										class="inline-flex min-h-12 min-w-12 items-center justify-center"
+										class="inline-flex min-w-12 items-center justify-center"
 										onclick={() =>
 											onChange({
 												...draft,
@@ -370,20 +370,20 @@
 				>
 					<Button
 						type="button"
-						class="min-h-12 px-2 text-[13px] underline"
+						class="px-2 text-[13px] underline"
 						onclick={() => (isSettings = !isSettings)}
 					>
 						{isSettings ? 'Back to exercise' : 'Workout settings'}
 					</Button>
 					{#if !isSettings}<Button
 							type="button"
-							class="min-h-12 px-2 text-[14px] text-gray-600 underline dark:text-gray-400"
+							class="px-2 text-[14px] text-gray-600 underline dark:text-gray-400"
 							onclick={() => finishSet(true)}
 						>
 							Skip set
 						</Button><Button
 							type="button"
-							class="min-h-12 rounded-md bg-yellow-400 px-6 font-medium text-gray-950"
+							class="rounded-md bg-yellow-400 px-6 font-medium text-gray-950"
 							onclick={() => finishSet()}
 						>
 							Complete

@@ -87,6 +87,10 @@ Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (Thi
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
 
+## Control sizing
+
+Inputs, selects, and buttons default to **3rem (48px)** on both desktop and mobile, including date fields. Explicit compact controls use the shared sveltewind `small` variant (`variants={['small']}`), which is 2.25rem (36px). Avoid local height overrides on standard controls; multiline notes keep their natural height. Chart graphics retain their full plotting height independently of their 3rem buttons.
+
 ## Weekly view
 
 `/week` keeps running RPE, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.

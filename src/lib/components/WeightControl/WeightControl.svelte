@@ -28,7 +28,7 @@
 		<Button
 			type="button"
 			aria-label="Decrease weight by 5 lb"
-			class="min-h-12 shrink-0 rounded-md border border-gray-200 px-3 font-medium dark:border-gray-700"
+			class="shrink-0 rounded-md border border-gray-200 px-3 font-medium dark:border-gray-700"
 			disabled={(value ?? 0) <= 0}
 			onclick={() => onChange(adjustWeight(value, unit, -1))}
 		>
@@ -55,7 +55,7 @@
 		<Button
 			type="button"
 			aria-label="Increase weight by 5 lb"
-			class="min-h-12 shrink-0 rounded-md bg-yellow-400 px-3 font-medium text-gray-950"
+			class="shrink-0 rounded-md bg-yellow-400 px-3 font-medium text-gray-950"
 			disabled={(value ?? 0) >= 1000}
 			onclick={() => onChange(adjustWeight(value, unit, 1))}
 		>

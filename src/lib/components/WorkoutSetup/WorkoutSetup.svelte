@@ -89,13 +89,14 @@
 					{#each workout?.exercises ?? [] as item, index (item.name)}
 						<Button
 							type="button"
-							class="min-h-12 rounded-md border border-gray-200 px-2 py-1 text-left text-[14px] leading-tight dark:border-gray-700"
+							title={item.name}
+							class="rounded-md border border-gray-200 px-2 py-1 text-left text-[14px] leading-tight dark:border-gray-700"
 							onclick={() => {
 								selected = index;
 								isWeights = true;
 							}}
 						>
-							<Span class="block font-medium">{index + 1}. {item.name}</Span><Span
+							<Span class="block truncate font-medium">{index + 1}. {item.name}</Span><Span
 								class="text-[12px] text-gray-600 dark:text-gray-400"
 							>
 								{item.dose}
@@ -120,7 +121,7 @@
 			/>
 			<Button
 				type="button"
-				class="min-h-12 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
 				onclick={() => (isWeights = false)}
 			>
 				Back to plan
@@ -129,7 +130,7 @@
 	{/if}
 	<Button
 		type="submit"
-		class="min-h-12 shrink-0 rounded-md bg-yellow-400 px-5 text-[16px] font-medium text-gray-950"
+		class="shrink-0 rounded-md bg-yellow-400 px-5 text-[16px] font-medium text-gray-950"
 	>
 		Begin Workout
 	</Button>

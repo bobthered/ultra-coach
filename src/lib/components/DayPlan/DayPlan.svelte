@@ -112,7 +112,7 @@
 	<Div class="mb-6 flex flex-wrap gap-2" aria-label="Quick dates">
 		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: formatDate( dayAfterTomorrow, { weekday: 'long' } ), date: dayAfterTomorrow }] as shortcut (shortcut.label)}
 			<A
-				class={`inline-flex min-h-11 items-center rounded-md border px-4 text-[13px] max-[720px]:text-[15px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
+				class={`inline-flex min-h-12 items-center rounded-md border px-4 text-[13px] max-[720px]:text-[15px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
 				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
 				aria-current={selectedDate === shortcut.date ? 'date' : undefined}
 			>
@@ -194,14 +194,14 @@
 					</P>{/if}
 				{#if session.kind === 'strength'}<Button
 						type="button"
-						class="mr-3 mb-3 min-h-11 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
+						class="mr-3 mb-3 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
 						onclick={() => onGuide(session)}
 					>
 						Start guided workout
 					</Button>{/if}
 				{#if session.kind !== 'rest'}<Button
 						type="button"
-						class="inline-flex min-h-11 items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
+						class="inline-flex items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
 						onclick={() => onLog(session)}
 					>
 						{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit

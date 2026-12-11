@@ -105,7 +105,7 @@
 					type="button"
 					aria-pressed={metric === item.id}
 					onclick={() => (metric = item.id)}
-					class={`min-h-11 rounded-md px-3 text-[14px] font-medium ${metric === item.id ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
+					class={` rounded-md px-3 text-[14px] font-medium ${metric === item.id ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
 				>
 					{item.label}
 				</Button>{/each}
@@ -266,7 +266,7 @@
 			</Div>{/if}
 	</Div>
 	<Details class="mt-4 border-t border-gray-200 pt-3 text-[13px] dark:border-gray-700">
-		<Summary class="min-h-11 content-center text-gray-600 dark:text-gray-400">
+		<Summary class="min-h-12 content-center text-gray-600 dark:text-gray-400">
 			Progress categories
 		</Summary><Ol class="mt-2 grid gap-2 min-[700px]:grid-cols-2">
 			{#each progressCategories as item (item.id)}<Li

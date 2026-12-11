@@ -66,7 +66,7 @@
 			class="session-details mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400"
 		>
 			<Summary
-				class="min-h-11 cursor-pointer py-2 marker:text-yellow-900 dark:marker:text-yellow-300"
+				class="min-h-12 cursor-pointer py-2 marker:text-yellow-900 dark:marker:text-yellow-300"
 			>
 				<Span>{shortDescription}</Span><Span class="ml-2 text-[14px] underline">Details</Span>
 			</Summary>
@@ -78,20 +78,20 @@
 	>
 		{#if session.kind === 'strength'}<Button
 				type="button"
-				class="min-h-11 rounded-md border border-gray-200 px-3 text-[15px] dark:border-gray-700"
+				class="rounded-md border border-gray-200 px-3 text-[15px] dark:border-gray-700"
 				onclick={() => onPreview(session)}
 			>
 				View exercises
 			</Button><Button
 				type="button"
-				class="min-h-11 rounded-md bg-yellow-400 px-3 text-[15px] font-medium text-gray-950"
+				class="rounded-md bg-yellow-400 px-3 text-[15px] font-medium text-gray-950"
 				onclick={() => onGuide(session)}
 			>
 				Start guide
 			</Button>{/if}
 		{#if session.kind !== 'rest'}<Button
 				type="button"
-				class={`log-button inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[15px] ${entry?.status === 'done' ? 'is-done border-yellow-900 bg-yellow-50 dark:border-yellow-300 dark:bg-yellow-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}
+				class={`log-button inline-flex items-center gap-2 rounded-md border px-3 text-[15px] ${entry?.status === 'done' ? 'is-done border-yellow-900 bg-yellow-50 dark:border-yellow-300 dark:bg-yellow-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}
 				onclick={() => onLog(session)}
 			>
 				{#if entry?.isNoteOnly}Edit notes{:else if entry?.status === 'done'}<Check

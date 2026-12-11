@@ -32,7 +32,7 @@
 			Movement guide · follow the technique cues
 		</P><Button
 			type="button"
-			class="min-h-11 shrink-0 px-2 text-[12px] underline max-[720px]:text-[14px]"
+			class="shrink-0 px-2 text-[12px] underline max-[720px]:text-[14px]"
 			onclick={() => {
 				isPlaying = !isPlaying;
 			}}

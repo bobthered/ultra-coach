@@ -87,7 +87,7 @@
 					type="button"
 					aria-pressed={chartType === type}
 					onclick={() => setChartType(type as ChartType)}
-					class={`min-h-10 rounded-md px-4 text-[14px] font-medium ${chartType === type ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
+					class={` rounded-md px-4 text-[14px] font-medium ${chartType === type ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
 				>
 					{type === 'bar' ? 'Bar' : 'Line'}
 				</Button>{/each}
@@ -101,7 +101,7 @@
 		</Div>
 		<Div
 			bind:element={plot}
-			class="chart-plot relative h-36 min-w-0 flex-1 border-b border-gray-200 [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-200)_50%_)] max-[720px]:h-32 min-[1600px]:h-44 dark:border-gray-700 dark:[background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-700)_50%_)]"
+			class="chart-plot [container-type:size] relative h-36 min-w-0 flex-1 border-b border-gray-200 [background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-200)_50%_)] max-[720px]:h-32 min-[1600px]:h-44 dark:border-gray-700 dark:[background:repeating-linear-gradient(_to_top,_transparent_0,_transparent_calc(50%_-_1px),_var(--color-gray-700)_50%_)]"
 		>
 			{#if chartType === 'line'}
 				<Svg
@@ -140,18 +140,20 @@
 				</Svg>
 			{/if}
 			<Div
-				class={`bars grid h-full auto-cols-fr grid-flow-col ${chartType === 'bar' ? 'gap-2 max-[720px]:gap-1 max-[480px]:gap-[3px]' : ''}`}
+				class={`bars grid h-full auto-cols-fr grid-flow-col items-end ${chartType === 'bar' ? 'gap-2 max-[720px]:gap-1 max-[480px]:gap-[3px]' : ''}`}
 			>
 				{#each weeks as item (item.index)}<Button
 						type="button"
-						class={`${chartType === 'bar' ? 'chart-bar' : 'chart-point'} ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''} relative flex h-full min-w-0 flex-col items-stretch justify-end border-0 bg-transparent p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-1/2 [&_>_small]:-translate-x-1/2 [&_>_small]:font-mono [&_>_small]:text-[11px] [&_>_small]:text-gray-600 [&_>_small]:dark:text-gray-400 ${chartType === 'bar' ? '[&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-t-sm [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500 [&.is-recovery_>_span]:bg-gray-300 [&.is-recovery_>_span]:dark:bg-gray-700 [&.is-selected_>_span]:bg-yellow-400 [&.is-selected_>_span]:dark:bg-yellow-400 [&.is-selected:hover_>_span]:bg-yellow-400 [&.is-selected:hover_>_span]:dark:bg-yellow-400 [&:hover_>_span]:bg-gray-900 [&:hover_>_span]:dark:bg-gray-100' : 'hover:bg-gray-100/40 focus-visible:bg-yellow-50/40 dark:hover:bg-gray-800/40 dark:focus-visible:bg-yellow-950/40'}`}
+						class={`${chartType === 'bar' ? 'chart-bar' : 'chart-point'} ${item.index === selectedWeek ? 'is-selected' : ''} ${item.phase === 'Recovery' ? 'is-recovery' : ''} relative flex min-w-0 flex-col items-stretch justify-end border-0 bg-transparent p-0 [&_>_small]:absolute [&_>_small]:top-[calc(100%_+_8px)] [&_>_small]:left-1/2 [&_>_small]:-translate-x-1/2 [&_>_small]:font-mono [&_>_small]:text-[11px] [&_>_small]:text-gray-600 [&_>_small]:dark:text-gray-400 ${chartType === 'bar' ? '[&_>_span]:absolute [&_>_span]:bottom-0 [&_>_span]:block [&_>_span]:min-h-[3px] [&_>_span]:w-full [&_>_span]:rounded-t-sm [&_>_span]:bg-gray-400 [&_>_span]:dark:bg-gray-500 [&.is-recovery_>_span]:bg-gray-300 [&.is-recovery_>_span]:dark:bg-gray-700 [&.is-selected_>_span]:bg-yellow-400 [&.is-selected_>_span]:dark:bg-yellow-400 [&.is-selected:hover_>_span]:bg-yellow-400 [&.is-selected:hover_>_span]:dark:bg-yellow-400 [&:hover_>_span]:bg-gray-900 [&:hover_>_span]:dark:bg-gray-100' : 'hover:bg-gray-100/40 focus-visible:bg-yellow-50/40 dark:hover:bg-gray-800/40 dark:focus-visible:bg-yellow-950/40'}`}
 						aria-label={`Week ${item.index + 1}: ${item.miles} miles, ${item.phase}`}
 						aria-pressed={item.index === selectedWeek}
 						onclick={() => {
 							selectedWeek = item.index;
 						}}
 					>
-						{#if chartType === 'bar'}<Span class={chartBarHeight(item.miles, peak)} />{/if}<Small>
+						{#if chartType === 'bar'}<Span class={chartBarHeight(item.miles, peak)} />{:else}<Span
+								class="absolute inset-x-0 bottom-0 h-[100cqh] hover:bg-gray-100/40 dark:hover:bg-gray-800/40"
+							/>{/if}<Small>
 							{item.index === 0 || (item.index + 1) % 4 === 0 || item.index === weeks.length - 1
 								? item.index + 1
 								: ''}
