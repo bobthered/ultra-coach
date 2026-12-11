@@ -32,14 +32,16 @@
 		type HeartRateSettings,
 		type TrainingLoadGoals
 	} from '#lib/training/training-load.js';
-	import { addDays, formatDate, type Entry } from '#lib/training/training.js';
+	import { addDays, formatDate, type Entry, type Week } from '#lib/training/training.js';
 	let {
+		weeks = [],
 		entries,
 		today,
 		settings,
 		goals = {},
 		onGoalsChange
 	}: {
+		weeks?: Week[];
 		entries: Record<string, Entry>;
 		today: string;
 		settings?: HeartRateSettings;
@@ -49,10 +51,10 @@
 	let selectedDate = $state('');
 	const history = $derived(loadHistory(entries, today, settings));
 	const series = $derived(
-		weeklyLoadHistory(entries, today, selectedDate || today, goals, settings)
+		weeklyLoadHistory(entries, today, selectedDate || today, goals, settings, weeks)
 	);
 	const week = $derived(series[11]);
-	let goalDraft = $derived<number | undefined>(week.goal ?? undefined);
+	let goalDraft = $derived<number | undefined>(goals[week.start]);
 	let error = $state('');
 	let message = $state('');
 	const inspectWeek = (date: string) => {
@@ -92,6 +94,11 @@
 	<P class="mt-1 mb-5 text-[14px] text-gray-600 dark:text-gray-400">
 		Cardiovascular work over time · average-HR TRIMP estimates.
 	</P>
+	{#if !settings}<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
+			To compare recorded load with the plan, set your resting/max HR in
+			<A href={resolve('/settings/heart-rate')} class="underline">Heart rate settings</A>
+			and log duration and average HR for each workout.
+		</P>{/if}
 	<Div class="mb-5 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
 		<Div class="rounded-md bg-gray-50 p-3 dark:bg-gray-950" data-testid="load-recent">
 			<P class="text-[13px] text-gray-600 dark:text-gray-400">Last 7 days</P><P
@@ -177,8 +184,8 @@
 			</Span><Span class="inline-flex items-center gap-2">
 				<Span class="h-3 w-3 rounded-sm bg-gray-400" />Partial HR data
 			</Span><Span class="inline-flex items-center gap-2">
-				<Span class="w-5 border-t-2 border-dashed border-violet-600 dark:border-violet-300" />Saved
-				weekly goal
+				<Span class="w-5 border-t-2 border-dashed border-violet-600 dark:border-violet-300" />Plan /
+				weekly override
 			</Span>
 		</Div>
 		<Div class="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2" data-testid="load-history-chart">
@@ -192,7 +199,7 @@
 					viewBox={`0 0 ${width} ${height}`}
 					class="h-full w-full"
 					role="img"
-					aria-label="Twelve weeks of known HR training load and saved weekly goals; exact values are in Weekly load data."
+					aria-label="Twelve weeks of known HR training load and planned targets; exact values are in Weekly load data."
 				>
 					{#each [0, ceiling / 2, ceiling] as value (value)}<Line
 							x1="0"
@@ -260,10 +267,14 @@
 			</Span>
 		</P>
 		<P class="mt-1 text-[13px] text-gray-600 dark:text-gray-400">
-			{week.measured}/{week.workouts} logged workouts with usable HR{week.isPartial
+			{week.goalSource === 'plan'
+				? 'Estimated plan target. '
+				: week.goalSource === 'override'
+					? 'Weekly override. '
+					: ''}{week.measured}/{week.workouts} logged workouts with usable HR{week.isPartial
 				? ' · partial load'
 				: ''}. {week.due === null
-				? 'No load goal set.'
+				? 'No plan target for this week.'
 				: `${number(week.due)} TRIMP due through today (${week.daysDue}/7 days).${week.percent === null ? '' : ` Known load is ${number(week.percent)}% of that pace.`}`}
 		</P>
 		<Form
@@ -291,7 +302,7 @@
 					step="1"
 					increment={25}
 					bind:value={goalDraft}
-					placeholder="No goal"
+					placeholder="Use plan target"
 				/><Button type="submit" class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950">
 					Save load goal
 				</Button>
@@ -318,9 +329,9 @@
 				</P>{/if}
 		</Form>
 		<P class="mt-3 text-[13px] text-gray-600 dark:text-gray-400">
-			Optional goal for this calendar week only; leave blank and save to clear. Use your history or
-			a coach's target. Goal pace is spread evenly across 7 days. Recovery and taper weeks can have
-			lower goals.
+			The plan supplies a target from scheduled workouts. An optional override applies to this week
+			only; leave blank and save to restore the plan. Plan targets follow sessions due so far;
+			overrides use an even seven-day pace.
 		</P>
 	</Div>
 	<Details class="mt-5 border-t border-gray-200 pt-2 dark:border-gray-700">

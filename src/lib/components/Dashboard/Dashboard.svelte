@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { planProgress } from '#lib/training/progress.js';
 	import TrainingLoad from '#lib/components/TrainingLoad/TrainingLoad.svelte';
 	import {
 		A,
@@ -70,6 +71,9 @@
 	);
 	const totals = $derived(recordedTotals(weeklyEntries));
 	const lifts = $derived(weeklyEntries.filter((entry) => entry.kind === 'strength').length);
+	const weeklyHr = $derived(
+		currentWeek ? planProgress([currentWeek], entries, today, 'load', heartRateSettings)[0] : null
+	);
 	const plannedLifts = $derived(
 		currentWeek?.sessions.filter((session) => session.kind === 'strength').length ?? 0
 	);
@@ -181,7 +185,7 @@
 				</A>
 			</Div>
 			<Div
-				class="dashboard-week grid grid-cols-3 gap-5 border-y border-gray-200 py-6 max-[480px]:grid-cols-1 dark:border-gray-700"
+				class="dashboard-week grid grid-cols-2 gap-5 border-y border-gray-200 py-6 max-[480px]:grid-cols-1 min-[1000px]:grid-cols-4 dark:border-gray-700"
 			>
 				<Div>
 					<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
@@ -222,17 +226,32 @@
 							/ {plannedLifts} sessions
 						</Span>
 					</P>
+				</Div><Div>
+					<Span class="text-[13px] text-gray-600 dark:text-gray-400">Training load recorded</Span><P
+						class="mt-2 text-[27px] font-medium tabular-nums"
+					>
+						{weeklyHr?.actual === null || weeklyHr?.actual === undefined
+							? '-'
+							: number(weeklyHr.actual)}<Span
+							class="text-[13px] font-normal text-gray-600 dark:text-gray-400"
+						>
+							/ {number(currentWeek?.plannedLoad ?? 0)} TRIMP
+						</Span>
+					</P>{#if weeklyHr?.isPartial}<P class="text-[13px] text-gray-600 dark:text-gray-400">
+							Partial HR data
+						</P>{/if}
 				</Div>
 			</Div>
 		</Section>
 		<TrainingLoad
+			{weeks}
 			{entries}
 			{today}
 			settings={heartRateSettings}
 			goals={trainingLoadGoals}
 			onGoalsChange={onLoadGoalsChange}
 		/>
-		<ProgressChart {weeks} {entries} {today} />
+		<ProgressChart {weeks} {entries} {today} settings={heartRateSettings} />
 		<Section aria-labelledby="dashboard-recent">
 			<Div class="mb-4 flex items-center justify-between gap-3">
 				<H2 id="dashboard-recent">Recent training</H2><A

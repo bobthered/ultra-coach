@@ -64,6 +64,8 @@
 				</Span>
 			{:else if session.kind === 'strength'}<Strong>{rounds} circuit rounds</Strong><Span>
 					{session.strengthStyle === 'support' ? 'Light support' : '2–3 reps in reserve'}
+				</Span>{/if}{#if session.plannedLoad !== undefined && session.plannedLoad > 0}<Span>
+					{session.plannedLoad.toLocaleString('en-US')} TRIMP target
 				</Span>{/if}
 		</Div>
 		<Details

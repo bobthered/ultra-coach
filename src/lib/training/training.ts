@@ -7,6 +7,8 @@ import {
 import { isGuidedDraft, isGuidedSummary, type GuidedDraft, type GuidedSummary } from './guided.ts';
 import { isStrengthSettings, type StrengthSettings } from './strength-settings.ts';
 export type Profile = {
+	plannedRunHrr?: number;
+	plannedStrengthHrr?: number;
 	raceName: string;
 	raceMiles: number;
 	raceGain: number;
@@ -31,6 +33,9 @@ export type Profile = {
 };
 
 export type Session = {
+	plannedLoad?: number;
+	plannedMinutes?: number;
+	plannedHrr?: number;
 	id: string;
 	date: string;
 	title: string;
@@ -45,6 +50,8 @@ export type Session = {
 };
 
 export type Week = {
+	plannedLoad?: number;
+	loadGoalSource?: 'plan' | 'override';
 	index: number;
 	start: string;
 	phase: string;
@@ -144,6 +151,12 @@ const isNumberInRange = (value: unknown, min: number, max: number): value is num
 	typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 
 export const profileError = (profile: Profile): string => {
+	if (
+		[profile.plannedRunHrr, profile.plannedStrengthHrr].some(
+			(value) => value !== undefined && !isNumberInRange(value, 10, 90)
+		)
+	)
+		return 'Planned HR intensity must be 10–90% of heart-rate reserve.';
 	if (!['outdoor', 'treadmill'].includes(profile.weekdayRunMode))
 		return 'Choose a weekday running surface.';
 	if (!isNumberInRange(profile.treadmillMaxIncline, 0, 30))

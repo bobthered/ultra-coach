@@ -58,7 +58,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(history.getByTestId('load-baseline')).toContainText('419.3');
 			await history.getByRole('button', { name: 'Use 28-day average', exact: true }).click();
 			await expect(history.getByLabel('Weekly HR-load goal')).toHaveValue('419');
-			await expect(history.getByTestId('load-week-goal')).toHaveCount(0);
+			await expect(history.getByTestId('load-week-goal')).toHaveCount(1);
 			await history.getByLabel('Weekly HR-load goal').fill('700');
 			await history.getByRole('button', { name: 'Save load goal', exact: true }).click();
 			await expect(history.getByTestId('load-week-summary')).toContainText('700 weekly goal');
@@ -108,7 +108,9 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(history.getByLabel('Weekly HR-load goal')).toHaveValue('350');
 			await history.getByLabel('Weekly HR-load goal').fill('');
 			await history.getByRole('button', { name: 'Save load goal', exact: true }).click();
-			await expect(history.getByTestId('load-week-summary')).toContainText('No load goal set.');
+			await expect(history.getByTestId('load-week-summary')).toContainText(
+				'Estimated plan target.'
+			);
 			const backup = parseBackup(
 				await page.evaluate(() => localStorage.getItem('ultra-coach.training.v1')!)
 			);

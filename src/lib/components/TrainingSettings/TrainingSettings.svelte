@@ -286,6 +286,42 @@
 						</P>{/if}
 				</Div>{/if}
 			<Details class="mt-4 text-[14px] text-gray-600 dark:text-gray-400">
+				<Summary class="min-h-12 cursor-pointer py-3">Training-load assumptions</Summary><P
+					class="mb-4"
+				>
+					Estimated TRIMP uses scheduled running time at your trail pace, circuit rounds/rest, and
+					expected whole-session HR reserve. These are planning assumptions, not measured HR.
+					Recovery/support sessions use 10 percentage points less; uphill sessions use 10 more.
+					Circuit reps assume 4 seconds each.
+				</P><Div class="grid gap-5 min-[640px]:grid-cols-2">
+					<NumberInput
+						label="Planned run intensity - % HR reserve"
+						min="10"
+						max="90"
+						step="1"
+						value={profile.plannedRunHrr ?? 55}
+						onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
+							if (event.currentTarget.validity.valid && event.currentTarget.value !== '')
+								profile.plannedRunHrr = event.currentTarget.valueAsNumber;
+						}}
+					/><NumberInput
+						label="Planned strength intensity - % HR reserve"
+						min="10"
+						max="90"
+						step="1"
+						value={profile.plannedStrengthHrr ?? 40}
+						onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
+							if (event.currentTarget.validity.valid && event.currentTarget.value !== '')
+								profile.plannedStrengthHrr = event.currentTarget.valueAsNumber;
+						}}
+					/>
+				</Div><P class="mt-3">
+					Defaults are 55% for running and 40% for strength. Adjust using your expected average HR:
+					(average - resting HR) / (maximum - resting HR) x 100. HR estimates do not replace the
+					separate strength target.
+				</P>
+			</Details>
+			<Details class="mt-4 text-[14px] text-gray-600 dark:text-gray-400">
 				<Summary class="min-h-12 cursor-pointer py-3">
 					How targets are calculated
 				</Summary><PlanRecommendation {profile} /><P

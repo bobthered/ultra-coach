@@ -1,4 +1,4 @@
-import { addDays, daysBetween, mondayOf, type Entry } from './training.ts';
+import { addDays, daysBetween, mondayOf, type Entry, type Week } from './training.ts';
 import {
 	sessionTrainingLoad,
 	type HeartRateSettings,
@@ -71,21 +71,35 @@ export const weeklyLoadHistory = (
 	today: string,
 	selectedDate: string,
 	goals: TrainingLoadGoals = {},
-	settings?: HeartRateSettings
+	settings?: HeartRateSettings,
+	plans: Week[] = []
 ) => {
 	const selectedWeek = mondayOf(selectedDate);
 	return Array.from({ length: 12 }, (_, index) => {
 		const start = addDays(selectedWeek, (index - 11) * 7);
 		const end = addDays(start, 6);
-		const goal = goals[start] ?? null;
+		const plan = plans.find((week) => week.start === start);
+		const goal = goals[start] ?? plan?.plannedLoad ?? null;
+		const goalSource =
+			goals[start] !== undefined ? 'override' : plan?.plannedLoad !== undefined ? 'plan' : 'none';
 		const daysDue = Math.min(7, Math.max(0, daysBetween(start, today) + 1));
-		const due = goal === null ? null : round((goal * daysDue) / 7);
+		const due =
+			goal === null
+				? null
+				: goalSource === 'plan'
+					? round(
+							plan!.sessions
+								.filter((session) => session.date <= today)
+								.reduce((sum, session) => sum + (session.plannedLoad ?? 0), 0)
+						)
+					: round((goal * daysDue) / 7);
 		const observed = loadWindow(entries, start, end, today, settings);
 		return {
 			start,
 			end,
 			...observed,
 			goal,
+			goalSource,
 			due,
 			daysDue,
 			percent:

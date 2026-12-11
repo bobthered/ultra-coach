@@ -1,6 +1,8 @@
-import { addDays, type Entry, type Week } from './training.ts';
+import { loadWindow } from './load-history.ts';
+import type { HeartRateSettings } from './training-load.ts';
+import { daysBetween, addDays, type Entry, type Week } from './training.ts';
 
-export type ComponentMetric = 'miles' | 'gain' | 'strength';
+export type ComponentMetric = 'miles' | 'gain' | 'strength' | 'load';
 export type ProgressMetric = ComponentMetric | 'overall';
 export const progressCategories = [
 	{ id: 'excessive', label: 'Excessive', minimum: 150, range: '150% and above' },
@@ -21,6 +23,7 @@ export type PlanProgress = {
 	fullPlanned: number;
 	actual: number | null;
 	percent: number | null;
+	isPartial?: boolean;
 	components?: { metric: ComponentMetric; progress: PlanProgress }[];
 };
 
@@ -29,31 +32,67 @@ export const planProgress = (
 	weeks: Week[],
 	entries: Record<string, Entry>,
 	today: string,
-	metric: ProgressMetric
+	metric: ProgressMetric,
+	settings?: HeartRateSettings
 ): PlanProgress[] => {
 	if (metric === 'overall') {
-		const metrics = ['miles', 'gain', 'strength'] as const;
-		const series = metrics.map((component) => planProgress(weeks, entries, today, component));
+		const metrics: ComponentMetric[] = [
+			'miles',
+			'gain',
+			'strength',
+			...(weeks.some((week) => week.plannedLoad !== undefined) ? ['load' as const] : [])
+		];
+		const series = metrics.map((component) =>
+			planProgress(weeks, entries, today, component, settings)
+		);
 		return weeks.map((week, index) => {
 			const components = metrics.map((component, componentIndex) => ({
 				metric: component,
 				progress: series[componentIndex][index]
 			}));
-			const due = components.filter((component) => component.progress.percent !== null);
-			const percent = due.length
-				? due.reduce((sum, component) => sum + Math.min(100, component.progress.percent!), 0) /
-					due.length
-				: null;
+			const due = components.filter((component) => component.progress.planned > 0);
+			const isPartial =
+				week.start <= today && due.some((component) => component.progress.percent === null);
+			const percent =
+				week.start <= today && due.length && !isPartial
+					? due.reduce((sum, component) => sum + Math.min(100, component.progress.percent!), 0) /
+						due.length
+					: null;
 			return {
 				week,
 				components,
+				isPartial,
 				planned: due.length ? 100 : 0,
 				fullPlanned: components.some((component) => component.progress.fullPlanned > 0) ? 100 : 0,
-				actual: week.start > today ? null : (percent ?? 0),
+				actual: week.start > today || isPartial ? null : (percent ?? 0),
 				percent
 			};
 		});
 	}
+	if (metric === 'load')
+		return weeks.map((week) => {
+			const fullPlanned = week.plannedLoad ?? 0;
+			const daysDue = Math.min(7, Math.max(0, daysBetween(week.start, today) + 1));
+			const due =
+				week.loadGoalSource === 'override'
+					? (fullPlanned * daysDue) / 7
+					: week.sessions
+							.filter((session) => session.date <= today)
+							.reduce((sum, session) => sum + (session.plannedLoad ?? 0), 0);
+			const planned = Math.round(due * 10) / 10;
+			const observed = loadWindow(entries, week.start, addDays(week.start, 6), today, settings);
+			const actual =
+				week.start > today ? null : (observed.total ?? (observed.workouts === 0 ? 0 : null));
+			return {
+				week,
+				fullPlanned,
+				planned,
+				actual,
+				isPartial: observed.isPartial,
+				percent:
+					actual !== null && planned > 0 && !observed.isPartial ? (actual / planned) * 100 : null
+			};
+		});
 	const dates = weeks.flatMap((week) => week.sessions.map((session) => session.date)).sort();
 	const start = dates[0] ?? weeks[0]?.start ?? today;
 	const end = dates.at(-1) ?? today;

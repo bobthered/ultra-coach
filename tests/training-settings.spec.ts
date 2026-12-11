@@ -51,6 +51,15 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await targets.getByLabel('Desired peak').fill('65');
 			await targets.getByLabel('Peak weekly gain').fill('9000');
 			await expect(page.getByLabel('Suggested plan summary')).toHaveCount(0);
+			await targets.getByText('Training-load assumptions', { exact: true }).click();
+			const runIntensity = targets.getByLabel('Planned run intensity - % HR reserve', {
+				exact: true
+			});
+			await expect(runIntensity).toHaveValue('55');
+			await runIntensity.fill('60');
+			await targets
+				.getByLabel('Planned strength intensity - % HR reserve', { exact: true })
+				.fill('45');
 			for (const viewport of [
 				{ width: 390, height: 844 },
 				{ width: 1440, height: 1000 }
@@ -77,6 +86,13 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			expect(saved.profile.treadmillMaxIncline).toBe(15);
 			expect(saved.profile.peakMiles).toBe(65);
 			expect(saved.profile.peakGain).toBe(9000);
+			expect(saved.profile.plannedRunHrr).toBe(60);
+			expect(saved.profile.plannedStrengthHrr).toBe(45);
+			await page.goto('/settings/training');
+			await page.getByText('Training-load assumptions', { exact: true }).click();
+			await expect(
+				page.getByLabel('Planned run intensity - % HR reserve', { exact: true })
+			).toHaveValue('60');
 		} finally {
 			await browser.close();
 		}

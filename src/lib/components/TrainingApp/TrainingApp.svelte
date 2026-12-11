@@ -1,4 +1,6 @@
 <script lang="ts">
+	import WeeklyPlanTargets from '#lib/components/WeeklyPlanTargets/WeeklyPlanTargets.svelte';
+	import { withPlanLoad } from '#lib/training/plan-load.js';
 	import { installation, type InstallPrompt } from '#lib/state/installation.svelte.js';
 	import SettingsIndex from '#lib/components/SettingsIndex/SettingsIndex.svelte';
 	import TrainingSettings from '#lib/components/TrainingSettings/TrainingSettings.svelte';
@@ -24,7 +26,6 @@
 	import StrengthSettings from '#lib/components/StrengthSettings/StrengthSettings.svelte';
 	import {
 		rememberedSettings,
-		configuredStrengthSession,
 		type StrengthSettings as StrengthPreferences
 	} from '#lib/training/strength-settings.js';
 	import {
@@ -240,12 +241,7 @@
 	});
 
 	const weeks = $derived(
-		buildPlan(data.profile).map((week) => ({
-			...week,
-			sessions: week.sessions.map((session) =>
-				configuredStrengthSession(session, strengthPreferences)
-			)
-		}))
+		withPlanLoad(buildPlan(data.profile), data.profile, strengthPreferences, data.trainingLoadGoals)
 	);
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
 	const daysToRace = $derived(daysBetween(today, data.profile.raceDate));
@@ -1039,15 +1035,24 @@
 					</Div>
 				{/if}
 				{#if view === 'week'}<TreadmillGuide profile={data.profile} />{/if}
-				{#if view === 'week' || view === 'season'}<BuildChart {weeks} bind:selectedWeek />{/if}
+				{#if view === 'week' || view === 'season'}<WeeklyPlanTargets {week} /><BuildChart
+						{weeks}
+						bind:selectedWeek
+					/>{/if}
 				{#if view === 'season'}<TrainingLoad
+						{weeks}
 						entries={data.entries}
 						{today}
 						settings={data.heartRateSettings}
 						goals={data.trainingLoadGoals}
 						onGoalsChange={(trainingLoadGoals: TrainingLoadGoals) =>
 							persist({ ...data, trainingLoadGoals })}
-					/><ProgressChart {weeks} entries={data.entries} {today} />{/if}
+					/><ProgressChart
+						{weeks}
+						entries={data.entries}
+						{today}
+						settings={data.heartRateSettings}
+					/>{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
 						trainingLoadGoals={data.trainingLoadGoals}
@@ -1209,7 +1214,7 @@
 								<Tr>
 									<Th>Week</Th><Th>Dates</Th><Th>Focus</Th><Th>Running</Th><Th>Gain</Th><Th>
 										Strength
-									</Th><Th></Th>
+									</Th><Th>HR load</Th><Th></Th>
 								</Tr>
 							</Thead><Tbody>
 								{#each weeks as item (item.index)}<Tr
@@ -1222,7 +1227,7 @@
 												+ {number(data.profile.raceMiles)} race{/if}
 										</Td><Td>{number(item.gain)} ft</Td><Td>
 											{item.sessions.filter((session) => session.kind === 'strength').length} sessions
-										</Td><Td>
+										</Td><Td>{number(item.plannedLoad ?? 0)} TRIMP</Td><Td>
 											<A
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												aria-label={`Open week ${item.index + 1}`}
