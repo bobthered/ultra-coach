@@ -424,11 +424,8 @@ test('Day shows today, other dates, full exercises, and shared logging without a
 	await expect(page.getByText('Kettlebell split squat', { exact: true })).toBeVisible();
 	await expect(page.getByText('Controlled step-down', { exact: true })).toBeVisible();
 	await expect(page.getByTestId('day-workouts')).toContainText('2 sets');
-	await page.getByRole('link', { name: 'Saturday', exact: true }).click();
-	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-12');
-	await expect(
-		page.getByRole('heading', { name: 'Long trail run / hike', exact: true })
-	).toBeVisible();
+	await page.getByRole('link', { name: 'Friday', exact: true }).click();
+	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-11');
 	await page.goBack();
 	await expect(page.getByLabel('Training date')).toHaveValue('2026-12-10');
 	await page.getByLabel('Training date').fill('2026-12-12');

@@ -15,7 +15,7 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Guided strength circuits with 22 original animated movement illustrations, one-tap completion, optional work timers, rest timers, and local resume.
 - Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
-- A Day page with a date picker, Today/Tomorrow/Saturday shortcuts, full kettlebell exercise details, and shared workout logging.
+- A Day page with a date picker, Today/Tomorrow/day-after-tomorrow shortcuts, full kettlebell exercise details, and shared workout logging.
 - Local storage with validated JSON backup export/import for manual device transfers.
 - An installable PWA with an offline app shell, app icons, and an update prompt.
 - A responsive yellow-accented interface that follows the device's light/dark setting.
@@ -103,7 +103,7 @@ Progress labels use the plan-completion percentage: **Excessive** at 150% and ab
 
 ## Day view
 
-`/day` selects today in the device's local timezone. Previous/next controls, the date picker, and Today/Tomorrow/Saturday links update the URL without refreshing. `/day?date=2026-12-12` can be bookmarked or shared. Invalid dates fall back to today; dates outside the plan show an empty state rather than another day's workouts. The default today refreshes on focus and once per minute across midnight.
+`/day` selects today in the device's local timezone. Previous/next controls, the date picker, and Today/Tomorrow/day-after-tomorrow links update the URL without refreshing. `/day?date=2026-12-12` can be bookmarked or shared. Invalid dates fall back to today; dates outside the plan show an empty state rather than another day's workouts. The third shortcut always selects two days from today and uses that weekday as its label (Friday shows Sunday; Saturday shows Monday). The default today refreshes on focus and once per minute across midnight.
 
 Runs include planned distance, ascent, surface, and effort guidance. Strength sessions expand the assigned workout into exercise names, doses, sets, and technique cues. Logging uses the same session IDs as the weekly schedule and journal, so completing a workout here does not create a second record.
 

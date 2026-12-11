@@ -59,7 +59,7 @@
 	const selectedWeek = $derived(
 		weeks.find((week) => week.sessions.some((session) => session.date === selectedDate))
 	);
-	const saturday = $derived(addDays(today, (6 - parseDate(today).getDay() + 7) % 7 || 7));
+	const dayAfterTomorrow = $derived(addDays(today, 2));
 	const dayHref = (date: string) => `${resolve('/day')}?date=${date}`;
 </script>
 
@@ -110,7 +110,7 @@
 		</Div>
 	</Div>
 	<Div class="mb-6 flex flex-wrap gap-2" aria-label="Quick dates">
-		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: 'Saturday', date: saturday }] as shortcut (shortcut.label)}
+		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: formatDate( dayAfterTomorrow, { weekday: 'long' } ), date: dayAfterTomorrow }] as shortcut (shortcut.label)}
 			<A
 				class={`inline-flex min-h-11 items-center rounded-md border px-4 text-[13px] max-[720px]:text-[15px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
 				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
