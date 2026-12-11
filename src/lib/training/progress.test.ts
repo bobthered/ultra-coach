@@ -37,7 +37,7 @@ const log = (date: string, patch: Partial<Entry> = {}): Entry => ({
 	miles: 10,
 	gain: 500,
 	minutes: 90,
-	rpe: null,
+
 	notes: '',
 	...patch
 });

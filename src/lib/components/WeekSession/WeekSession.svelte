@@ -17,7 +17,7 @@
 		onGuide: (session: Session) => void;
 		onPreview: (session: Session) => void;
 	} = $props();
-	const rpe = $derived(session.detail.match(/RPE\s+\d+(?:[–-]\d+)?/)?.[0]);
+
 	const shortDescription = $derived(
 		session.kind === 'strength'
 			? (strengthWorkouts.find((workout) => workout.id === session.workout)?.name ??
@@ -56,7 +56,11 @@
 			{#if session.kind === 'run' || session.kind === 'race'}<Strong>
 					{session.miles} mi
 				</Strong><Span>{session.gain.toLocaleString('en-US')} ft gain</Span><Span>
-					{rpe ?? 'RPE · race effort'}
+					{session.kind === 'race'
+						? 'Race effort'
+						: session.title.includes('Uphill')
+							? 'Uphill intervals'
+							: 'Easy aerobic'}
 				</Span>
 			{:else if session.kind === 'strength'}<Strong>{rounds} circuit rounds</Strong><Span>
 					{session.strengthStyle === 'support' ? 'Light support' : '2–3 reps in reserve'}

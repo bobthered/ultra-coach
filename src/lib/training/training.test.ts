@@ -60,7 +60,7 @@ void test('treadmill ascent estimates use actual belt miles and grade; old backu
 				miles: 5,
 				gain: 1318,
 				minutes: 60,
-				rpe: 4,
+
 				notes: 'Indoor run',
 				surface: 'treadmill',
 				treadmillIncline: 5,
@@ -158,7 +158,7 @@ void test('backup validation round-trips logs and rejects corrupt records', () =
 				miles: 4.2,
 				gain: 300,
 				minutes: 55,
-				rpe: 3,
+
 				notes: 'Felt good'
 			}
 		}
@@ -356,7 +356,7 @@ void test('legacy cached workouts become local entries without duplicate mileage
 					miles: 5,
 					gain: 800,
 					minutes: 70,
-					rpe: 4,
+
 					notes: 'Felt good'
 				}
 			},
@@ -368,7 +368,7 @@ void test('legacy cached workouts become local entries without duplicate mileage
 	assert.equal(Object.keys(data.entries).length, 1);
 	assert.deepEqual(recordedTotals(Object.values(data.entries)), { miles: 6, gain: 900 });
 	assert.equal(data.entries['2026-12-09-run'].notes, 'Felt good');
-	assert.equal(data.entries['2026-12-09-run'].rpe, 4);
+	assert.equal('rpe' in data.entries['2026-12-09-run'], false);
 	assert.equal('activities' in data, false);
 	assert.equal('stravaAthleteId' in data, false);
 	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
@@ -388,7 +388,7 @@ void test('cached workouts preserve unknown effort and orphan notes do not count
 					miles: 10,
 					gain: 500,
 					minutes: 60,
-					rpe: 3,
+
 					notes: 'Keep this note',
 					isImportedNote: true
 				}
@@ -408,7 +408,7 @@ void test('cached workouts preserve unknown effort and orphan notes do not count
 	);
 	assert.equal(data.entries['2026-12-08-run'].isNoteOnly, true);
 	assert.equal('isImportedNote' in data.entries['2026-12-08-run'], false);
-	assert.equal(data.entries['2026-12-09-run'].rpe, null);
+	assert.equal('rpe' in data.entries['2026-12-09-run'], false);
 	assert.deepEqual(recordedTotals(Object.values(data.entries)), { miles: 4, gain: 1200 });
 	assert.deepEqual(parseBackup(JSON.stringify(data)), data);
 });

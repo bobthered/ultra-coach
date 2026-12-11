@@ -49,7 +49,7 @@ const entry = (date: string, patch: Partial<Entry> = {}): Entry => ({
 	miles: 0,
 	gain: 0,
 	minutes: 60,
-	rpe: 3,
+
 	notes: '',
 	...patch
 });

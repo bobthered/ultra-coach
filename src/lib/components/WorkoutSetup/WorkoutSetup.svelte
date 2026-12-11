@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Button, Div, Form, H3, Input, Label, P, Span } from 'sveltewind/components';
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
+	import { Button, Div, Form, H3, P, Span } from 'sveltewind/components';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import { strengthWorkouts } from '#lib/training/strength.js';
 	import type { GuidedDraft } from '#lib/training/guided.js';
@@ -32,8 +33,10 @@
 		>
 			<Div>
 				<Div class="grid grid-cols-3 gap-2">
-					<Label class="text-[13px]">
-						Rounds<Input
+					<Div class="text-[13px]">
+						<NumberInput
+							label="Rounds"
+							isCompact
 							aria-label="Sets / circuit rounds"
 							type="number"
 							min="1"
@@ -41,7 +44,7 @@
 							step="1"
 							required
 							value={draft.session.sets ?? 2}
-							onchange={(event) => {
+							onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
 								const input = event.currentTarget;
 								if (input.validity.valid && input.value !== '') {
 									const sets = Number(input.value);
@@ -49,9 +52,11 @@
 								}
 							}}
 						/>
-					</Label>
-					<Label class="text-[13px]">
-						Exercise rest<Input
+					</Div>
+					<Div class="text-[13px]">
+						<NumberInput
+							label="Exercise rest"
+							isCompact
 							aria-label="Rest between exercises · seconds"
 							type="number"
 							min="0"
@@ -59,11 +64,14 @@
 							step="1"
 							required
 							value={draft.exerciseRestSeconds ?? draft.restSeconds}
-							onchange={(event) => changeRest('exerciseRestSeconds', event.currentTarget)}
+							onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+								changeRest('exerciseRestSeconds', event.currentTarget)}
 						/>
-					</Label>
-					<Label class="text-[13px]">
-						Round rest<Input
+					</Div>
+					<Div class="text-[13px]">
+						<NumberInput
+							label="Round rest"
+							isCompact
 							aria-label="Rest between sets / rounds · seconds"
 							type="number"
 							min="0"
@@ -71,9 +79,10 @@
 							step="1"
 							required
 							value={draft.restSeconds}
-							onchange={(event) => changeRest('restSeconds', event.currentTarget)}
+							onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+								changeRest('restSeconds', event.currentTarget)}
 						/>
-					</Label>
+					</Div>
 				</Div>
 				<P class="text-[12px] text-gray-600 dark:text-gray-400">
 					Rest in seconds. Complete every movement, then repeat.

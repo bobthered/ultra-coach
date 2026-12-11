@@ -1,9 +1,16 @@
 <script lang="ts">
+	import HeartRateSettings from '#lib/components/HeartRateSettings/HeartRateSettings.svelte';
+	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import Title from '#lib/components/Title/Title.svelte';
 	import Meta from '#lib/components/Meta/Meta.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import DayPlan from '#lib/components/DayPlan/DayPlan.svelte';
-	import { activitySummary, sessionTrainingLoad } from '#lib/training/training-load.js';
+	import {
+		activitySummary,
+		sessionTrainingLoad,
+		type HeartRateSettings as HeartRateProfile
+	} from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
 	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
@@ -183,14 +190,24 @@
 	let actualMiles = $state(0);
 	let actualGain = $state(0);
 	let actualMinutes = $state(0);
-	let actualRpe = $state<number | undefined>(3);
 	let notes = $state('');
 	let logError = $state('');
 	let actualSurface = $state<'outdoor' | 'treadmill'>('outdoor');
 	let actualActivity = $state<'run' | 'walk' | 'ruck'>('run');
 	let actualPackWeight = $state(0);
+	let actualAverageHeartRate = $state<number | undefined>();
 	const liveLoad = $derived(
-		sessionTrainingLoad({ status: 'done', minutes: actualMinutes, rpe: actualRpe ?? null })
+		sessionTrainingLoad(
+			{
+				status: 'done',
+				minutes: actualMinutes,
+				averageHeartRate: actualAverageHeartRate,
+				heartRateReference:
+					data.heartRateSettings ??
+					(activeSession ? data.entries[activeSession.id]?.heartRateReference : undefined)
+			},
+			data.heartRateSettings
+		)
 	);
 	let actualIncline = $state(0);
 	let isGainEstimated = $state(false);
@@ -363,15 +380,12 @@
 		actualSurface = entry?.surface ?? session.surface ?? 'outdoor';
 		actualActivity = entry?.activityMode ?? 'run';
 		actualPackWeight = entry?.packWeightLb ?? 0;
+		actualAverageHeartRate = entry?.averageHeartRate;
 		actualIncline = entry?.treadmillIncline ?? 0;
 		isGainEstimated = entry?.isGainEstimated ?? false;
 		actualMiles = entry?.miles ?? 0;
 		actualGain = entry?.gain ?? 0;
 		actualMinutes = entry?.minutes ?? 0;
-		actualRpe =
-			entry?.activityMode === 'ruck' || entry?.activityMode === 'walk'
-				? (entry.rpe ?? undefined)
-				: (entry?.rpe ?? 3);
 		notes = entry?.notes ?? '';
 		logError = '';
 		isLogOpen = true;
@@ -390,7 +404,6 @@
 			surface: 'outdoor'
 		});
 		actualActivity = 'ruck';
-		actualRpe = undefined;
 	};
 	const saveLog = (status: Entry['status']) => {
 		if (!activeSession) return;
@@ -402,16 +415,11 @@
 			actualGain > 100000 ||
 			actualMinutes < 0 ||
 			actualMinutes > 10000 ||
-			(status === 'done' &&
-				(actualRpe === undefined ||
-					!Number.isFinite(actualRpe) ||
-					actualRpe < 1 ||
-					actualRpe > 10)) ||
 			(actualSurface === 'treadmill' &&
 				(!Number.isFinite(actualIncline) || actualIncline < 0 || actualIncline > 30))
 		) {
 			logError =
-				'Enter valid non-negative totals, effort from 1–10, and treadmill incline from 0–30% when applicable.';
+				'Enter valid non-negative totals, and treadmill incline from 0–30% when applicable.';
 			return;
 		}
 		if (status === 'done' && !isNoteOnlyLog && actualMinutes <= 0) {
@@ -428,6 +436,16 @@
 			logError = 'Enter a pack weight greater than 0 and no more than 300 lb.';
 			return;
 		}
+		if (
+			status === 'done' &&
+			actualAverageHeartRate !== undefined &&
+			(!Number.isInteger(actualAverageHeartRate) ||
+				actualAverageHeartRate < 30 ||
+				actualAverageHeartRate > 250)
+		) {
+			logError = 'Enter an average heart rate from 30 to 250 bpm, or leave it blank.';
+			return;
+		}
 		const isDistanceSession = activeSession.kind === 'run' || activeSession.kind === 'race';
 		const entry: Entry = {
 			...(isNoteOnlyLog ? { isNoteOnly: true } : {}),
@@ -438,8 +456,21 @@
 			miles: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualMiles : 0,
 			gain: status === 'done' && isDistanceSession && !isNoteOnlyLog ? actualGain : 0,
 			minutes: status === 'done' && !isNoteOnlyLog ? actualMinutes : 0,
-			rpe: status === 'done' ? (actualRpe ?? null) : null,
+
 			notes,
+			...(status === 'done' && !isNoteOnlyLog && actualAverageHeartRate !== undefined
+				? {
+						averageHeartRate: actualAverageHeartRate,
+						...((data.heartRateSettings ?? data.entries[activeSession.id]?.heartRateReference)
+							? {
+									heartRateReference: {
+										...(data.heartRateSettings ??
+											data.entries[activeSession.id]?.heartRateReference)!
+									}
+								}
+							: {})
+					}
+				: {}),
 			...(pendingGuided && activeSession.kind === 'strength' && status === 'done'
 				? { guided: pendingGuided }
 				: {}),
@@ -449,7 +480,8 @@
 						activityMode: actualActivity,
 						...(actualActivity === 'ruck' &&
 						Number.isFinite(actualPackWeight) &&
-						actualPackWeight > 0
+						actualPackWeight > 0 &&
+						actualPackWeight <= 300
 							? { packWeightLb: actualPackWeight }
 							: {}),
 						...(actualSurface === 'treadmill'
@@ -831,9 +863,9 @@
 								<Option value="outdoor">Outdoors</Option>
 							</Select>
 						</Label>
-						<Label>
-							Treadmill maximum incline · %
-							<Input
+						<Div>
+							<NumberInput
+								label="Treadmill maximum incline · %"
 								type="number"
 								min="0"
 								max="30"
@@ -841,7 +873,7 @@
 								bind:value={draft.treadmillMaxIncline}
 								required
 							/>
-						</Label>
+						</Div>
 						<P
 							class="form-wide col-span-full text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 						>
@@ -857,8 +889,9 @@
 								required
 							/>
 						</Label>
-						<Label>
-							Race distance · mi<Input
+						<Div>
+							<NumberInput
+								label="Race distance · mi"
 								type="number"
 								min="3"
 								max="200"
@@ -866,9 +899,10 @@
 								bind:value={draft.raceMiles}
 								required
 							/>
-						</Label>
-						<Label>
-							Race elevation gain · ft<Input
+						</Div>
+						<Div>
+							<NumberInput
+								label="Race elevation gain · ft"
 								type="number"
 								min="0"
 								max="100000"
@@ -876,7 +910,7 @@
 								bind:value={draft.raceGain}
 								required
 							/>
-						</Label>
+						</Div>
 						<Label>
 							Running days / week<Select bind:value={draft.runDays}>
 								<Option value={4}>4 · Tue, Thu, Sat, Sun</Option><Option value={5}>
@@ -911,8 +945,9 @@
 								</Option>
 							</Select>
 						</Label>
-						<Label>
-							Peak run / hike hours available<Input
+						<Div>
+							<NumberInput
+								label="Peak run / hike hours available"
 								type="number"
 								min="1"
 								max="60"
@@ -920,9 +955,10 @@
 								bind:value={draft.peakRunHours}
 								required
 							/>
-						</Label>
-						<Label>
-							Typical trail pace · min/mi<Input
+						</Div>
+						<Div>
+							<NumberInput
+								label="Typical trail pace · min/mi"
 								type="number"
 								min="5"
 								max="40"
@@ -930,13 +966,14 @@
 								bind:value={draft.trailPace}
 								required
 							/>
-						</Label>
+						</Div>
 						<Label>
 							Plan start<Input type="date" bind:value={draft.startDate} required />
 						</Label><Label>
 							Race date<Input type="date" bind:value={draft.raceDate} required />
-						</Label><Label>
-							Current weekly miles<Input
+						</Label><Div>
+							<NumberInput
+								label="Current weekly miles"
 								type="number"
 								min="5"
 								max="100"
@@ -944,8 +981,9 @@
 								bind:value={draft.weeklyMiles}
 								required
 							/>
-						</Label><Label>
-							Current weekly gain · ft<Input
+						</Div><Div>
+							<NumberInput
+								label="Current weekly gain · ft"
 								type="number"
 								min="0"
 								max="30000"
@@ -953,25 +991,28 @@
 								bind:value={draft.weeklyGain}
 								required
 							/>
-						</Label><Label>
-							Recent longest run · mi<Input
+						</Div><Div>
+							<NumberInput
+								label="Recent longest run · mi"
 								type="number"
 								min="1"
 								max="40"
 								bind:value={draft.longestRun}
 								required
 							/>
-						</Label>{#if draft.targetMode === 'manual'}<Label>
-								Desired peak · mi/week<Input
+						</Div>{#if draft.targetMode === 'manual'}<Div>
+								<NumberInput
+									label="Desired peak · mi/week"
 									type="number"
 									min="5"
 									max="100"
 									bind:value={draft.peakMiles}
 									required
 								/>
-							</Label>
-							<Label>
-								Peak weekly gain · ft<Input
+							</Div>
+							<Div>
+								<NumberInput
+									label="Peak weekly gain · ft"
 									type="number"
 									min="0"
 									max="50000"
@@ -979,10 +1020,11 @@
 									bind:value={draft.peakGain}
 									required
 								/>
-							</Label>{/if}
+							</Div>{/if}
 						<Div class="form-wide col-[1_/_-1]"><PlanRecommendation profile={draft} /></Div>
-						<Label>
-							Build progression · %<Input
+						<Div>
+							<NumberInput
+								label="Build progression · %"
 								type="number"
 								min="0"
 								max="8"
@@ -990,7 +1032,7 @@
 								bind:value={draft.growthPercent}
 								required
 							/>
-						</Label>
+						</Div>
 						<Label class="form-wide col-[1_/_-1]">
 							Available kettlebells<Input
 								type="text"
@@ -1023,6 +1065,11 @@
 						</Div>
 					</Form>
 				</Section>
+				<HeartRateSettings
+					settings={data.heartRateSettings}
+					onChange={(heartRateSettings: HeartRateProfile | undefined) =>
+						persist({ ...data, heartRateSettings })}
+				/>
 				<StrengthSettings
 					settings={strengthPreferences}
 					onChange={(strengthSettings: StrengthPreferences) =>
@@ -1169,6 +1216,7 @@
 						profile={data.profile}
 						{weeks}
 						entries={data.entries}
+						heartRateSettings={data.heartRateSettings}
 						{today}
 						onLog={openLog}
 						onGuide={startGuided}
@@ -1264,8 +1312,8 @@
 							>
 								<H3>Keep the easy days easy</H3>
 								<P>
-									RPE 3–4 means full sentences. Hike the steep stuff. Mileage and gain are ceilings;
-									choose time and recovery over forcing both.
+									Keep easy runs at conversational effort. Hike the steep stuff. Mileage and gain
+									are ceilings; choose time and recovery over forcing both.
 								</P>
 							</Section>
 							<Section
@@ -1287,6 +1335,7 @@
 						onLog={openLog}
 						onGuide={startGuided}
 						onAddWalk={addWalk}
+						heartRateSettings={data.heartRateSettings}
 					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
 					<Div
@@ -1482,7 +1531,7 @@
 												? 'Skipped'
 												: entry.isNoteOnly
 													? 'Personal note'
-													: `${entry.minutes} min · ${entry.rpe === null ? 'effort not recorded' : `RPE ${entry.rpe}`}`}
+													: `${entry.minutes} min`}
 										</Span>
 									</Div>
 									<Div>
@@ -1497,10 +1546,10 @@
 														: ''}{number(entry.miles)} mi · {number(entry.gain)} ft gain{entry.isGainEstimated
 													? ' · estimated ascent'
 													: ''}
-											</P>{/if}{#if activitySummary(entry)}<P
+											</P>{/if}{#if activitySummary(entry, data.heartRateSettings)}<P
 												class="mt-2 text-[13px] text-gray-600 dark:text-gray-400"
 											>
-												{activitySummary(entry)}
+												{activitySummary(entry, data.heartRateSettings)}
 											</P>{/if}{#if entry.notes}<P
 												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 											>
@@ -1705,38 +1754,42 @@
 			class="log-form grid grid-cols-2 gap-5"
 		>
 			{#if !isNoteOnlyLog && (activeSession.kind === 'run' || activeSession.kind === 'race')}
-				<Label class="col-span-full">
-					Activity<Select aria-label="Activity" bind:value={actualActivity}>
-						<Option value="run">Run / trail run-hike</Option><Option value="walk">
-							Walk
-						</Option><Option value="ruck">Ruck / weighted walk</Option>
-					</Select>
-				</Label>
-				{#if actualActivity === 'ruck'}<Label class="col-span-full">
-						Pack weight · lb<Input
+				<ChoiceTabs
+					label="Activity"
+					bind:value={actualActivity}
+					options={[
+						{ value: 'run', title: 'Run' },
+						{ value: 'walk', title: 'Walk' },
+						{ value: 'ruck', title: 'Ruck' }
+					]}
+				/>
+				{#if actualActivity === 'ruck'}<Div class="col-span-full">
+						<NumberInput
+							label="Pack weight · lb"
 							type="number"
 							min="0.1"
 							max="300"
 							step="0.1"
+							increment={5}
 							bind:value={actualPackWeight}
 							required
 						/>
-					</Label>{/if}
-				<Label class="col-span-full">
-					Actual surface
-					<Select
-						aria-label="Actual surface"
-						bind:value={actualSurface}
-						onchange={() => {
-							isGainEstimated = false;
-						}}
-					>
-						<Option value="outdoor">Outdoors</Option><Option value="treadmill">Treadmill</Option>
-					</Select>
-				</Label>
+					</Div>{/if}
+				<ChoiceTabs
+					label="Actual surface"
+					bind:value={actualSurface}
+					options={[
+						{ value: 'outdoor', title: 'Outdoors' },
+						{ value: 'treadmill', title: 'Treadmill' }
+					]}
+					onChange={() => {
+						isGainEstimated = false;
+					}}
+				/>
 				{#if actualSurface === 'treadmill'}
-					<Label>
-						Average incline · %<Input
+					<Div>
+						<NumberInput
+							label="Average incline · %"
 							type="number"
 							min="0"
 							max="30"
@@ -1744,7 +1797,7 @@
 							bind:value={actualIncline}
 							required
 						/>
-					</Label>
+					</Div>
 					<Div class="self-end">
 						<Button
 							type="button"
@@ -1767,8 +1820,9 @@
 					</P>
 				{/if}
 			{/if}
-			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<Label>
-						Actual distance · mi<Input
+			{#if !isNoteOnlyLog}{#if activeSession.kind === 'run' || activeSession.kind === 'race'}<Div>
+						<NumberInput
+							label="Actual distance · mi"
 							type="number"
 							min="0"
 							max="200"
@@ -1776,8 +1830,9 @@
 							bind:value={actualMiles}
 							required
 						/>
-					</Label><Label>
-						Actual elevation gain · ft<Input
+					</Div><Div>
+						<NumberInput
+							label="Actual elevation gain · ft"
 							type="number"
 							min="0"
 							max="100000"
@@ -1788,8 +1843,9 @@
 							}}
 							required
 						/>
-					</Label>{/if}<Label>
-					Duration · minutes<Input
+					</Div>{/if}<Div>
+					<NumberInput
+						label="Duration · minutes"
 						type="number"
 						min="1"
 						max="10000"
@@ -1797,36 +1853,35 @@
 						bind:value={actualMinutes}
 						required
 					/>
-				</Label>{/if}<Label>
-				Effort · RPE 1–10<Input
-					type="number"
-					min="1"
-					max="10"
-					step="1"
-					value={actualRpe ?? ''}
-					oninput={(event) => {
-						const value = event.currentTarget.valueAsNumber;
-						actualRpe = Number.isFinite(value) ? value : undefined;
-					}}
-					required
-				/>
-			</Label>{#if !isNoteOnlyLog}<P
+				</Div>{/if}{#if !isNoteOnlyLog}<Div class="col-span-full">
+					<NumberInput
+						label="Average heart rate - bpm (optional)"
+						min="30"
+						max="250"
+						step="1"
+						bind:value={actualAverageHeartRate}
+						placeholder="Not recorded"
+					/>
+				</Div><P class="col-span-full text-[13px] text-gray-600 dark:text-gray-400">
+					HR load uses duration, average HR, and your resting/max HR. Missing HR data leaves load
+					unavailable; you can still save the workout.
+				</P><P
 					data-testid="session-load-preview"
 					class="col-span-full text-[13px] text-gray-600 dark:text-gray-400"
 				>
 					{liveLoad === null
-						? 'Enter duration and effort to calculate session load.'
-						: `Session load: ${number(liveLoad)} AU (minutes × RPE).`}
+						? 'HR load unavailable. Add duration and average HR, and set valid resting/max HR in Settings. Average HR must fall between your resting and max HR.'
+						: `HR load: ${number(liveLoad)} TRIMP (average-HR estimate).`}
 					{actualActivity === 'ruck'
-						? 'Include pack weight and hills in your overall effort rating. Actual miles and ascent count; rucking does not complete a strength session.'
-						: 'Rate the effort of the whole session.'}
+						? 'Rucking trains loaded endurance. HR reflects cardiovascular demand; pack weight and dedicated strength records track different demands.'
+						: 'Average-HR estimates can smooth out intervals and underrepresent muscular or downhill stress.'}
 					<A
-						href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/"
+						href="https://www.firstbeat.com/en/science-and-physiology/training-load-and-trimp/"
 						target="_blank"
 						rel="noreferrer"
 						class="underline"
 					>
-						About session-RPE
+						About HR-based TRIMP
 					</A>
 				</P>{/if}<Label class="form-wide col-[1_/_-1]">
 				Notes<Textarea

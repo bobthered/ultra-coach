@@ -11,7 +11,7 @@ test('week keeps metrics visible, expands coaching notes, and previews strength 
 		.locator('.session')
 		.filter({ has: page.locator('.session-mark.run') })
 		.first();
-	await expect(run.locator('.session-metrics')).toContainText(/RPE \d/);
+	await expect(run.locator('.session-metrics')).toContainText(/Easy aerobic|Uphill intervals/);
 	await expect(run.locator('.session-metrics')).toContainText('mi');
 	await expect(run.locator('.session-metrics')).toContainText('ft gain');
 	await expect(run.locator('.session-full-details')).toBeHidden();

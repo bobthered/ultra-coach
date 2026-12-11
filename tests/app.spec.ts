@@ -392,7 +392,10 @@ test('treadmill settings and explicitly estimated ascent survive page navigation
 	await page.getByRole('link', { name: 'This week', exact: true }).click();
 	await expect(page.locator('.schedule')).toContainText('Treadmill: aim for about');
 	await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
-	await expect(page.getByLabel('Actual surface')).toHaveValue('treadmill');
+	await expect(page.getByRole('tab', { name: 'Treadmill', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await page.getByLabel('Actual distance').fill('5');
 	await page.getByLabel('Average incline').fill('5');
 	await page.getByRole('button', { name: 'Use incline estimate' }).click();

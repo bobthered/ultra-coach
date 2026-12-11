@@ -15,7 +15,7 @@
 	import { ArrowRight, Check } from 'sveltewind/icons';
 	import ProgressChart from '#lib/components/ProgressChart/ProgressChart.svelte';
 	import { resolve } from '$app/paths';
-	import { activitySummary } from '#lib/training/training-load.js';
+	import { activitySummary, type HeartRateSettings } from '#lib/training/training-load.js';
 	import {
 		addDays,
 		daysBetween,
@@ -30,6 +30,7 @@
 		profile,
 		weeks,
 		entries,
+		heartRateSettings,
 		today,
 		onLog,
 		onGuide
@@ -37,6 +38,7 @@
 		profile: Profile;
 		weeks: Week[];
 		entries: Record<string, Entry>;
+		heartRateSettings?: HeartRateSettings;
 		today: string;
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
@@ -240,10 +242,10 @@
 						(entry.kind === 'run' || entry.kind === 'race')
 							? `${number(entry.miles)} mi · ${number(entry.gain)} ft`
 							: ''}
-					</Span>{#if activitySummary(entry)}<P
+					</Span>{#if activitySummary(entry, heartRateSettings)}<P
 							class="w-full text-[13px] text-gray-600 dark:text-gray-400"
 						>
-							{activitySummary(entry)}
+							{activitySummary(entry, heartRateSettings)}
 						</P>{/if}
 				</Article>{:else}<P
 					class="text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"

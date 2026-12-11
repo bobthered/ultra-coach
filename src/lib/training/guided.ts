@@ -315,7 +315,10 @@ export const recordGuidedWorkout = (data: TrainingData, draft: GuidedDraft): Tra
 		miles: 0,
 		gain: 0,
 		minutes: Math.max(1, Math.ceil((summary.elapsedMs ?? 0) / 60_000)),
-		rpe: previous?.rpe ?? null,
+		...(previous?.averageHeartRate !== undefined
+			? { averageHeartRate: previous.averageHeartRate }
+			: {}),
+		...(previous?.heartRateReference ? { heartRateReference: previous.heartRateReference } : {}),
 		notes: [guideNotes(summary), previous?.notes ? `Previous notes:\n${previous.notes}` : '']
 			.filter(Boolean)
 			.join('\n\n'),

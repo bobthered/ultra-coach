@@ -20,7 +20,7 @@
 		Strong
 	} from 'sveltewind/components';
 	import { ChevronLeft, ChevronRight, Check } from 'sveltewind/icons';
-	import { activitySummary } from '#lib/training/training-load.js';
+	import { activitySummary, type HeartRateSettings } from '#lib/training/training-load.js';
 	import {
 		addDays,
 		dateKey,
@@ -36,6 +36,7 @@
 		weeks,
 		today,
 		entries,
+		heartRateSettings,
 		onLog,
 		onGuide,
 		onAddWalk
@@ -43,6 +44,7 @@
 		weeks: Week[];
 		today: string;
 		entries: Record<string, Entry>;
+		heartRateSettings?: HeartRateSettings;
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
 		onAddWalk: (date: string) => void;
@@ -224,10 +226,10 @@
 								? 'Skipped'
 								: `Recorded: ${entry.minutes} min${session.kind === 'run' || session.kind === 'race' ? ` · ${entry.miles} mi · ${entry.gain} ft` : ''}`}
 					</P>{/if}
-				{#if entry && activitySummary(entry)}<P
+				{#if entry && activitySummary(entry, heartRateSettings)}<P
 						class="mb-3 text-[13px] text-gray-600 dark:text-gray-400"
 					>
-						{activitySummary(entry)}
+						{activitySummary(entry, heartRateSettings)}
 					</P>{/if}
 				{#if session.kind === 'strength'}<Button
 						type="button"

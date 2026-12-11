@@ -184,7 +184,7 @@ void test('review, structured logs, and paused drafts survive validated backup r
 				miles: 0,
 				gain: 0,
 				minutes: 30,
-				rpe: 6,
+
 				notes: '',
 				guided: summary
 			}
@@ -287,7 +287,7 @@ void test('latest completed loads and rests carry forward while newer settings e
 		miles: 0,
 		gain: 0,
 		minutes: 30,
-		rpe: 5,
+
 		notes: '',
 		guided
 	};
@@ -376,7 +376,7 @@ void test('the last exercise freezes total time and records one workout with no 
 	assert.equal(entry.minutes, 4);
 	assert.equal(entry.guided?.elapsedMs, 185000);
 	assert.equal(entry.guided?.finishedAt, new Date(186000).toISOString());
-	assert.equal(entry.rpe, null);
+	assert.equal('rpe' in entry, false);
 	assert.match(entry.notes, /Total workout time: 00:03:05/);
 	assert.equal(data.strengthSettings?.A?.weights['Goblet squat'], 25);
 	assert.deepEqual(recordGuidedWorkout(data, draft), data);

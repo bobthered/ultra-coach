@@ -16,33 +16,59 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			});
 			const page = await context.newPage();
 			await page.clock.install({ time: new Date('2026-12-11T17:00:00Z') });
+			await page.goto('/settings');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await page.getByLabel('Resting heart rate').fill('50');
+			await page.getByLabel('Maximum heart rate').fill('190');
+			await page.getByRole('button', { name: 'Save heart-rate settings', exact: true }).click();
+			await expect(page.getByText('Heart-rate settings saved.', { exact: true })).toBeVisible();
 			await page.goto('/day');
 			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			await page.getByRole('button', { name: 'Log walk / ruck', exact: true }).click();
 			const dialog = page.getByRole('dialog');
-			await expect(dialog.getByLabel('Activity', { exact: true })).toHaveValue('ruck');
-			await expect(dialog.getByLabel('Effort', { exact: false })).toBeEmpty();
+			await expect(dialog.getByRole('tab', { name: 'Ruck', exact: true })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(dialog.getByLabel('Effort', { exact: false })).toHaveCount(0);
 			await dialog.getByLabel('Pack weight').fill('40');
-			await dialog.getByLabel('Actual surface', { exact: true }).selectOption('treadmill');
+			const packControl = dialog
+				.getByTestId('number-input')
+				.filter({ has: page.getByLabel('Pack weight') });
+			await packControl.getByRole('button', { name: /Increase/ }).click();
+			await expect(dialog.getByLabel('Pack weight')).toHaveValue('45');
+			await packControl.getByRole('button', { name: /Decrease/ }).click();
+			await expect(dialog.getByLabel('Pack weight')).toHaveValue('40');
+			await dialog.getByLabel('Average heart rate').fill('145');
+			await dialog.getByRole('tab', { name: 'Treadmill', exact: true }).click();
 			await dialog.getByLabel('Actual distance').fill('3');
+			const distanceControl = dialog
+				.getByTestId('number-input')
+				.filter({ has: page.getByLabel('Actual distance') });
+			await distanceControl.getByRole('button', { name: /Increase/ }).click();
+			await expect(dialog.getByLabel('Actual distance')).toHaveValue('3.1');
+			await distanceControl.getByRole('button', { name: /Decrease/ }).click();
+			await expect(dialog.getByLabel('Actual distance')).toHaveValue('3');
 			await dialog.getByLabel('Average incline').fill('8');
 			await dialog.getByRole('button', { name: 'Use incline estimate', exact: true }).click();
 			await expect(dialog.getByLabel('Actual elevation gain')).toHaveValue(
 				String(treadmillGain(3, 8))
 			);
 			await dialog.getByLabel('Duration').fill('60');
-			await dialog.getByLabel('Effort').fill('6');
-			await expect(dialog.getByTestId('session-load-preview')).toContainText('360 AU');
+
+			await expect(dialog.getByLabel('Actual distance')).toHaveAttribute('type', 'number');
+			await page.screenshot({ path: `test-results/${engine}-ruck-inputs.png` });
+			await expect(dialog.getByTestId('session-load-preview')).toContainText('95.9 TRIMP');
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
 			const walk = page
 				.getByTestId('day-workouts')
 				.getByRole('article')
 				.filter({ has: page.getByRole('heading', { name: 'Walk / ruck', exact: true }) });
 			await expect(walk).toContainText('40 lb pack');
-			await expect(walk).toContainText('360 AU');
+			await expect(walk).toContainText('95.9 TRIMP');
 			await walk.getByRole('button', { name: 'Edit workout', exact: true }).click();
 			await expect(dialog.getByLabel('Pack weight')).toHaveValue('40');
-			await dialog.getByLabel('Actual surface', { exact: true }).selectOption('outdoor');
+			await dialog.getByRole('tab', { name: 'Outdoors', exact: true }).click();
 			await dialog.getByLabel('Actual elevation gain').fill('700');
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await page.goto('/');
@@ -69,30 +95,40 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				.locator('.journal-entry')
 				.filter({ has: page.getByRole('heading', { name: 'Walk / ruck', exact: true }) });
 			await expect(journalEntry).toContainText('40 lb pack');
-			await expect(journalEntry).toContainText('360 AU');
+			await expect(journalEntry).toContainText('95.9 TRIMP');
+			await expect(journalEntry).toContainText('Avg HR: 145 bpm');
 			await expect(journalEntry).toContainText('700 ft gain');
 			await journalEntry.getByRole('button', { name: 'Edit', exact: true }).click();
 			await expect(dialog.getByLabel('Pack weight')).toHaveValue('40');
-			await dialog.getByLabel('Activity', { exact: true }).selectOption('walk');
+			await dialog.getByRole('tab', { name: 'Ruck', exact: true }).focus();
+			await dialog.getByRole('tab', { name: 'Ruck', exact: true }).press('ArrowLeft');
+			await expect(dialog.getByRole('tab', { name: 'Walk', exact: true })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(dialog.getByRole('tab', { name: 'Walk', exact: true })).toBeFocused();
 			await expect(dialog.getByLabel('Pack weight')).toHaveCount(0);
-			await dialog.getByLabel('Effort').fill('3');
-			await expect(dialog.getByTestId('session-load-preview')).toContainText('180 AU');
+			await dialog.getByLabel('Average heart rate').fill('125');
+			await expect(dialog.getByTestId('session-load-preview')).toContainText('57.5 TRIMP');
 			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
-			await expect(journalEntry).toContainText('180 AU');
+			await expect(journalEntry).toContainText('57.5 TRIMP');
 			const stored = await page.evaluate(
 				() => JSON.parse(localStorage.getItem('ultra-coach.training.v1') ?? '{}') as TrainingData
 			);
 			const restored = parseBackup(JSON.stringify(stored));
 			const entry = Object.values(restored.entries)[0];
+			expect(entry.averageHeartRate).toBe(125);
+			expect(entry.heartRateReference).toEqual({ restingHeartRate: 50, maxHeartRate: 190 });
+			expect('rpe' in entry).toBe(false);
 			expect(entry.activityMode).toBe('walk');
 			expect(entry.packWeightLb).toBeUndefined();
 			expect(entry.treadmillIncline).toBeUndefined();
 			expect(entry.miles).toBe(3);
 			await context.setOffline(true);
 			await page.reload();
-			await expect(journalEntry).toContainText('180 AU');
+			await expect(journalEntry).toContainText('57.5 TRIMP');
 			await page.goto('/day');
-			await expect(walk).toContainText('180 AU');
+			await expect(walk).toContainText('57.5 TRIMP');
 			await context.setOffline(false);
 			await page.getByRole('button', { name: 'Log walk / ruck', exact: true }).click();
 			await dialog.getByRole('button', { name: 'Mark skipped', exact: true }).click();

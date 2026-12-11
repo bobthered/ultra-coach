@@ -10,11 +10,11 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Four to seven running days and zero to seven strength days, independently configurable.
 - Automatic mileage, climbing, and strength suggestions informed by published plans, with visible baseline/time constraints and source links.
 - Weekly mileage and climbing targets, effort guidance, weekend trail run/hikes, and a season chart.
-- Compact weekly sessions with visible RPE, distance, gain, logging controls, and expandable coaching notes; strength exercises preview in a dialog.
+- Compact weekly sessions with visible session type, distance, gain, logging controls, and expandable coaching notes; strength exercises preview in a dialog.
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
 - Guided strength circuits with 22 original animated movement illustrations, one-tap completion, optional work timers, rest timers, and local resume.
-- Actual distance, elevation gain, duration, effort, and notes; workouts can be completed, edited, or skipped.
+- Actual distance, elevation gain, duration, average heart rate, and notes; workouts can be completed, edited, or skipped.
 - A Day page with a date picker, Today/Tomorrow/day-after-tomorrow shortcuts, full kettlebell exercise details, and shared workout logging.
 - Local storage with validated JSON backup export/import for manual device transfers.
 - An installable PWA with an offline app shell, app icons, and an update prompt.
@@ -87,21 +87,25 @@ Each view is a separate prerendered route: `/` (Dashboard), `/day`, `/week` (Thi
 
 Titles use plain text, such as `Training journal · Ultra Coach`. The local Title primitive accepts a string instead of rendering a snippet inside the raw-text title element, avoiding serialized Svelte comment markers in browser tabs.
 
-## Walks, rucks, and session load
+## Walks, rucks, and heart-rate load
 
-Use **Log walk / ruck** on Day to record an additional session, or select **Activity** while logging a scheduled run. Record actual miles, ascent, minutes, surface, and whole-session RPE. Rucks also store pack weight in pounds; treadmill walks can use the existing incline-based ascent estimate. Additional sessions remain editable on Day and in the journal, and travel with backups and offline storage.
+Use **Log walk / ruck** on Day for an additional session, or change **Activity** when logging a planned run. Quick tabs choose Run/Walk/Ruck and Outdoors/Treadmill. Rucks store pack weight in pounds; treadmill walks can estimate ascent from actual miles and incline. Sessions remain editable and available offline and in backups.
 
-Session load is **duration in minutes x session RPE**, expressed in arbitrary units (AU). For example, 60 minutes at RPE 6 is 360 AU, versus 180 AU at RPE 3. Rate the complete effort, including the pack and hills. Missing effort stays unknown. Pack weight is recorded separately without an automatic multiplier or conversion to running miles. Rucking contributes actual distance and ascent, but does not complete a kettlebell strength session.
+Configure **Settings > Heart rate & training load** with resting and maximum HR from your COROS profile, then log duration and average HR. No perceived-effort rating is requested or stored. Older backups still import; legacy effort fields are discarded while distance, time, notes, weights, and workout progress remain.
 
-This uses the established [session-RPE approach](https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/). [Load-carriage research](https://pmc.ncbi.nlm.nih.gov/articles/PMC3922835/) shows why extra weight matters; this app does not claim a validated ruck-to-running conversion or estimate calories.
+HR load uses the published Banister TRIMP variant: `minutes * r * 0.64 * exp(1.92 * r)`, where `r = (average HR - resting HR) / (max HR - resting HR)`. For example, 60 minutes at average HR 145, resting 50, and max 190 yields **95.9 TRIMP**. This is explicitly an **average-HR estimate**, separate from plan-completion percentages and from COROS's proprietary scores. See [TRIMP method and limits](https://www.firstbeat.com/en/science-and-physiology/training-load-and-trimp/).
+
+Missing HR or settings leaves load unavailable without blocking workout logging. Average HR outside the resting-to-max range also leaves load unavailable rather than silently capping it. New logs save their HR reference values so later settings changes do not rewrite history. Editing a workout uses current settings if available. Existing HR logs without a reference use current settings until edited/saved.
+
+HR describes cardiovascular load and can smooth out intervals or miss muscular/downhill stress. Rucks contribute actual miles and ascent, and pack weight stays visible alongside strength records; there is no invented pack multiplier or equivalent-mile conversion. Dedicated kettlebell sessions remain a separate strength target.
 
 ## Control sizing
 
-Inputs, selects, and buttons default to **3rem (48px)** on both desktop and mobile, including date fields. Explicit compact controls use the shared sveltewind `small` variant (`variants={['small']}`), which is 2.25rem (36px). Avoid local height overrides on standard controls; multiline notes keep their natural height. Chart graphics retain their full plotting height independently of their 3rem buttons.
+Inputs, selects, and buttons default to **3rem (48px)** on both desktop and mobile, including date fields. Explicit compact controls use the shared sveltewind `small` variant (`variants={['small']}`), which is 2.25rem (36px). Numeric fields use native number inputs with decrement/increment buttons that respect bounds and decimal steps (ruck pack buttons change by 5 lb). Kettlebell controls retain their 5 lb adjustments; the available-kettlebells list stays text because it accepts multiple weights and units. Avoid local height overrides on standard controls; multiline notes keep their natural height. Chart graphics retain their full plotting height independently of their 3rem buttons.
 
 ## Weekly view
 
-`/week` keeps running RPE, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.
+`/week` keeps running session type, planned miles, elevation gain, and **Log workout** visible. Each session has a short description with a native **Details** disclosure for the complete coaching and treadmill instructions. Details start collapsed and support touch and keyboard operation. Strength sessions show circuit rounds and effort guidance; **View exercises** opens the assigned movement list, doses, and cues in a dialog without changing the route. Close it with the button or Escape, or start the guide directly from the preview. An open preview defers PWA update reloads.
 
 The build chart on Week and Full Build has **Bar** and **Line** views. The last choice is saved separately in `localStorage` as `ultra-coach.chart-type.v1`, shared across both pages, and restored on reload or offline use. Both styles support selecting weeks with touch or keyboard; switching styles keeps the current selection. Line coordinates resize with the chart. Invalid/missing preferences default to bars; unavailable storage leaves the toggle usable and shows a save message. This device preference is separate from training backups.
 
@@ -135,7 +139,7 @@ Weights and both rest intervals can also be changed inside a guide. Each recorde
 
 Count your own repetitions, then press **Complete** once to confirm the displayed target (the lower end of the prescribed range). No per-rep tapping is required. Timed holds and carries provide optional start/pause/resume/reset controls; Complete confirms the prescribed hold duration even when using your own timer. Use **Skip set** for unfinished work; skipped timed work retains the elapsed timer value as partial work. A finished timer never records completion automatically.
 
-Completing the last exercise stops the total timer and automatically saves the workout to the journal, including exact elapsed milliseconds, completed/skipped sets, weights, and rest settings. The journal's minute total rounds up to whole minutes (minimum one); the notes and guided record retain the precise clock duration. RPE remains unknown until entered. **Edit workout details** lets you adjust duration, effort, or notes afterward. Saving again updates the same scheduled record, and retrying completion does not create duplicates. An entirely skipped guide does not count as a completed workout.
+Completing the last exercise stops the total timer and automatically saves the workout to the journal, including exact elapsed milliseconds, completed/skipped sets, weights, and rest settings. The journal's minute total rounds up to whole minutes (minimum one); the notes and guided record retain the precise clock duration. HR load stays unavailable until average HR and personal HR settings are available. **Edit workout details** lets you adjust duration, average HR, or notes afterward. Saving again updates the same scheduled record, and retrying completion does not create duplicates. An entirely skipped guide does not count as a completed workout.
 
 Progress saves on each action in local storage. Closing the guide pauses both total duration and any active exercise/rest timer; **Resume guided workout** continues the total clock without counting the closed interval. One draft is retained at a time, independently of completed logs; discard it to start a different workout. Backups include preparation, timing state, and guided records; older backups remain readable. Total duration includes rest and time spent backgrounded while a workout remains open, and freezes at the last exercise rather than counting review time. Completed drafts are cleared when closed or reloaded; their journal logs remain saved. Storage failures show a warning and retain the record in memory for backup export. Open guides defer PWA update reloads.
 

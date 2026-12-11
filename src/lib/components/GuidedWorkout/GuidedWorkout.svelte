@@ -1,19 +1,7 @@
 <script lang="ts">
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { onMount } from 'svelte';
-	import {
-		Button,
-		Div,
-		H2,
-		H3,
-		Input,
-		Label,
-		Li,
-		Ol,
-		P,
-		Progress,
-		Span,
-		Strong
-	} from 'sveltewind/components';
+	import { Button, Div, H2, H3, Li, Ol, P, Progress, Span, Strong } from 'sveltewind/components';
 	import { X, Pause, Play, RotateCcw } from 'sveltewind/icons';
 	import ExerciseDemo from '#lib/components/ExerciseDemo/ExerciseDemo.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
@@ -266,34 +254,36 @@
 				</Div>
 				{#if isSettings}
 					<Div class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-2">
-						<Label>
-							Rest between rounds / sets · seconds<Input
+						<Div>
+							<NumberInput
+								label="Rest between rounds / sets · seconds"
 								type="number"
 								min="0"
 								max="600"
 								step="1"
 								value={draft.restSeconds}
-								onchange={(event) => {
+								onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
 									const input = event.currentTarget;
 									if (input.validity.valid && input.value !== '')
 										onChange({ ...draft, restSeconds: Number(input.value) });
 								}}
 							/>
-						</Label>
-						<Label>
-							Rest between exercises · seconds<Input
+						</Div>
+						<Div>
+							<NumberInput
+								label="Rest between exercises · seconds"
 								type="number"
 								min="0"
 								max="600"
 								step="1"
 								value={draft.exerciseRestSeconds ?? draft.restSeconds}
-								onchange={(event) => {
+								onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
 									const input = event.currentTarget;
 									if (input.validity.valid && input.value !== '')
 										onChange({ ...draft, exerciseRestSeconds: Number(input.value) });
 								}}
 							/>
-						</Label>
+						</Div>
 						<P class="text-[14px] text-gray-600 min-[700px]:col-span-2 dark:text-gray-400">
 							Loads and rest times are remembered for the next workout.
 						</P>

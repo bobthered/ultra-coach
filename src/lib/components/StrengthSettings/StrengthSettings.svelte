@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Div, H2, Input, Label, Option, P, Section } from 'sveltewind/components';
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
+	import { Div, H2, Label, Option, P, Section } from 'sveltewind/components';
 	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import { strengthWorkouts } from '#lib/training/strength.js';
@@ -65,26 +66,29 @@
 				<Option value="kg">Kilograms (kg)</Option><Option value="lb">Pounds (lb)</Option>
 			</Select>
 		</Label>
-		<Label>
-			Rest between rounds / sets · seconds<Input
+		<Div>
+			<NumberInput
+				label="Rest between rounds / sets · seconds"
 				type="number"
 				min="0"
 				max="600"
 				step="1"
 				required
 				value={selected.restSetSeconds}
-				onchange={(event) => rest('restSetSeconds', event.currentTarget)}
+				onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+					rest('restSetSeconds', event.currentTarget)}
 			/>
-		</Label>
-		<Label>
-			Circuit rounds<Input
+		</Div>
+		<Div>
+			<NumberInput
+				label="Circuit rounds"
 				type="number"
 				min="1"
 				max="10"
 				step="1"
 				placeholder="Use scheduled plan"
 				value={selected.rounds}
-				onchange={(event) => {
+				onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
 					const input = event.currentTarget;
 					if (!input.validity.valid) {
 						error = 'Choose 1–10 circuit rounds, or leave blank to use the plan.';
@@ -96,18 +100,20 @@
 					save(setting);
 				}}
 			/>
-		</Label>
-		<Label>
-			Rest between exercises · seconds<Input
+		</Div>
+		<Div>
+			<NumberInput
+				label="Rest between exercises · seconds"
 				type="number"
 				min="0"
 				max="600"
 				step="1"
 				required
 				value={selected.restExerciseSeconds}
-				onchange={(event) => rest('restExerciseSeconds', event.currentTarget)}
+				onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+					rest('restExerciseSeconds', event.currentTarget)}
 			/>
-		</Label>
+		</Div>
 	</Div>
 	<P class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 		Load per kettlebell. Enter 0 for bodyweight; leave blank to choose later. Changing units

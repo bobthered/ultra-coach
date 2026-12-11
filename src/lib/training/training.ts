@@ -1,3 +1,4 @@
+import { isHeartRateSettings, type HeartRateSettings } from './training-load.ts';
 import { isGuidedDraft, isGuidedSummary, type GuidedDraft, type GuidedSummary } from './guided.ts';
 import { isStrengthSettings, type StrengthSettings } from './strength-settings.ts';
 export type Profile = {
@@ -52,6 +53,8 @@ export type Week = {
 export type Entry = {
 	activityMode?: 'run' | 'walk' | 'ruck';
 	packWeightLb?: number;
+	averageHeartRate?: number;
+	heartRateReference?: HeartRateSettings;
 	guided?: GuidedSummary;
 	isNoteOnly?: boolean;
 	date: string;
@@ -61,7 +64,6 @@ export type Entry = {
 	miles: number;
 	gain: number;
 	minutes: number;
-	rpe: number | null;
 	notes: string;
 	surface?: 'outdoor' | 'treadmill';
 	treadmillIncline?: number;
@@ -69,6 +71,7 @@ export type Entry = {
 };
 
 export type TrainingData = {
+	heartRateSettings?: HeartRateSettings;
 	strengthSettings?: StrengthSettings;
 	guidedDraft?: GuidedDraft | null;
 	version: 1;
@@ -373,7 +376,7 @@ const buildPlanCore = (profile: Profile): Week[] => {
 						'Easy shakeout',
 						Math.min(4, Math.max(1, Math.round(miles / 2))),
 						0,
-						'20–35 minutes easy at RPE 2–3. Stop fresh.'
+						'20–35 minutes easy. Stop fresh.'
 					);
 				else if (!isStrengthDay)
 					pushSession(
@@ -401,16 +404,16 @@ const buildPlanCore = (profile: Profile): Week[] => {
 										: 'Easy time on feet';
 				const detail =
 					day === 0 || day === 4
-						? 'RPE 2–3. Short and genuinely easy. Seven days spreads volume; it does not add mileage. Replace with rest if recovery slips.'
+						? 'Recovery effort. Short and genuinely easy. Seven days spreads volume; it does not add mileage. Replace with rest if recovery slips.'
 						: day === 1
 							? isEasyWeek
-								? 'RPE 3–4. Comfortable conversation; hike steep grades.'
-								: 'Warm up 15 min. Within the mileage, 4–6 × 3 min uphill at RPE 6 with easy recovery. Shorten reps if the total run cannot include a warm-up and cool-down.'
+								? 'Easy aerobic effort. Comfortable conversation; hike steep grades.'
+								: 'Warm up 15 min. Within the mileage, 4–6 × 3 min uphill at controlled hard effort with easy recovery. Shorten reps if the total run cannot include a warm-up and cool-down.'
 							: day === 5
-								? 'RPE 3–4; run–hike on race-like terrain. Cap at 5 hours. Rehearse fuel and fluids. Add controlled descents gradually; do not force both time and mileage.'
+								? 'Easy aerobic effort. Run–hike on race-like terrain. Cap at 5 hours. Rehearse fuel and fluids. Add controlled descents gradually; do not force both time and mileage.'
 								: day === 6
-									? 'RPE 2–3. Easy time on feet only if recovered enough. Shorten, walk, or rest if gait changes or soreness persists.'
-									: 'RPE 3–4, full-sentence effort. Comfortable aerobic miles; use terrain you can recover from.';
+									? 'Recovery effort. Easy time on feet only if recovered enough. Shorten, walk, or rest if gait changes or soreness persists.'
+									: 'Easy aerobic effort, full sentences. Comfortable aerobic miles; use terrain you can recover from.';
 				pushSession('run', title, runMiles[day], runGain[day], detail);
 			} else if (!isStrengthDay)
 				pushSession(
@@ -595,6 +598,7 @@ export const parseBackup = (raw: string): TrainingData => {
 	}
 	if (
 		data.version !== 1 ||
+		(data.heartRateSettings !== undefined && !isHeartRateSettings(data.heartRateSettings)) ||
 		(data.strengthSettings !== undefined && !isStrengthSettings(data.strengthSettings)) ||
 		!data.profile ||
 		typeof data.profile.kettlebells !== 'string' ||
@@ -623,7 +627,10 @@ export const parseBackup = (raw: string): TrainingData => {
 			!isNumberInRange(entry.miles, 0, 10000) ||
 			!isNumberInRange(entry.gain, 0, 2000000) ||
 			!isNumberInRange(entry.minutes, 0, 1000000) ||
-			(entry.rpe !== null && !isNumberInRange(entry.rpe, 1, 10)) ||
+			(entry.averageHeartRate !== undefined &&
+				(!isNumberInRange(entry.averageHeartRate, 30, 250) ||
+					!Number.isInteger(entry.averageHeartRate))) ||
+			(entry.heartRateReference !== undefined && !isHeartRateSettings(entry.heartRateReference)) ||
 			(isNoteOnly !== undefined && typeof isNoteOnly !== 'boolean') ||
 			(entry.activityMode !== undefined && !['run', 'walk', 'ruck'].includes(entry.activityMode)) ||
 			(entry.activityMode !== undefined && entry.kind !== 'run' && entry.kind !== 'race') ||
@@ -650,7 +657,9 @@ export const parseBackup = (raw: string): TrainingData => {
 			miles: entry.miles,
 			gain: entry.gain,
 			minutes: entry.minutes,
-			rpe: entry.rpe,
+
+			...(entry.averageHeartRate !== undefined ? { averageHeartRate: entry.averageHeartRate } : {}),
+			...(entry.heartRateReference ? { heartRateReference: { ...entry.heartRateReference } } : {}),
 			notes: entry.notes,
 			...(entry.activityMode ? { activityMode: entry.activityMode } : {}),
 			...(entry.packWeightLb !== undefined ? { packWeightLb: entry.packWeightLb } : {}),
@@ -666,6 +675,9 @@ export const parseBackup = (raw: string): TrainingData => {
 		version: 1,
 		profile: { ...data.profile },
 		entries,
+		...(data.heartRateSettings !== undefined
+			? { heartRateSettings: { ...data.heartRateSettings } }
+			: {}),
 		...(data.strengthSettings !== undefined ? { strengthSettings: data.strengthSettings } : {}),
 		...(data.guidedDraft !== undefined ? { guidedDraft: data.guidedDraft } : {})
 	};
@@ -721,7 +733,7 @@ const migrateLegacyActivities = (entries: Record<string, Entry>, value: unknown)
 			miles: Math.round(activities.reduce((sum, activity) => sum + activity.miles, 0) * 100) / 100,
 			gain: activities.reduce((sum, activity) => sum + activity.gain, 0),
 			minutes: activities.reduce((sum, activity) => sum + activity.minutes, 0),
-			rpe: previous && !previous.isNoteOnly ? previous.rpe : null,
+
 			notes
 		};
 	}
