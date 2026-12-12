@@ -34,6 +34,16 @@ export const fitFixture = (
 		...session
 	};
 	encoder.writeMesg(data);
+	for (const [index, speed] of [2.7, 3, 3.2].entries()) {
+		const record = {
+			mesgNum: 20,
+			timestamp: new Date(start.getTime() + index * 60_000),
+			speed,
+			heartRate: 120 + index * 10,
+			cadence: 80 + index
+		};
+		encoder.writeMesg(record);
+	}
 	if (isMultiple) encoder.writeMesg(data);
 	const activity = {
 		mesgNum: 34,

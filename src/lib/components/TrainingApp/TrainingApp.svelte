@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import WeeklyPlanTargets from '#lib/components/WeeklyPlanTargets/WeeklyPlanTargets.svelte';
 	import { withPlanLoad } from '#lib/training/plan-load.js';
@@ -1411,7 +1412,9 @@
 												class="mt-2 text-[13px] text-gray-600 dark:text-gray-400"
 											>
 												Imported FIT / {entry.importedActivity.fileName}
-											</P>{/if}{#if entry.notes}<P
+											</P>{#key entry.importedActivity.checksum}<FitDetails
+													source={entry.importedActivity}
+												/>{/key}{/if}{#if entry.notes}<P
 												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 											>
 												{entry.notes}
@@ -1520,6 +1523,23 @@
 				? 'Edit this personal note. Notes do not add mileage or mark a workout complete.'
 				: 'Record what you actually did. Planned totals are not filled in for you.'}
 		</P>
+		{#if isLogOpen && !isNoteOnlyLog && activeSession.kind !== 'rest'}
+			{@const source = data.entries[activeSession.id]?.importedActivity}
+			{#if source}{#key source.checksum}<FitDetails {source} />{/key}{/if}
+			{#key activeSession.id}
+				<ActivityImport
+					{data}
+					{weeks}
+					target={activeSession}
+					onImport={(next: TrainingData) => {
+						persist(next);
+						isLogOpen = false;
+						message = 'FIT activity imported.';
+					}}
+				/>
+			{/key}
+		{/if}
+
 		<Form
 			onsubmit={(event) => {
 				event.preventDefault();

@@ -63,18 +63,42 @@ for (const engine of ['chromium', 'webkit'] as const)
 				);
 			}, bytes);
 			await expect(form).toBeVisible();
-			await form.getByLabel('Imported climbing').fill('600');
-			await form.getByLabel('Import notes').fill('Incline climbing entered from treadmill.');
-			await page.screenshot({ path: `test-results/${engine}-fit-import.png`, fullPage: true });
-			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-				true
-			);
-			await form.getByRole('button', { name: 'Import activity', exact: true }).click();
-			await expect(region.getByRole('status')).toContainText('Activity imported');
+			await form.getByRole('button', { name: 'Cancel import' }).click();
+			await page.goto('/day?date=2026-12-10');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
+			const workout = page.getByRole('dialog');
+			await workout.getByText('Import activity from COROS', { exact: true }).click();
+			const preview = workout.getByRole('form', { name: 'Review FIT activity' });
+			await workout.getByLabel('Paste copied FIT activity').evaluate((element, encoded) => {
+				const transfer = new DataTransfer();
+				transfer.setData('text/plain', encoded);
+				element.dispatchEvent(
+					new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+				);
+			}, Buffer.from(bytes).toString('base64'));
+			await expect(preview.getByLabel('Record against')).toHaveValue('2026-12-10-run');
+			await preview.getByLabel('Imported climbing').fill('600');
+			await preview.getByLabel('Import notes').fill('Incline climbing entered from treadmill.');
+			await preview.getByText('FIT charts & data', { exact: true }).click();
+			await expect(
+				preview.getByRole('img', { name: 'Pace over elapsed time in min/mi' })
+			).toBeVisible();
+			await preview.getByText('All decoded FIT fields', { exact: true }).click();
+			await expect(preview.getByLabel('Decoded FIT records')).toContainText('avgHeartRate');
+			await preview.getByRole('button', { name: 'Import activity', exact: true }).click();
+			await expect(workout).toHaveCount(0);
+			await page.goto('/journal');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 			await expect(page.locator('.journal-entry')).toHaveCount(1);
 			const logged = page.locator('.journal-entry');
 			await expect(logged).toContainText('600 ft gain');
-			await expect(logged).toContainText('Imported FIT / copied.fit');
+			await expect(logged).toContainText('Imported FIT / clipboard.fit');
+			await logged.getByText('FIT charts & data', { exact: true }).click();
+			await logged.getByRole('button', { name: 'Load saved FIT data' }).click();
+			await expect(
+				logged.getByRole('img', { name: 'Pace over elapsed time in min/mi' })
+			).toBeVisible();
 			await logged.getByRole('button', { name: 'Edit', exact: true }).click();
 			const dialog = page.getByRole('dialog');
 			await expect(dialog.getByLabel('Average incline')).toHaveValue('');
@@ -97,7 +121,7 @@ for (const engine of ['chromium', 'webkit'] as const)
 				await page.evaluate(() => localStorage.getItem('ultra-coach.training.v1')!)
 			);
 			expect(Object.keys(stored.entries)).toEqual(['2026-12-10-run']);
-			expect(stored.entries['2026-12-10-run'].importedActivity?.fileName).toBe('copied.fit');
+			expect(stored.entries['2026-12-10-run'].importedActivity?.fileName).toBe('clipboard.fit');
 			expect(stored.entries['2026-12-10-run'].treadmillIncline).toBeUndefined();
 			await form.getByRole('button', { name: 'Cancel import' }).click();
 			await context.setOffline(true);

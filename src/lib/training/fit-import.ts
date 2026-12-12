@@ -1,9 +1,12 @@
+import type { FitMessages } from '@garmin/fitsdk';
 import { dateKey, parseBackup, type Entry, type Session, type TrainingData } from './training.ts';
 import type { FitSource } from './fit-source.ts';
 
 export const FIT_SIZE_LIMIT = 10 * 1024 * 1024;
 export type FitActivity = {
 	entry: Entry;
+	messages: FitMessages;
+	bytes: Uint8Array;
 	source: FitSource;
 	warnings: string[];
 	device: string;
@@ -29,7 +32,7 @@ export const decodeFitActivity = async (
 	const decoder = new Decoder(Stream.fromByteArray(bytes));
 	if (!decoder.isFIT() || !decoder.checkIntegrity())
 		throw new Error('This file is not a valid, complete FIT file (header or checksum failed).');
-	const { messages, errors } = decoder.read();
+	const { messages, errors } = decoder.read({ includeUnknownData: true });
 	if (errors.length)
 		throw new Error('The FIT file could not be decoded completely. Export it again from COROS.');
 	if (messages.fileIdMesgs?.[0]?.type !== 'activity')
@@ -142,6 +145,8 @@ export const decodeFitActivity = async (
 	};
 	return {
 		entry,
+		messages,
+		bytes,
 		source,
 		warnings,
 		sport: `${sport} / ${subSport}`,

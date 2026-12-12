@@ -1,4 +1,6 @@
 <script lang="ts">
+	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
+	import { storeFitFile } from '#lib/state/fit-files.js';
 	import { onDestroy } from 'svelte';
 	import {
 		A,
@@ -32,20 +34,29 @@
 		FIT_SIZE_LIMIT,
 		type FitActivity
 	} from '#lib/training/fit-import.js';
-	import { dateKey, type Entry, type TrainingData, type Week } from '#lib/training/training.js';
+	import {
+		dateKey,
+		type Entry,
+		type Session,
+		type TrainingData,
+		type Week
+	} from '#lib/training/training.js';
 	import { sessionTrainingLoad } from '#lib/training/training-load.js';
 	let {
 		data,
 		weeks,
+		target,
 		onImport,
 		onBusyChange
 	}: {
 		data: TrainingData;
 		weeks: Week[];
+		target?: Session;
 		onImport: (data: TrainingData) => void;
-		onBusyChange: (isBusy: boolean) => void;
+		onBusyChange?: (isBusy: boolean) => void;
 	} = $props();
-	let activity = $state<FitActivity | null>(null);
+	const id = $props.id();
+	let activity = $state.raw<FitActivity | null>(null);
 	let draft = $state<Entry | null>(null);
 	let targetId = $state('');
 	let surface = $state<'unknown' | 'outdoor' | 'treadmill'>('unknown');
@@ -55,15 +66,10 @@
 	let message = $state('');
 	let input = $state<HTMLInputElement | null>(null);
 	const matches = $derived(
-		draft
-			? fitMatches(
-					draft,
-					weeks.flatMap((week) => week.sessions)
-				)
-			: []
+		draft ? fitMatches(draft, target ? [target] : weeks.flatMap((week) => week.sessions)) : []
 	);
 	const duplicate = $derived(activity ? fitDuplicate(data.entries, activity.source) : undefined);
-	const previous = $derived(targetId ? data.entries[targetId] : undefined);
+	const previous = $derived(data.entries[target?.id ?? targetId]);
 	const load = $derived(
 		draft
 			? sessionTrainingLoad(draft, previous?.heartRateReference ?? data.heartRateSettings)
@@ -73,8 +79,8 @@
 	$effect(() => {
 		if (targetId && !matches.some((session) => session.id === targetId)) targetId = '';
 	});
-	$effect(() => onBusyChange(isLoading || draft !== null));
-	onDestroy(() => onBusyChange(false));
+	$effect(() => onBusyChange?.(isLoading || draft !== null));
+	onDestroy(() => onBusyChange?.(false));
 	const reset = () => {
 		activity = null;
 		draft = null;
@@ -94,28 +100,43 @@
 			draft = structuredClone(decoded.entry);
 			surface = draft.surface ?? 'unknown';
 			targetId =
-				fitMatches(
-					draft,
-					weeks.flatMap((week) => week.sessions)
-				).find((session) => !data.entries[session.id])?.id ?? '';
+				fitMatches(draft, target ? [target] : weeks.flatMap((week) => week.sessions)).find(
+					(session) => target || !data.entries[session.id]
+				)?.id ?? '';
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : 'Could not read this FIT activity.';
 		} finally {
 			isLoading = false;
 		}
 	};
+	const pasteText = (text: string) => {
+		if (isLoading) return;
+		const encoded = text.trim().replace(/\s/g, '');
+		if (encoded.length > Math.ceil(FIT_SIZE_LIMIT / 3) * 4) {
+			error = 'Choose a FIT file no larger than 10 MB.';
+			return;
+		}
+		if (encoded.length >= 20 && /^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+			try {
+				const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+				if (String.fromCharCode(...bytes.slice(8, 12)) === '.FIT') {
+					void readFile(new Blob([bytes]), 'clipboard.fit');
+					return;
+				}
+			} catch {
+				/* Fall through to the clipboard instructions. */
+			}
+		}
+		error =
+			'The clipboard has no readable FIT attachment. On iPhone, use the FIT Shortcut below or Choose FIT file. A filename alone cannot be imported.';
+	};
 	const paste = (event: ClipboardEvent) => {
 		event.preventDefault();
 		if (isLoading) return;
-		reset();
-		message = '';
 		const files = Array.from(event.clipboardData?.files ?? []);
 		if (files.length === 1) void readFile(files[0], files[0].name || 'clipboard.fit');
-		else
-			error =
-				files.length > 1
-					? 'Paste one FIT activity at a time.'
-					: 'The clipboard exposed text, a link, or no readable file instead of FIT bytes. Try Copy again in COROS, or use Choose FIT file. A filename alone cannot be imported.';
+		else if (files.length > 1) error = 'Paste one FIT activity at a time.';
+		else pasteText(event.clipboardData?.getData('text/plain') ?? '');
 	};
 	const pasteButton = async () => {
 		error = '';
@@ -123,6 +144,7 @@
 			if (!navigator.clipboard?.read)
 				throw new Error('Long-press the paste field and choose Paste.');
 			const items = await navigator.clipboard.read();
+			let clipboardText = '';
 			for (const item of items) {
 				const type = item.types.find((type) =>
 					['application/octet-stream', 'application/vnd.ant.fit', 'application/fit'].includes(type)
@@ -131,53 +153,57 @@
 					await readFile(await item.getType(type), 'clipboard.fit');
 					return;
 				}
+				if (item.types.includes('text/plain'))
+					clipboardText = await (await item.getType('text/plain')).text();
 			}
-			error =
-				'The browser did not expose a FIT attachment. Long-press the paste field and choose Paste, or use Choose FIT file.';
+			pasteText(clipboardText);
 		} catch {
 			error =
 				'Clipboard access was unavailable. Long-press the paste field and choose Paste, or use Choose FIT file.';
 		}
 	};
-	const save = () => {
-		if (!activity || !draft) return;
+	const save = async () => {
+		if (!activity || !draft || isLoading) return;
+		const imported = activity;
+		isLoading = true;
+		error = '';
 		try {
 			const entry = { ...draft };
 			if (isDistance && surface !== 'unknown') entry.surface = surface;
 			else delete entry.surface;
 			if (entry.activityMode !== 'ruck') delete entry.packWeightLb;
-			const updated = saveFitActivity(
-				data,
-				activity,
-				entry,
-				matches.find((session) => session.id === targetId) ?? null,
-				isReplaceConfirmed
-			);
-			onImport(updated);
+			const session = target ?? matches.find((session) => session.id === targetId) ?? null;
+			const isConfirmed = isReplaceConfirmed;
+			const prepare = () => saveFitActivity(data, imported, entry, session, isConfirmed);
+			prepare();
+			await storeFitFile(imported.source.checksum, imported.bytes);
+			onImport(prepare());
 			reset();
 			message = 'Activity imported. Your journal, weekly totals, and progress charts are updated.';
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : 'Could not save this activity.';
+		} finally {
+			isLoading = false;
 		}
 	};
 </script>
 
 <Section
-	aria-labelledby="activity-import-title"
+	aria-labelledby={`${id}-title`}
 	class="mb-6 min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 >
 	<Details>
 		<Summary class="flex min-h-12 cursor-pointer items-center">
-			<H2 id="activity-import-title" class="text-[18px] font-medium">Import activity from COROS</H2>
+			<H2 id={`${id}-title`} class="text-[18px] font-medium">Import activity from COROS</H2>
 		</Summary>
-		<P id="fit-paste-help" class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
-			Export a completed activity as FIT in COROS. Copy, then paste below. Import stays on this
-			device; no account or upload is needed. Clipboard file access depends on iOS and COROS.
+		<P id={`${id}-help`} class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
+			Export a completed activity as FIT in COROS. If Copy does not expose the file on iPhone, use
+			the FIT Shortcut or choose the exported file. Import stays on this device.
 		</P>
 		<Label class="mt-4 block">
 			Paste copied FIT activity<Textarea
 				rows={2}
-				aria-describedby="fit-paste-help"
+				aria-describedby={`${id}-help`}
 				placeholder="Long-press here and choose Paste"
 				onpaste={paste}
 				disabled={isLoading}
@@ -213,12 +239,24 @@
 				}}
 			/>
 		</Div>
-		{#if isLoading}<P role="status" class="mt-4 text-[14px]">Reading FIT activity...</P>{/if}
+		<Details class="mt-3 text-[14px]">
+			<Summary class="min-h-12 cursor-pointer py-3">
+				iPhone FIT Shortcut without saving to Files
+			</Summary>
+			<P>
+				In Shortcuts, create a shortcut that appears in the share sheet and accepts Files. Add
+				Base64 Encode with Shortcut Input, then Copy to Clipboard with the encoded result. In the
+				COROS FIT share sheet, run the shortcut and paste its output here.
+			</P>
+		</Details>
+		{#if isLoading}<P role="status" class="mt-4 text-[14px]">
+				{draft ? 'Saving FIT activity...' : 'Reading FIT activity...'}
+			</P>{/if}
 		{#if activity && draft}<Form
 				class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700"
 				onsubmit={(event) => {
 					event.preventDefault();
-					save();
+					void save();
 				}}
 				aria-label="Review FIT activity"
 			>
@@ -232,14 +270,36 @@
 						activity.elapsedSeconds / 60
 					).toFixed(2)} min. Activity date uses the recording timezone when available.
 				</P>
+				<FitDetails {activity} />
 				{#if activity.warnings.length}<Ul
 						class="mt-3 list-disc space-y-2 pl-5 text-[14px] text-yellow-950 dark:text-yellow-100"
 					>
 						{#each activity.warnings as warning (warning)}<Li>{warning}</Li>{/each}
 					</Ul>{/if}
 				{#if duplicate}<P role="alert" class="mt-4 text-[15px] text-red-700 dark:text-red-400">
-						Already imported. Edit the existing journal entry instead of importing it twice.
-					</P>{/if}
+						Already imported. The workout is already in your journal.
+					</P>{#if data.entries[duplicate]?.importedActivity?.checksum === activity.source.checksum}
+						<Button
+							type="button"
+							class="mt-2 rounded-md border border-gray-300 px-3 dark:border-gray-700"
+							disabled={isLoading}
+							onclick={async () => {
+								if (!activity) return;
+								isLoading = true;
+								try {
+									await storeFitFile(activity.source.checksum, activity.bytes);
+									reset();
+									message = 'FIT charts restored for the existing activity.';
+								} catch {
+									error = 'Could not restore the FIT file on this device.';
+								} finally {
+									isLoading = false;
+								}
+							}}
+						>
+							Restore FIT charts
+						</Button>
+					{/if}{/if}
 				<Div class="mt-5 grid min-w-0 gap-5 min-[640px]:grid-cols-2">
 					<Label>
 						Activity date<Input
@@ -328,12 +388,18 @@
 					/>
 					<Label class="col-span-full">
 						Record against<Select
-							bind:value={targetId}
-							onchange={() => (isReplaceConfirmed = false)}
+							value={target?.id ?? targetId}
+							disabled={Boolean(target)}
+							onchange={(event: Event & { currentTarget: HTMLSelectElement }) => {
+								targetId = event.currentTarget.value;
+								isReplaceConfirmed = false;
+							}}
 						>
 							<Option value="">
 								Additional activity
-							</Option>{#each matches as session (session.id)}<Option value={session.id}>
+							</Option>{#each target ? [target] : matches as session (session.id)}<Option
+									value={session.id}
+								>
 									{session.title}{data.entries[session.id] ? ' (already recorded)' : ''}
 								</Option>{/each}
 						</Select>
@@ -343,6 +409,10 @@
 						>
 							There is already a log for a compatible workout on this date. Select it to update
 							totals instead of counting the same activity twice.
+						</P>{/if}
+					{#if target && !matches.length}<P role="alert" class="col-span-full text-[14px]">
+							This file does not match the workout date or activity type. Check the date or import
+							it as a separate activity in Journal.
 						</P>{/if}
 					{#if previous}<Div class="col-span-full">
 							<Checkbox bind:checked={isReplaceConfirmed}>
@@ -365,19 +435,23 @@
 						</A>.{/if}
 				</P>
 				<P class="mt-2 text-[13px] text-gray-600 dark:text-gray-400">
-					Only reviewed totals and import identity are saved. GPS tracks and the full FIT file are
-					not stored. Imported HR uses this app's existing average-HR load calculation.
+					The original FIT file stays on this device for future chart viewing. Imported HR uses this
+					app's existing average-HR load calculation.
 				</P>
 				<Div class="mt-5 flex flex-wrap gap-3">
 					<Button
 						type="submit"
 						class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
-						disabled={Boolean(duplicate) || (Boolean(previous) && !isReplaceConfirmed)}
+						disabled={isLoading ||
+							Boolean(duplicate) ||
+							Boolean(target && !matches.length) ||
+							(Boolean(previous) && !isReplaceConfirmed)}
 					>
 						Import activity
 					</Button><Button
 						type="button"
 						class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+						disabled={isLoading}
 						onclick={reset}
 					>
 						Cancel import
