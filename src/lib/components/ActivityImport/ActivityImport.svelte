@@ -41,7 +41,7 @@
 		type TrainingData,
 		type Week
 	} from '#lib/training/training.js';
-	import { sessionTrainingLoad } from '#lib/training/training-load.js';
+	import { sessionLoadDetails } from '#lib/training/training-load.js';
 	let {
 		data,
 		weeks,
@@ -71,9 +71,7 @@
 	const duplicate = $derived(activity ? fitDuplicate(data.entries, activity.source) : undefined);
 	const previous = $derived(data.entries[target?.id ?? targetId]);
 	const load = $derived(
-		draft
-			? sessionTrainingLoad(draft, previous?.heartRateReference ?? data.heartRateSettings)
-			: null
+		draft ? sessionLoadDetails(draft, previous?.heartRateReference ?? data.heartRateSettings) : null
 	);
 	const isDistance = $derived(draft?.kind === 'run' || draft?.kind === 'race');
 	$effect(() => {
@@ -284,12 +282,26 @@
 							class="mt-2 rounded-md border border-gray-300 px-3 dark:border-gray-700"
 							disabled={isLoading}
 							onclick={async () => {
-								if (!activity) return;
+								if (!activity || !duplicate) return;
+								const imported = activity;
 								isLoading = true;
 								try {
-									await storeFitFile(activity.source.checksum, activity.bytes);
+									await storeFitFile(imported.source.checksum, imported.bytes);
+									const existing = data.entries[duplicate];
+									if (existing?.importedActivity?.checksum === imported.source.checksum) {
+										onImport({
+											...data,
+											entries: {
+												...data.entries,
+												[duplicate]: {
+													...existing,
+													importedActivity: imported.source
+												}
+											}
+										});
+									}
 									reset();
-									message = 'FIT charts restored for the existing activity.';
+									message = 'FIT data refreshed for the existing activity.';
 								} catch {
 									error = 'Could not restore the FIT file on this device.';
 								} finally {
@@ -297,7 +309,7 @@
 								}
 							}}
 						>
-							Restore FIT charts
+							Refresh FIT data
 						</Button>
 					{/if}{/if}
 				<Div class="mt-5 grid min-w-0 gap-5 min-[640px]:grid-cols-2">
@@ -425,7 +437,9 @@
 				</Div>
 				<P class="mt-4 text-[15px]">
 					<Strong>
-						{load === null ? 'HR load unavailable' : `${load.toLocaleString()} TRIMP`}
+						{load === null
+							? 'HR load unavailable'
+							: `${load.load.toLocaleString()} TRIMP (${load.method})`}
 					</Strong>{#if load === null}
 						/ Add duration, average HR, and <A
 							href={resolve('/settings/heart-rate')}
@@ -435,8 +449,8 @@
 						</A>.{/if}
 				</P>
 				<P class="mt-2 text-[13px] text-gray-600 dark:text-gray-400">
-					The original FIT file stays on this device for future chart viewing. Imported HR uses this
-					app's existing average-HR load calculation.
+					The original FIT file stays on this device for charts. HR load uses the recorded samples
+					when coverage is sufficient.
 				</P>
 				<Div class="mt-5 flex flex-wrap gap-3">
 					<Button

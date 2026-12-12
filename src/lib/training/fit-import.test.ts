@@ -9,7 +9,8 @@ import {
 	FIT_SIZE_LIMIT
 } from './fit-import.ts';
 import { buildPlan, defaultProfile, parseBackup, type TrainingData } from './training.ts';
-import { sessionTrainingLoad } from './training-load.ts';
+import { fitHeartRate } from './fit-metrics.ts';
+import { sessionLoadDetails, sessionTrainingLoad } from './training-load.ts';
 const baseline: TrainingData = {
 	version: 1,
 	profile: defaultProfile('2026-12-07'),
@@ -149,4 +150,51 @@ void test('strength imports keep guided records when updating and other sports d
 	);
 	assert.equal(ride.entry.kind, 'other');
 	assert.equal(ride.entry.miles, 0);
+});
+
+void test('FIT sample load uses active time, weights hard intervals, and respects explicit HR edits', async () => {
+	const start = new Date('2026-12-10T15:58:40Z');
+	const time = (seconds: number) => new Date(start.getTime() + seconds * 1000);
+	const recordMesgs = Array.from({ length: 31 }, (_, index) => ({
+		timestamp: time(index * 10),
+		heartRate: index < 10 ? 120 : index < 20 ? 190 : 160
+	}));
+	const eventMesgs = [
+		{ timestamp: start, event: 'timer' as const, eventType: 'start' as const },
+		{ timestamp: time(100), event: 'timer' as const, eventType: 'stopAll' as const },
+		{ timestamp: time(200), event: 'timer' as const, eventType: 'start' as const },
+		{ timestamp: time(300), event: 'timer' as const, eventType: 'stopAll' as const }
+	];
+	const heartRate = fitHeartRate({ recordMesgs, eventMesgs }, start, 200, 300);
+	assert.deepEqual(heartRate?.bins, [
+		[120, 100],
+		[160, 100]
+	]);
+	assert.equal(fitHeartRate({ recordMesgs }, start, 200, 300), undefined);
+	assert.equal(
+		fitHeartRate({ recordMesgs: recordMesgs.slice(0, 3), eventMesgs }, start, 200, 300),
+		undefined
+	);
+	const fit = await decodeFitActivity(fitFixture(), 'run.fit');
+	const entry = {
+		...fit.entry,
+		minutes: 3.33,
+		averageHeartRate: 140,
+		importedActivity: {
+			...fit.source,
+			minutes: 3.33,
+			averageHeartRate: 140,
+			heartRate
+		}
+	};
+	const saved = saveFitActivity(baseline, { ...fit, source: entry.importedActivity }, entry, null);
+	const [restored] = Object.values(saved.entries);
+	const measured = sessionLoadDetails(restored, baseline.heartRateSettings);
+	const edited = sessionLoadDetails(
+		{ ...restored, averageHeartRate: 139 },
+		baseline.heartRateSettings
+	);
+	assert.equal(measured?.method, 'FIT heart-rate samples');
+	assert.equal(edited?.method, 'average-HR estimate');
+	assert.ok(measured && edited && measured.load > edited.load);
 });

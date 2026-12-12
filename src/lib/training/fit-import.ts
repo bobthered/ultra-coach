@@ -1,3 +1,10 @@
+import {
+	fitHeartRate,
+	fitNumber as numeric,
+	fitTime as timestamp,
+	lapTotal,
+	recordedDistance
+} from './fit-metrics.ts';
 import type { FitMessages } from '@garmin/fitsdk';
 import { dateKey, parseBackup, type Entry, type Session, type TrainingData } from './training.ts';
 import type { FitSource } from './fit-source.ts';
@@ -17,11 +24,6 @@ export type FitActivity = {
 	records: number;
 };
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
-const numeric = (value: unknown): value is number =>
-	typeof value === 'number' && Number.isFinite(value) && value >= 0;
-const timestamp = (value: unknown): value is Date =>
-	value instanceof Date && Number.isFinite(value.getTime());
-
 export const decodeFitActivity = async (
 	bytes: Uint8Array,
 	fileName: string
@@ -47,14 +49,21 @@ export const decodeFitActivity = async (
 	const warnings: string[] = [];
 	const start = session.startTime;
 	if (!timestamp(start)) throw new Error('The FIT activity has no valid start time.');
-	const timer =
-		numeric(session.totalTimerTime) && session.totalTimerTime > 0
-			? session.totalTimerTime
-			: session.totalElapsedTime;
+	const activity = messages.activityMesgs?.[0];
+	const laps = messages.lapMesgs ?? [];
+	const active = [
+		session.totalTimerTime,
+		activity?.totalTimerTime,
+		lapTotal(laps.map((lap) => lap.totalTimerTime))
+	].find((time) => numeric(time) && time > 0);
+	const timer = active ?? session.totalElapsedTime;
 	if (!numeric(timer) || timer <= 0)
 		throw new Error('The FIT activity has no usable workout duration.');
-	if (!numeric(session.totalTimerTime) || session.totalTimerTime <= 0)
-		warnings.push('Active timer time was not exported; elapsed time is used.');
+	if (active === undefined)
+		warnings.push('Active timer time was not exported. Recorded elapsed time is used.');
+	const elapsed = numeric(session.totalElapsedTime) ? session.totalElapsedTime : timer;
+	const heartRate =
+		active === undefined ? undefined : fitHeartRate(messages, start, active, elapsed);
 	const sport = String(session.sport ?? 'generic');
 	const subSport = String(session.subSport ?? 'generic');
 	const isStrength = subSport === 'strengthTraining';
@@ -63,7 +72,6 @@ export const decodeFitActivity = async (
 	const isDistance = isRunning || isWalking;
 	const isTreadmill = subSport === 'indoorRunning' || subSport === 'treadmill';
 	const kind: Entry['kind'] = isStrength ? 'strength' : isDistance ? 'run' : 'other';
-	const activity = messages.activityMesgs?.[0];
 	let date = dateKey(start);
 	if (numeric(activity?.localTimestamp) && timestamp(activity?.timestamp)) {
 		const offset = (activity.localTimestamp + 631065600) * 1000 - activity.timestamp.getTime();
@@ -74,17 +82,47 @@ export const decodeFitActivity = async (
 		warnings.push(
 			'No recording timezone was exported; the date uses this device timezone. Confirm it before importing.'
 		);
-	if (isDistance && !numeric(session.totalDistance))
+	const meters = numeric(session.totalDistance)
+		? session.totalDistance
+		: (lapTotal(laps.map((lap) => lap.totalDistance)) ?? recordedDistance(messages));
+	const climbed = numeric(session.totalAscent)
+		? session.totalAscent
+		: lapTotal(laps.map((lap) => lap.totalAscent));
+	if (isDistance && meters !== undefined && !numeric(session.totalDistance))
+		warnings.push(
+			'Distance uses recorded lap or track totals because the FIT session did not include distance.'
+		);
+	if (isDistance && meters === undefined)
 		warnings.push('Distance was not exported. Enter the actual distance before importing.');
-	if (isDistance && !numeric(session.totalAscent))
+	if (isDistance && climbed === undefined)
 		warnings.push('Ascent was not exported. Review climbing before importing.');
 	if (isTreadmill)
 		warnings.push(
 			'Treadmill incline was not exported. Watch ascent may be zero despite incline training; review climbing.'
 		);
 	const hr = session.avgHeartRate;
+	const lapSeconds = lapTotal(laps.map((lap) => lap.totalTimerTime));
+	const lapBeats = lapTotal(
+		laps.map((lap) =>
+			numeric(lap.avgHeartRate) &&
+			lap.avgHeartRate >= 30 &&
+			lap.avgHeartRate <= 250 &&
+			numeric(lap.totalTimerTime)
+				? lap.avgHeartRate * lap.totalTimerTime
+				: undefined
+		)
+	);
+	const lapAverage =
+		lapSeconds &&
+		lapBeats !== undefined &&
+		Math.abs(lapSeconds - timer) <= Math.max(2, timer * 0.02)
+			? Math.round(lapBeats / lapSeconds)
+			: undefined;
 	const averageHeartRate =
-		numeric(hr) && Number.isInteger(hr) && hr >= 30 && hr <= 250 ? hr : undefined;
+		numeric(hr) && Number.isInteger(hr) && hr >= 30 && hr <= 250
+			? hr
+			: (heartRate?.average ?? lapAverage);
+	const minutes = Math.max(0.01, round(timer / 60, 2));
 	if (averageHeartRate === undefined)
 		warnings.push(
 			'Average heart rate was not exported or is invalid; HR training load will be unavailable.'
@@ -103,6 +141,7 @@ export const decodeFitActivity = async (
 	).join('');
 	const source: FitSource = {
 		format: 'fit',
+		...(heartRate ? { heartRate, minutes, averageHeartRate } : {}),
 		checksum,
 		activityId: `fit:${sport}:${subSport}:${start.toISOString()}`,
 		startedAt: start.toISOString(),
@@ -122,13 +161,9 @@ export const decodeFitActivity = async (
 		title,
 		kind,
 		status: 'done',
-		miles:
-			isDistance && numeric(session.totalDistance) ? round(session.totalDistance / 1609.344, 3) : 0,
-		gain:
-			isDistance && numeric(session.totalAscent)
-				? Math.round(session.totalAscent * 3.280839895)
-				: 0,
-		minutes: Math.max(0.01, round(timer / 60, 2)),
+		miles: isDistance && meters !== undefined ? round(meters / 1609.344, 3) : 0,
+		gain: isDistance && climbed !== undefined ? Math.round(climbed * 3.280839895) : 0,
+		minutes,
 		notes: '',
 		...(averageHeartRate === undefined ? {} : { averageHeartRate }),
 		...(isDistance

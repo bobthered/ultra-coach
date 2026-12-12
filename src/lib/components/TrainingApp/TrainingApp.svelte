@@ -17,7 +17,7 @@
 	import DayPlan from '#lib/components/DayPlan/DayPlan.svelte';
 	import {
 		activitySummary,
-		sessionTrainingLoad,
+		sessionLoadDetails,
 		type TrainingLoadGoals,
 		type HeartRateSettings as HeartRateProfile
 	} from '#lib/training/training-load.js';
@@ -210,11 +210,14 @@
 	let actualPackWeight = $state(0);
 	let actualAverageHeartRate = $state<number | undefined>();
 	const liveLoad = $derived(
-		sessionTrainingLoad(
+		sessionLoadDetails(
 			{
 				status: 'done',
 				minutes: actualMinutes,
 				averageHeartRate: actualAverageHeartRate,
+				importedActivity: activeSession
+					? data.entries[activeSession.id]?.importedActivity
+					: undefined,
 				heartRateReference:
 					data.heartRateSettings ??
 					(activeSession ? data.entries[activeSession.id]?.heartRateReference : undefined)
@@ -1660,15 +1663,15 @@
 						placeholder="Not recorded"
 					/>
 				</Div><P class="col-span-full text-[13px] text-gray-600 dark:text-gray-400">
-					HR load uses duration, average HR, and your resting/max HR. Missing HR data leaves load
-					unavailable; you can still save the workout.
+					HR load uses FIT samples when available, or duration and average HR, with your resting/max
+					HR. Missing HR data leaves load unavailable; you can still save the workout.
 				</P><P
 					data-testid="session-load-preview"
 					class="col-span-full text-[13px] text-gray-600 dark:text-gray-400"
 				>
 					{liveLoad === null
 						? 'HR load unavailable. Add duration and average HR, and set valid resting/max HR in Settings. Average HR must fall between your resting and max HR.'
-						: `HR load: ${number(liveLoad)} TRIMP (average-HR estimate).`}
+						: `HR load: ${number(liveLoad.load)} TRIMP (${liveLoad.method}).`}
 					{actualActivity === 'ruck'
 						? 'Rucking trains loaded endurance. HR reflects cardiovascular demand; pack weight and dedicated strength records track different demands.'
 						: 'Average-HR estimates can smooth out intervals and underrepresent muscular or downhill stress.'}

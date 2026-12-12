@@ -92,7 +92,7 @@
 >
 	<H2 id="training-load-title">Training load history</H2>
 	<P class="mt-1 mb-5 text-[14px] text-gray-600 dark:text-gray-400">
-		Cardiovascular work over time · average-HR TRIMP estimates.
+		Cardiovascular work over time · TRIMP from FIT heart-rate samples or average HR.
 	</P>
 	{#if !settings}<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
 			To compare recorded load with the plan, set your resting/max HR in

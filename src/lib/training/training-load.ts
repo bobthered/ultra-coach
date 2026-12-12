@@ -36,39 +36,74 @@ export const isHeartRateSettings = (value: unknown): value is HeartRateSettings 
 	);
 };
 
-// Banister's 0.64 / 1.92 weighting using session-average HR, rather than a full HR trace.
-// Saved references keep recorded sessions stable when current HR settings change.
-export const sessionTrainingLoad = (
-	entry: Pick<
-		Entry,
-		'status' | 'isNoteOnly' | 'minutes' | 'averageHeartRate' | 'heartRateReference'
-	>,
-	settings?: HeartRateSettings
-) => {
+type LoadEntry = Pick<
+	Entry,
+	| 'status'
+	| 'isNoteOnly'
+	| 'minutes'
+	| 'averageHeartRate'
+	| 'heartRateReference'
+	| 'importedActivity'
+>;
+
+export const sessionLoadDetails = (entry: LoadEntry, settings?: HeartRateSettings) => {
 	const reference = entry.heartRateReference ?? settings;
 	if (
 		entry.status !== 'done' ||
 		entry.isNoteOnly ||
 		!Number.isFinite(entry.minutes) ||
 		entry.minutes <= 0 ||
-		!isHeartRateSettings(reference) ||
-		entry.averageHeartRate === undefined ||
-		!Number.isInteger(entry.averageHeartRate) ||
-		entry.averageHeartRate < 30 ||
-		entry.averageHeartRate > 250 ||
-		entry.averageHeartRate < reference.restingHeartRate ||
-		entry.averageHeartRate > reference.maxHeartRate
+		!isHeartRateSettings(reference)
 	)
 		return null;
-	const reserve =
-		(entry.averageHeartRate - reference.restingHeartRate) /
-		(reference.maxHeartRate - reference.restingHeartRate);
-	return Math.round(entry.minutes * reserve * 0.64 * Math.exp(1.92 * reserve) * 10) / 10;
+
+	const stressPerMinute = (bpm: number) => {
+		const reserve = Math.max(
+			0,
+			(bpm - reference.restingHeartRate) / (reference.maxHeartRate - reference.restingHeartRate)
+		);
+		return reserve * 0.64 * Math.exp(1.92 * reserve);
+	};
+	const source = entry.importedActivity;
+	const trace = source?.heartRate;
+	// Explicit HR or duration edits take precedence over the original FIT trace.
+	if (
+		trace &&
+		entry.minutes === source.minutes &&
+		entry.averageHeartRate === source.averageHeartRate
+	) {
+		let load = 0;
+		let covered = 0;
+		for (const [bpm, seconds] of trace.bins) {
+			if (bpm > reference.maxHeartRate) continue;
+			covered += seconds;
+			load += (seconds / 60) * stressPerMinute(bpm);
+		}
+		if (covered >= trace.seconds * 0.95)
+			return { load: Math.round(load * 10) / 10, method: 'FIT heart-rate samples' };
+	}
+	const bpm = entry.averageHeartRate;
+	if (
+		bpm === undefined ||
+		!Number.isInteger(bpm) ||
+		bpm < 30 ||
+		bpm > 250 ||
+		bpm < reference.restingHeartRate ||
+		bpm > reference.maxHeartRate
+	)
+		return null;
+	return {
+		load: Math.round(entry.minutes * stressPerMinute(bpm) * 10) / 10,
+		method: 'average-HR estimate'
+	};
 };
+
+export const sessionTrainingLoad = (entry: LoadEntry, settings?: HeartRateSettings) =>
+	sessionLoadDetails(entry, settings)?.load ?? null;
 
 export const activitySummary = (entry: Entry, settings?: HeartRateSettings) => {
 	if (entry.status !== 'done' || entry.isNoteOnly) return '';
-	const load = sessionTrainingLoad(entry, settings);
+	const result = sessionLoadDetails(entry, settings);
 	return [
 		entry.activityMode === 'ruck'
 			? `Ruck · ${entry.packWeightLb} lb pack`
@@ -76,9 +111,9 @@ export const activitySummary = (entry: Entry, settings?: HeartRateSettings) => {
 				? 'Walk'
 				: '',
 		entry.averageHeartRate === undefined ? '' : `Avg HR: ${entry.averageHeartRate} bpm`,
-		load === null
+		result === null
 			? 'HR load: unavailable'
-			: `HR load: ${load.toLocaleString('en-US')} TRIMP (average-HR estimate)`
+			: `HR load: ${result.load.toLocaleString('en-US')} TRIMP (${result.method})`
 	]
 		.filter(Boolean)
 		.join(' · ');
