@@ -308,6 +308,7 @@ export const recordGuidedWorkout = (data: TrainingData, draft: GuidedDraft): Tra
 	const summary = summarizeGuide(draft);
 	const previous = data.entries[draft.session.id];
 	const entry: Entry = {
+		...(previous?.importedActivity ? { importedActivity: previous.importedActivity } : {}),
 		date: draft.session.date,
 		title: draft.session.title,
 		kind: 'strength',

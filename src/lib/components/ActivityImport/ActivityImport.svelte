@@ -1,0 +1,392 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import {
+		A,
+		Button,
+		Checkbox,
+		Details,
+		Div,
+		Form,
+		H2,
+		H3,
+		Input,
+		Label,
+		Li,
+		Option,
+		P,
+		Section,
+		Strong,
+		Summary,
+		Textarea,
+		Ul
+	} from 'sveltewind/components';
+	import { resolve } from '$app/paths';
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
+	import Select from '#lib/components/SelectField/SelectField.svelte';
+	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
+	import {
+		decodeFitActivity,
+		fitDuplicate,
+		fitMatches,
+		saveFitActivity,
+		FIT_SIZE_LIMIT,
+		type FitActivity
+	} from '#lib/training/fit-import.js';
+	import { dateKey, type Entry, type TrainingData, type Week } from '#lib/training/training.js';
+	import { sessionTrainingLoad } from '#lib/training/training-load.js';
+	let {
+		data,
+		weeks,
+		onImport,
+		onBusyChange
+	}: {
+		data: TrainingData;
+		weeks: Week[];
+		onImport: (data: TrainingData) => void;
+		onBusyChange: (isBusy: boolean) => void;
+	} = $props();
+	let activity = $state<FitActivity | null>(null);
+	let draft = $state<Entry | null>(null);
+	let targetId = $state('');
+	let surface = $state<'unknown' | 'outdoor' | 'treadmill'>('unknown');
+	let isReplaceConfirmed = $state(false);
+	let isLoading = $state(false);
+	let error = $state('');
+	let message = $state('');
+	let input = $state<HTMLInputElement | null>(null);
+	const matches = $derived(
+		draft
+			? fitMatches(
+					draft,
+					weeks.flatMap((week) => week.sessions)
+				)
+			: []
+	);
+	const duplicate = $derived(activity ? fitDuplicate(data.entries, activity.source) : undefined);
+	const previous = $derived(targetId ? data.entries[targetId] : undefined);
+	const load = $derived(
+		draft
+			? sessionTrainingLoad(draft, previous?.heartRateReference ?? data.heartRateSettings)
+			: null
+	);
+	const isDistance = $derived(draft?.kind === 'run' || draft?.kind === 'race');
+	$effect(() => {
+		if (targetId && !matches.some((session) => session.id === targetId)) targetId = '';
+	});
+	$effect(() => onBusyChange(isLoading || draft !== null));
+	onDestroy(() => onBusyChange(false));
+	const reset = () => {
+		activity = null;
+		draft = null;
+		targetId = '';
+		isReplaceConfirmed = false;
+		error = '';
+	};
+	const readFile = async (file: Blob, name: string) => {
+		if (isLoading) return;
+		reset();
+		message = '';
+		isLoading = true;
+		try {
+			if (file.size > FIT_SIZE_LIMIT) throw new Error('Choose a FIT file no larger than 10 MB.');
+			const decoded = await decodeFitActivity(new Uint8Array(await file.arrayBuffer()), name);
+			activity = decoded;
+			draft = structuredClone(decoded.entry);
+			surface = draft.surface ?? 'unknown';
+			targetId =
+				fitMatches(
+					draft,
+					weeks.flatMap((week) => week.sessions)
+				).find((session) => !data.entries[session.id])?.id ?? '';
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : 'Could not read this FIT activity.';
+		} finally {
+			isLoading = false;
+		}
+	};
+	const paste = (event: ClipboardEvent) => {
+		event.preventDefault();
+		if (isLoading) return;
+		reset();
+		message = '';
+		const files = Array.from(event.clipboardData?.files ?? []);
+		if (files.length === 1) void readFile(files[0], files[0].name || 'clipboard.fit');
+		else
+			error =
+				files.length > 1
+					? 'Paste one FIT activity at a time.'
+					: 'The clipboard exposed text, a link, or no readable file instead of FIT bytes. Try Copy again in COROS, or use Choose FIT file. A filename alone cannot be imported.';
+	};
+	const pasteButton = async () => {
+		error = '';
+		try {
+			if (!navigator.clipboard?.read)
+				throw new Error('Long-press the paste field and choose Paste.');
+			const items = await navigator.clipboard.read();
+			for (const item of items) {
+				const type = item.types.find((type) =>
+					['application/octet-stream', 'application/vnd.ant.fit', 'application/fit'].includes(type)
+				);
+				if (type) {
+					await readFile(await item.getType(type), 'clipboard.fit');
+					return;
+				}
+			}
+			error =
+				'The browser did not expose a FIT attachment. Long-press the paste field and choose Paste, or use Choose FIT file.';
+		} catch {
+			error =
+				'Clipboard access was unavailable. Long-press the paste field and choose Paste, or use Choose FIT file.';
+		}
+	};
+	const save = () => {
+		if (!activity || !draft) return;
+		try {
+			const entry = { ...draft };
+			if (isDistance && surface !== 'unknown') entry.surface = surface;
+			else delete entry.surface;
+			if (entry.activityMode !== 'ruck') delete entry.packWeightLb;
+			const updated = saveFitActivity(
+				data,
+				activity,
+				entry,
+				matches.find((session) => session.id === targetId) ?? null,
+				isReplaceConfirmed
+			);
+			onImport(updated);
+			reset();
+			message = 'Activity imported. Your journal, weekly totals, and progress charts are updated.';
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : 'Could not save this activity.';
+		}
+	};
+</script>
+
+<Section
+	aria-labelledby="activity-import-title"
+	class="mb-6 min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+>
+	<Details>
+		<Summary class="flex min-h-12 cursor-pointer items-center">
+			<H2 id="activity-import-title" class="text-[18px] font-medium">Import activity from COROS</H2>
+		</Summary>
+		<P id="fit-paste-help" class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
+			Export a completed activity as FIT in COROS. Copy, then paste below. Import stays on this
+			device; no account or upload is needed. Clipboard file access depends on iOS and COROS.
+		</P>
+		<Label class="mt-4 block">
+			Paste copied FIT activity<Textarea
+				rows={2}
+				aria-describedby="fit-paste-help"
+				placeholder="Long-press here and choose Paste"
+				onpaste={paste}
+				disabled={isLoading}
+			/>
+		</Label>
+		<Div class="mt-3 flex flex-wrap gap-3">
+			<Button
+				type="button"
+				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				disabled={isLoading}
+				onclick={() => void pasteButton()}
+			>
+				Paste from clipboard
+			</Button>
+			<Button
+				type="button"
+				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				disabled={isLoading}
+				onclick={() => input?.click()}
+			>
+				Choose FIT file
+			</Button>
+			<Input
+				type="file"
+				accept=".fit,application/vnd.ant.fit,application/octet-stream"
+				aria-label="Choose FIT activity file"
+				class="hidden"
+				bind:element={input}
+				onchange={(event) => {
+					const file = event.currentTarget.files?.[0];
+					if (file) void readFile(file, file.name);
+					event.currentTarget.value = '';
+				}}
+			/>
+		</Div>
+		{#if isLoading}<P role="status" class="mt-4 text-[14px]">Reading FIT activity...</P>{/if}
+		{#if activity && draft}<Form
+				class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700"
+				onsubmit={(event) => {
+					event.preventDefault();
+					save();
+				}}
+				aria-label="Review FIT activity"
+			>
+				<H3 class="text-[18px] font-medium">Review before importing</H3>
+				<P class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
+					{activity.device} / {activity.sport} / {activity.laps} laps / {activity.records.toLocaleString()}
+					records
+				</P>
+				<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
+					Active time: {(activity.timerSeconds / 60).toFixed(2)} min / Elapsed: {(
+						activity.elapsedSeconds / 60
+					).toFixed(2)} min. Activity date uses the recording timezone when available.
+				</P>
+				{#if activity.warnings.length}<Ul
+						class="mt-3 list-disc space-y-2 pl-5 text-[14px] text-yellow-950 dark:text-yellow-100"
+					>
+						{#each activity.warnings as warning (warning)}<Li>{warning}</Li>{/each}
+					</Ul>{/if}
+				{#if duplicate}<P role="alert" class="mt-4 text-[15px] text-red-700 dark:text-red-400">
+						Already imported. Edit the existing journal entry instead of importing it twice.
+					</P>{/if}
+				<Div class="mt-5 grid min-w-0 gap-5 min-[640px]:grid-cols-2">
+					<Label>
+						Activity date<Input
+							type="date"
+							bind:value={draft.date}
+							max={dateKey(new Date())}
+							required
+						/>
+					</Label>
+					<Label>
+						Activity title<Input
+							type="text"
+							value={targetId
+								? (matches.find((session) => session.id === targetId)?.title ?? draft.title)
+								: draft.title}
+							oninput={(event) => {
+								if (draft) draft.title = event.currentTarget.value;
+							}}
+							disabled={Boolean(targetId)}
+							maxlength={100}
+							required
+						/>
+					</Label>
+					{#if isDistance}
+						<ChoiceTabs
+							label="Activity"
+							bind:value={draft.activityMode}
+							options={[
+								{ value: 'run', title: 'Run' },
+								{ value: 'walk', title: 'Walk' },
+								{ value: 'ruck', title: 'Ruck' }
+							]}
+						/>
+						<ChoiceTabs
+							label="Actual surface"
+							bind:value={surface}
+							options={[
+								{ value: 'unknown', title: 'Unspecified' },
+								{ value: 'outdoor', title: 'Outdoors' },
+								{ value: 'treadmill', title: 'Treadmill' }
+							]}
+						/>
+						<NumberInput
+							label="Imported distance / mi"
+							min="0"
+							max="200"
+							step="0.001"
+							increment={0.1}
+							bind:value={draft.miles}
+							required
+						/>
+						<NumberInput
+							label="Imported climbing / ft"
+							min="0"
+							max="100000"
+							step="1"
+							increment={50}
+							bind:value={draft.gain}
+							required
+						/>
+						{#if draft.activityMode === 'ruck'}<NumberInput
+								label="Pack weight / lb"
+								min="0.1"
+								max="300"
+								step="0.1"
+								increment={5}
+								bind:value={draft.packWeightLb}
+								required
+							/>{/if}
+					{/if}
+					<NumberInput
+						label="Imported duration / minutes"
+						min="0.01"
+						max="10000"
+						step="0.01"
+						increment={1}
+						bind:value={draft.minutes}
+						required
+					/>
+					<NumberInput
+						label="Imported average heart rate / bpm"
+						min="30"
+						max="250"
+						step="1"
+						bind:value={draft.averageHeartRate}
+					/>
+					<Label class="col-span-full">
+						Record against<Select
+							bind:value={targetId}
+							onchange={() => (isReplaceConfirmed = false)}
+						>
+							<Option value="">
+								Additional activity
+							</Option>{#each matches as session (session.id)}<Option value={session.id}>
+									{session.title}{data.entries[session.id] ? ' (already recorded)' : ''}
+								</Option>{/each}
+						</Select>
+					</Label>
+					{#if matches.some((session) => data.entries[session.id])}<P
+							class="col-span-full text-[14px] text-gray-600 dark:text-gray-400"
+						>
+							There is already a log for a compatible workout on this date. Select it to update
+							totals instead of counting the same activity twice.
+						</P>{/if}
+					{#if previous}<Div class="col-span-full">
+							<Checkbox bind:checked={isReplaceConfirmed}>
+								Replace existing totals and HR; keep notes and guided exercise records
+							</Checkbox>
+						</Div>{/if}
+					<Label class="col-span-full">
+						Import notes<Textarea rows={2} bind:value={draft.notes} maxlength={5000} />
+					</Label>
+				</Div>
+				<P class="mt-4 text-[15px]">
+					<Strong>
+						{load === null ? 'HR load unavailable' : `${load.toLocaleString()} TRIMP`}
+					</Strong>{#if load === null}
+						/ Add duration, average HR, and <A
+							href={resolve('/settings/heart-rate')}
+							class="underline"
+						>
+							heart-rate settings
+						</A>.{/if}
+				</P>
+				<P class="mt-2 text-[13px] text-gray-600 dark:text-gray-400">
+					Only reviewed totals and import identity are saved. GPS tracks and the full FIT file are
+					not stored. Imported HR uses this app's existing average-HR load calculation.
+				</P>
+				<Div class="mt-5 flex flex-wrap gap-3">
+					<Button
+						type="submit"
+						class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
+						disabled={Boolean(duplicate) || (Boolean(previous) && !isReplaceConfirmed)}
+					>
+						Import activity
+					</Button><Button
+						type="button"
+						class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+						onclick={reset}
+					>
+						Cancel import
+					</Button>
+				</Div>
+			</Form>{/if}
+		{#if error}<P role="alert" class="mt-4 text-[15px] text-red-700 dark:text-red-400">
+				{error}
+			</P>{/if}
+	</Details>
+	{#if message}<P role="status" class="mt-3 text-[15px]">{message}</P>{/if}
+</Section>

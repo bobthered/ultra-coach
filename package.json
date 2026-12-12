@@ -7,7 +7,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
-		"test": "node --test src/lib/training/training.test.ts src/lib/training/guided.test.ts src/lib/training/progress.test.ts src/lib/training/training-load.test.ts src/lib/training/load-history.test.ts src/lib/training/plan-load.test.ts",
+		"test": "node --test src/lib/training/training.test.ts src/lib/training/guided.test.ts src/lib/training/progress.test.ts src/lib/training/training-load.test.ts src/lib/training/load-history.test.ts src/lib/training/plan-load.test.ts src/lib/training/fit-import.test.ts",
 		"assets:exercise-demos": "node scripts/generate-exercise-demos.mjs",
 		"test:e2e": "playwright test --config tests/playwright.config.ts",
 		"dev": "vite dev",
@@ -44,6 +44,7 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
+		"@garmin/fitsdk": "^21.223.0",
 		"@lucide/svelte": "^1.89.0",
 		"sveltewind": "^4.16.0"
 	}

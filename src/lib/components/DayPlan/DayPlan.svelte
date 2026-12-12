@@ -64,7 +64,7 @@
 			.filter(
 				([id, entry]) =>
 					entry.date === selectedDate &&
-					entry.kind === 'run' &&
+					(entry.kind === 'run' || entry.kind === 'strength' || entry.kind === 'race') &&
 					id.includes('-activity-') &&
 					!weeks.some((week) => week.sessions.some((session) => session.id === id))
 			)
@@ -72,10 +72,12 @@
 				id,
 				date: entry.date,
 				title: entry.title,
-				kind: 'run',
+				kind: entry.kind === 'strength' ? 'strength' : entry.kind === 'race' ? 'race' : 'run',
 				miles: entry.miles,
 				gain: entry.gain,
-				detail: 'Additional walking session.',
+				detail: entry.importedActivity
+					? 'Additional recorded FIT activity.'
+					: 'Additional walking session.',
 				surface: entry.surface
 			}))
 	]);
@@ -173,7 +175,9 @@
 								: entry?.activityMode === 'walk'
 									? 'Walk'
 									: session.kind === 'strength'
-										? `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
+										? !session.workout
+											? 'Recorded strength activity'
+											: `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
 										: session.kind === 'rest'
 											? 'Recovery'
 											: session.kind === 'race'
@@ -231,7 +235,7 @@
 					>
 						{activitySummary(entry, heartRateSettings)}
 					</P>{/if}
-				{#if session.kind === 'strength'}<Button
+				{#if session.kind === 'strength' && session.workout}<Button
 						type="button"
 						class="mr-3 mb-3 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
 						onclick={() => onGuide(session)}

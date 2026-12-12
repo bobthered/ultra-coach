@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import WeeklyPlanTargets from '#lib/components/WeeklyPlanTargets/WeeklyPlanTargets.svelte';
 	import { withPlanLoad } from '#lib/training/plan-load.js';
 	import { installation, type InstallPrompt } from '#lib/state/installation.svelte.js';
@@ -178,6 +179,7 @@
 	let unreadableData = $state('');
 	const installPrompt = $derived(installation.prompt);
 
+	let isActivityImportBusy = $state(false);
 	let isLogOpen = $state(false);
 	let isGuideOpen = $state(false);
 	const isGuideLogged = $derived(
@@ -219,16 +221,18 @@
 			data.heartRateSettings
 		)
 	);
-	let actualIncline = $state(0);
+	let actualIncline = $state<number | undefined>(0);
 	let isGainEstimated = $state(false);
 	$effect(() => {
-		if (isGainEstimated) actualGain = treadmillGain(actualMiles, actualIncline);
+		if (isGainEstimated && actualIncline !== undefined)
+			actualGain = treadmillGain(actualMiles, actualIncline);
 	});
 	$effect(() => {
 		pwa.isUpdateBlocked =
 			isLogOpen ||
 			isGuideOpen ||
 			isPreviewOpen ||
+			isActivityImportBusy ||
 			isGuideChoiceOpen ||
 			(isSetupOpen &&
 				settingsSection === 'training' &&
@@ -398,7 +402,7 @@
 		actualActivity = entry?.activityMode ?? 'run';
 		actualPackWeight = entry?.packWeightLb ?? 0;
 		actualAverageHeartRate = entry?.averageHeartRate;
-		actualIncline = entry?.treadmillIncline ?? 0;
+		actualIncline = entry?.treadmillIncline ?? (entry?.importedActivity ? undefined : 0);
 		isGainEstimated = entry?.isGainEstimated ?? false;
 		actualMiles = entry?.miles ?? 0;
 		actualGain = entry?.gain ?? 0;
@@ -433,6 +437,7 @@
 			actualMinutes < 0 ||
 			actualMinutes > 10000 ||
 			(actualSurface === 'treadmill' &&
+				actualIncline !== undefined &&
 				(!Number.isFinite(actualIncline) || actualIncline < 0 || actualIncline > 30))
 		) {
 			logError =
@@ -465,6 +470,9 @@
 		}
 		const isDistanceSession = activeSession.kind === 'run' || activeSession.kind === 'race';
 		const entry: Entry = {
+			...(data.entries[activeSession.id]?.importedActivity
+				? { importedActivity: data.entries[activeSession.id].importedActivity }
+				: {}),
 			...(isNoteOnlyLog ? { isNoteOnly: true } : {}),
 			date: activeSession.date,
 			title: activeSession.title,
@@ -501,7 +509,7 @@
 						actualPackWeight <= 300
 							? { packWeightLb: actualPackWeight }
 							: {}),
-						...(actualSurface === 'treadmill'
+						...(actualSurface === 'treadmill' && actualIncline !== undefined
 							? { treadmillIncline: actualIncline, isGainEstimated }
 							: {})
 					}
@@ -1341,14 +1349,22 @@
 						</P>
 					</Section>
 				{:else}
+					<ActivityImport
+						{data}
+						{weeks}
+						onImport={persist}
+						onBusyChange={(isBusy: boolean) => {
+							isActivityImportBusy = isBusy;
+						}}
+					/>
 					{#if journal.length === 0}<Section
 							class="empty-journal border border-solid border-gray-200 bg-white px-6 py-16 text-center dark:border-gray-700 dark:bg-gray-900 [&_h2]:[font:28px_Georgia,_serif] [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-6 [&_p]:max-w-110 [&_p]:text-gray-600 [&_p]:dark:text-gray-400 [&_svg]:mx-auto [&_svg]:mt-0 [&_svg]:mb-6 [&_svg]:text-yellow-900 [&_svg]:dark:text-yellow-300"
 						>
 							<Flag size={32} strokeWidth={1.5} />
 							<H2>Your first entry starts with the work</H2>
 							<P>
-								Log a run or kettlebell session from your weekly plan. Actual mileage, gain, time,
-								effort, and notes will live here.
+								Log a planned workout or import a COROS FIT activity above. Actual mileage,
+								climbing, duration, heart rate, and notes will live here.
 							</P>
 							<A
 								class="button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
@@ -1391,6 +1407,10 @@
 												class="mt-2 text-[13px] text-gray-600 dark:text-gray-400"
 											>
 												{activitySummary(entry, data.heartRateSettings)}
+											</P>{/if}{#if entry.importedActivity}<P
+												class="mt-2 text-[13px] text-gray-600 dark:text-gray-400"
+											>
+												Imported FIT / {entry.importedActivity.fileName}
 											</P>{/if}{#if entry.notes}<P
 												class="journal-notes mt-3 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 											>
@@ -1400,7 +1420,7 @@
 									<Div class="journal-actions flex items-start gap-4">
 										{#if weeks
 											.flatMap((item) => item.sessions)
-											.find((session) => session.id === id) || entry.activityMode}<Button
+											.find((session) => session.id === id) || entry.activityMode || (entry.importedActivity && entry.kind !== 'other')}<Button
 												type="button"
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												onclick={() => {
@@ -1408,12 +1428,15 @@
 														.flatMap((item) => item.sessions)
 														.find((item) => item.id === id);
 													if (session) openLog(session);
-													else if (entry.activityMode)
+													else if (
+														entry.activityMode ||
+														(entry.importedActivity && entry.kind !== 'other')
+													)
 														openLog({
 															id,
 															date: entry.date,
 															title: entry.title,
-															kind: 'run',
+															kind: entry.kind === 'other' ? 'run' : entry.kind,
 															miles: 0,
 															gain: 0,
 															detail: 'Additional walking session.',
@@ -1546,14 +1569,15 @@
 							max="30"
 							step="0.1"
 							bind:value={actualIncline}
-							required
+							placeholder="Not exported"
+							required={!data.entries[activeSession.id]?.importedActivity}
 						/>
 					</Div>
 					<Div class="self-end">
 						<Button
 							type="button"
 							class="rounded-md border border-gray-200 px-3 text-[12px] hover:bg-gray-100 max-[720px]:text-[14px] dark:border-gray-700 hover:dark:bg-gray-800"
-							disabled={actualMiles <= 0}
+							disabled={actualMiles <= 0 || actualIncline === undefined}
 							onclick={() => {
 								isGainEstimated = true;
 							}}
@@ -1577,7 +1601,8 @@
 							type="number"
 							min="0"
 							max="200"
-							step="0.1"
+							step={data.entries[activeSession.id]?.importedActivity ? '0.001' : '0.1'}
+							increment={0.1}
 							bind:value={actualMiles}
 							required
 						/>
@@ -1598,9 +1623,10 @@
 					<NumberInput
 						label="Duration · minutes"
 						type="number"
-						min="1"
+						min="0.01"
 						max="10000"
-						step="1"
+						step="0.01"
+						increment={1}
 						bind:value={actualMinutes}
 						required
 					/>

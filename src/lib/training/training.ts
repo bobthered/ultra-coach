@@ -1,3 +1,4 @@
+import { isFitSource, type FitSource } from './fit-source.ts';
 import {
 	isHeartRateSettings,
 	isTrainingLoadGoals,
@@ -63,6 +64,7 @@ export type Week = {
 };
 
 export type Entry = {
+	importedActivity?: FitSource;
 	activityMode?: 'run' | 'walk' | 'ruck';
 	packWeightLb?: number;
 	averageHeartRate?: number;
@@ -651,6 +653,7 @@ export const parseBackup = (raw: string): TrainingData => {
 				(!isNumberInRange(entry.averageHeartRate, 30, 250) ||
 					!Number.isInteger(entry.averageHeartRate))) ||
 			(entry.heartRateReference !== undefined && !isHeartRateSettings(entry.heartRateReference)) ||
+			(entry.importedActivity !== undefined && !isFitSource(entry.importedActivity)) ||
 			(isNoteOnly !== undefined && typeof isNoteOnly !== 'boolean') ||
 			(entry.activityMode !== undefined && !['run', 'walk', 'ruck'].includes(entry.activityMode)) ||
 			(entry.activityMode !== undefined && entry.kind !== 'run' && entry.kind !== 'race') ||
@@ -681,6 +684,7 @@ export const parseBackup = (raw: string): TrainingData => {
 			...(entry.averageHeartRate !== undefined ? { averageHeartRate: entry.averageHeartRate } : {}),
 			...(entry.heartRateReference ? { heartRateReference: { ...entry.heartRateReference } } : {}),
 			notes: entry.notes,
+			...(entry.importedActivity ? { importedActivity: { ...entry.importedActivity } } : {}),
 			...(entry.activityMode ? { activityMode: entry.activityMode } : {}),
 			...(entry.packWeightLb !== undefined ? { packWeightLb: entry.packWeightLb } : {}),
 			...(entry.guided ? { guided: entry.guided } : {}),
