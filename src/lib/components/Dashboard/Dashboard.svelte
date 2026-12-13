@@ -17,6 +17,7 @@
 
 	let {
 		profile,
+		addedWorkouts = {},
 		weeks,
 		entries,
 		heartRateSettings,
@@ -25,6 +26,7 @@
 		onGuide
 	}: {
 		profile: Profile;
+		addedWorkouts?: Record<string, Session>;
 		weeks: Week[];
 		entries: Record<string, Entry>;
 		heartRateSettings?: HeartRateSettings;
@@ -37,7 +39,9 @@
 		weeks.find((week) => today >= week.start && today <= addDays(week.start, 6))
 	);
 	const todaySessions = $derived(
-		weeks.flatMap((week) => week.sessions).filter((session) => session.date === today)
+		[...weeks.flatMap((week) => week.sessions), ...Object.values(addedWorkouts)].filter(
+			(session) => session.date === today
+		)
 	);
 	const progress = $derived(
 		currentWeek

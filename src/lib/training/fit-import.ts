@@ -244,7 +244,11 @@ export const saveFitActivity = (
 		importedActivity: activity.source
 	};
 	let stamp = new Date(activity.source.startedAt).getTime();
-	while (data.entries[`${draft.date}-activity-${stamp}`]) stamp++;
+	while (
+		data.entries[`${draft.date}-activity-${stamp}`] ||
+		data.addedWorkouts?.[`${draft.date}-activity-${stamp}`]
+	)
+		stamp++;
 	const id = target?.id ?? `${draft.date}-activity-${stamp}`;
 	// Use the backup validator so imports and later restores accept the same data.
 	return parseBackup(JSON.stringify({ ...data, entries: { ...data.entries, [id]: entry } }));

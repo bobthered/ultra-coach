@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { addWorkout as addWorkoutToData, recordedSession } from '#lib/training/added-workouts.js';
 	import WorkoutCreator from '#lib/components/WorkoutCreator/WorkoutCreator.svelte';
 	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
@@ -411,7 +412,7 @@
 		const entry = data.entries[session.id];
 		isNoteOnlyLog = entry?.isNoteOnly === true;
 		actualSurface = entry?.surface ?? session.surface ?? 'outdoor';
-		actualActivity = entry?.activityMode ?? 'run';
+		actualActivity = entry?.activityMode ?? session.activityMode ?? 'run';
 		actualPackWeight = entry?.packWeightLb ?? 0;
 		actualAverageHeartRate = entry?.averageHeartRate;
 		actualIncline = entry?.treadmillIncline ?? (entry?.importedActivity ? undefined : 0);
@@ -548,6 +549,13 @@
 			status === 'done'
 				? 'Workout logged on this device.'
 				: 'Workout marked skipped. No catch-up mileage added.';
+	};
+	const saveAddedWorkout = (session: Session): Session => {
+		const next = addWorkoutToData(data, session);
+		const added = Object.values(next.addedWorkouts!).at(-1)!;
+		persist(next);
+		isCreatorOpen = false;
+		return added;
 	};
 	const changeGuide = (draft: GuidedDraft) => {
 		persist(recordGuidedWorkout(data, draft));
@@ -1083,6 +1091,7 @@
 						</Button>
 					</Div>{/if}
 				{#if view === 'dashboard'}<Dashboard
+						addedWorkouts={data.addedWorkouts}
 						profile={data.profile}
 						{weeks}
 						entries={data.entries}
@@ -1119,7 +1128,7 @@
 											</Strong>{#if date === today}<Small>Today</Small>{/if}
 										</Div>
 										<Div class="day-sessions min-w-0 [flex:1]">
-											{#each week.sessions.filter((session) => session.date === date) as session (session.id)}
+											{#each [...week.sessions, ...Object.values(data.addedWorkouts ?? {})].filter((session) => session.date === date) as session (session.id)}
 												<WeekSession
 													{session}
 													entry={data.entries[session.id]}
@@ -1199,6 +1208,7 @@
 						</Aside>
 					</Div>
 				{:else if view === 'day'}<DayPlan
+						addedWorkouts={data.addedWorkouts}
 						{weeks}
 						{today}
 						entries={data.entries}
@@ -1444,29 +1454,20 @@
 									<Div class="journal-actions flex items-start gap-4">
 										{#if weeks
 											.flatMap((item) => item.sessions)
-											.find((session) => session.id === id) || id.includes('-activity-') || entry.activityMode || entry.importedActivity}<Button
+											.find((session) => session.id === id) || data.addedWorkouts?.[id] || id.includes('-activity-') || entry.activityMode || entry.importedActivity}<Button
 												type="button"
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												onclick={() => {
-													const session = weeks
-														.flatMap((item) => item.sessions)
-														.find((item) => item.id === id);
+													const session =
+														weeks.flatMap((item) => item.sessions).find((item) => item.id === id) ??
+														data.addedWorkouts?.[id];
 													if (session) openLog(session);
 													else if (
 														id.includes('-activity-') ||
 														entry.activityMode ||
 														entry.importedActivity
 													)
-														openLog({
-															id,
-															date: entry.date,
-															title: entry.title,
-															kind: entry.kind,
-															miles: 0,
-															gain: 0,
-															detail: 'Additional workout.',
-															surface: entry.surface
-														});
+														openLog(recordedSession(id, entry));
 												}}
 											>
 												Edit
@@ -1523,19 +1524,19 @@
 	{#if isCreatorOpen}<WorkoutCreator
 			date={creatorDate}
 			onClose={() => (isCreatorOpen = false)}
-			onLog={(session: Session, activity: 'run' | 'walk' | 'ruck') => {
-				while (data.entries[session.id] || data.guidedDraft?.session.id === session.id)
-					session.id = `${session.date}-activity-${Number(session.id.split('-').at(-1)) + 1}`;
+			{data}
+			{weeks}
+			onImport={(next: TrainingData) => {
+				persist(next);
 				isCreatorOpen = false;
-				openLog(session);
-				actualActivity = activity;
+				message = 'FIT activity imported.';
 			}}
-			onGuide={(session: Session) => {
-				while (data.entries[session.id] || data.guidedDraft?.session.id === session.id)
-					session.id = `${session.date}-activity-${Number(session.id.split('-').at(-1)) + 1}`;
-				isCreatorOpen = false;
-				startGuided(session);
+			onAdd={(session: Session) => {
+				const added = saveAddedWorkout(session);
+				void goto(resolve(`/day?date=${added.date}`));
 			}}
+			onLog={(session: Session) => openLog(saveAddedWorkout(session))}
+			onGuide={(session: Session) => startGuided(saveAddedWorkout(session))}
 		/>{/if}
 </Dialog>
 <Dialog
@@ -1568,6 +1569,33 @@
 				? 'Edit this personal note. Notes do not add mileage or mark a workout complete.'
 				: 'Record what you actually did. Planned totals are not filled in for you.'}
 		</P>
+		{#if activeSession.kind === 'strength' && activeSession.workout && !isNoteOnlyLog}
+			<Div class="mb-5 flex flex-wrap gap-3">
+				<Button
+					type="button"
+					class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+					onclick={() => {
+						previewSession = activeSession;
+						isLogOpen = false;
+						isPreviewOpen = true;
+					}}
+				>
+					View exercises
+				</Button>
+				<Button
+					type="button"
+					class="rounded-md bg-yellow-400 px-4 text-gray-950"
+					onclick={() => {
+						if (activeSession) {
+							isLogOpen = false;
+							startGuided(activeSession);
+						}
+					}}
+				>
+					Start guided workout
+				</Button>
+			</Div>
+		{/if}
 		{#if isLogOpen && !isNoteOnlyLog && activeSession.kind !== 'rest'}
 			{@const source = data.entries[activeSession.id]?.importedActivity}
 			{#if source}{#key source.checksum}<FitDetails {source} />{/key}{/if}

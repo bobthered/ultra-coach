@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { recordedSession } from '#lib/training/added-workouts.js';
 	import { browser as isBrowser } from '$app/env';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -34,6 +35,7 @@
 
 	let {
 		weeks,
+		addedWorkouts = {},
 		today,
 		entries,
 		heartRateSettings,
@@ -43,6 +45,7 @@
 		onAddWorkout
 	}: {
 		weeks: Week[];
+		addedWorkouts?: Record<string, Session>;
 		today: string;
 		entries: Record<string, Entry>;
 		heartRateSettings?: HeartRateSettings;
@@ -62,26 +65,17 @@
 	const selectedDate = $derived(isValidDate(requestedDate) ? requestedDate : today);
 	const sessions = $derived([
 		...weeks.flatMap((week) => week.sessions).filter((session) => session.date === selectedDate),
+		...Object.values(addedWorkouts).filter((session) => session.date === selectedDate),
 		...Object.entries(entries)
 			.filter(
 				([id, entry]) =>
 					entry.date === selectedDate &&
 					!entry.isNoteOnly &&
 					id.includes('-activity-') &&
+					!addedWorkouts[id] &&
 					!weeks.some((week) => week.sessions.some((session) => session.id === id))
 			)
-			.map(([id, entry]): Session => ({
-				id,
-				date: entry.date,
-				title: entry.title,
-				kind: entry.kind,
-				miles: entry.miles,
-				gain: entry.gain,
-				detail: entry.importedActivity
-					? 'Additional recorded FIT activity.'
-					: 'Additional workout.',
-				surface: entry.surface
-			}))
+			.map(([id, entry]) => recordedSession(id, entry))
 	]);
 	const selectedWeek = $derived(
 		weeks.find((week) => week.sessions.some((session) => session.date === selectedDate))

@@ -1,3 +1,4 @@
+import { fitFixture } from './fixtures/fit.ts';
 import { chromium, webkit, expect, test } from '@playwright/test';
 import { parseBackup, STORAGE_KEY, type TrainingData } from '../src/lib/training/training.ts';
 
@@ -106,6 +107,155 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				kind: 'strength'
 			});
 			expect(Object.keys(stored.entries)).toHaveLength(0);
+		} finally {
+			await browser.close();
+		}
+	});
+}
+
+for (const engine of ['chromium', 'webkit'] as const) {
+	test(`${engine} preserves full strength features after adding, logging and reloading`, async ({
+		baseURL
+	}) => {
+		const browser = await (engine === 'chromium' ? chromium : webkit).launch({
+			channel: engine === 'chromium' ? 'chrome' : undefined
+		});
+		try {
+			const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
+			await page.clock.install({ time: new Date('2026-12-09T17:00:00Z') });
+			await page.goto('/day?date=2026-12-09');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await page.getByRole('button', { name: 'Add workout', exact: true }).click();
+			const creator = page.getByRole('dialog', { name: 'Add workout', exact: true });
+			await expect(creator.getByText('Import activity from COROS', { exact: true })).toBeVisible();
+			await creator.getByLabel('Strength routine').selectOption('B');
+			await creator.getByLabel('Sets / circuit rounds', { exact: true }).fill('3');
+			await creator.getByLabel('Workout name').fill('Unscheduled full strength');
+			await creator.getByRole('button', { name: 'Add to day', exact: true }).click();
+			await page.reload();
+			const card = page.getByRole('article').filter({
+				has: page.getByRole('heading', { name: 'Unscheduled full strength', exact: true })
+			});
+			await expect(card.getByText('Kettlebell split squat', { exact: true })).toBeVisible();
+			await expect(card).toContainText('3 circuit rounds');
+			await card.getByRole('button', { name: 'Log workout', exact: true }).click();
+			const log = page.getByRole('dialog', { name: 'Unscheduled full strength', exact: true });
+			await expect(log.getByText('Import activity from COROS', { exact: true })).toBeVisible();
+			await log.getByLabel('Duration').fill('25');
+			await log.getByRole('button', { name: 'Save workout' }).click();
+			await page.reload();
+			await expect(card.getByText('Kettlebell split squat', { exact: true })).toBeVisible();
+			await expect(
+				card.getByRole('button', { name: 'Start guided workout', exact: true })
+			).toBeVisible();
+			await page.goto('/week');
+			const saved = page.locator('.session').filter({
+				has: page.getByRole('heading', { name: 'Unscheduled full strength', exact: true })
+			});
+			await saved.getByRole('button', { name: 'View exercises', exact: true }).click();
+			await expect(
+				page.getByRole('dialog').getByText('Kettlebell split squat', { exact: true })
+			).toBeVisible();
+			await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+			await page.goto('/journal');
+			await page
+				.getByRole('article')
+				.filter({ hasText: 'Unscheduled full strength' })
+				.getByRole('button', { name: 'Edit', exact: true })
+				.click();
+			await log.getByRole('button', { name: 'Start guided workout', exact: true }).click();
+			await expect(
+				page.getByRole('heading', { name: 'Prepare workout', exact: true })
+			).toBeVisible();
+			await expect(page.getByLabel('Sets / circuit rounds', { exact: true })).toHaveValue('3');
+			await page.getByRole('button', { name: 'Save progress and close guide' }).click();
+			await page.goto('/');
+			await expect(
+				page.getByRole('heading', { name: 'Unscheduled full strength', exact: true })
+			).toBeVisible();
+		} finally {
+			await browser.close();
+		}
+	});
+
+	test(`${engine} imports COROS into an added run with all run options and supports direct import`, async ({
+		baseURL
+	}) => {
+		const browser = await (engine === 'chromium' ? chromium : webkit).launch({
+			channel: engine === 'chromium' ? 'chrome' : undefined
+		});
+		try {
+			const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+			const page = await context.newPage();
+			await page.clock.install({ time: new Date('2026-12-12T17:00:00Z') });
+			await page.goto('/day?date=2026-12-10');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await page.getByRole('button', { name: 'Add workout', exact: true }).click();
+			const creator = page.getByRole('dialog', { name: 'Add workout', exact: true });
+			await creator.getByLabel('Workout type').selectOption('run');
+			await creator.getByRole('tab', { name: 'Treadmill', exact: true }).click();
+			await creator.getByLabel('Target distance').fill('4');
+			await creator.getByLabel('Target elevation').fill('800');
+			await creator.getByLabel('Workout name').fill('Extra treadmill run');
+			await creator.getByRole('button', { name: 'Add to day', exact: true }).click();
+			await page.reload();
+			const card = page
+				.getByRole('article')
+				.filter({ has: page.getByRole('heading', { name: 'Extra treadmill run', exact: true }) });
+			await expect(card).toContainText('4 mi');
+			await card.getByRole('button', { name: 'Log workout', exact: true }).click();
+			const log = page.getByRole('dialog', { name: 'Extra treadmill run', exact: true });
+			await expect(log.getByRole('tab', { name: 'Treadmill', exact: true })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(log.getByLabel('Actual distance')).toHaveValue('0');
+			await expect(log.getByLabel('Average incline')).toBeVisible();
+			await expect(log.getByRole('tab', { name: 'Ruck', exact: true })).toBeVisible();
+			await log.getByText('Import activity from COROS', { exact: true }).click();
+			await log.getByLabel('Choose FIT activity file', { exact: true }).setInputFiles({
+				name: 'extra-run.fit',
+				mimeType: 'application/octet-stream',
+				buffer: Buffer.from(fitFixture())
+			});
+			const review = log.getByRole('form', { name: 'Review FIT activity' });
+			await expect(review.getByLabel('Imported distance')).toHaveValue('3.423');
+			await review.getByRole('button', { name: 'Import activity', exact: true }).click();
+			await expect(log).toHaveCount(0);
+			const stored = parseBackup(
+				await page.evaluate((key) => localStorage.getItem(key)!, STORAGE_KEY)
+			);
+			const [id] = Object.keys(stored.addedWorkouts!);
+			expect(stored.entries[id].importedActivity?.fileName).toBe('extra-run.fit');
+			expect(stored.addedWorkouts?.[id]).toMatchObject({
+				surface: 'treadmill',
+				miles: 4,
+				gain: 800
+			});
+			expect(Object.keys(stored.entries)).toHaveLength(1);
+			await page.getByRole('button', { name: 'Add workout', exact: true }).click();
+			await creator.getByText('Import activity from COROS', { exact: true }).click();
+			await creator.getByLabel('Choose FIT activity file', { exact: true }).setInputFiles({
+				name: 'extra-strength.fit',
+				mimeType: 'application/octet-stream',
+				buffer: Buffer.from(fitFixture({ sport: 'fitnessEquipment', subSport: 'strengthTraining' }))
+			});
+			await expect(creator.getByLabel('Record against')).toHaveValue('');
+			await creator
+				.getByRole('form', { name: 'Review FIT activity' })
+				.getByRole('button', { name: 'Import activity', exact: true })
+				.click();
+			await expect(creator).toHaveCount(0);
+			await context.setOffline(true);
+			await page.reload();
+			await expect(card).toContainText('Recorded: 30 min');
+			await card.getByRole('button', { name: 'Edit workout', exact: true }).click();
+			await expect(log.getByLabel('Actual distance')).toHaveValue('3.423');
+			await expect(log.getByText('FIT charts & data', { exact: true }).first()).toBeVisible();
+			await page.screenshot({
+				path: `test-results/${engine}-added-run-import.png`,
+				fullPage: true
+			});
 		} finally {
 			await browser.close();
 		}

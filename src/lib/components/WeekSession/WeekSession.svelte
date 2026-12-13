@@ -82,7 +82,7 @@
 	<Div
 		class="session-action flex w-full flex-wrap items-center gap-2 min-[721px]:w-auto min-[721px]:max-w-52 min-[721px]:justify-end"
 	>
-		{#if session.kind === 'strength'}<Button
+		{#if session.kind === 'strength' && session.workout}<Button
 				type="button"
 				class="rounded-md border border-gray-200 px-3 text-[15px] dark:border-gray-700"
 				onclick={() => onPreview(session)}

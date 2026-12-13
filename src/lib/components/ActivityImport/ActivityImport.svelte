@@ -46,12 +46,14 @@
 		data,
 		weeks,
 		target,
+		isAdditional = false,
 		onImport,
 		onBusyChange
 	}: {
 		data: TrainingData;
 		weeks: Week[];
 		target?: Session;
+		isAdditional?: boolean;
 		onImport: (data: TrainingData) => void;
 		onBusyChange?: (isBusy: boolean) => void;
 	} = $props();
@@ -66,7 +68,17 @@
 	let message = $state('');
 	let input = $state<HTMLInputElement | null>(null);
 	const matches = $derived(
-		draft ? fitMatches(draft, target ? [target] : weeks.flatMap((week) => week.sessions)) : []
+		draft
+			? fitMatches(
+					draft,
+					target
+						? [target]
+						: [
+								...weeks.flatMap((week) => week.sessions),
+								...Object.values(data.addedWorkouts ?? {})
+							]
+				)
+			: []
 	);
 	const duplicate = $derived(activity ? fitDuplicate(data.entries, activity.source) : undefined);
 	const previous = $derived(data.entries[target?.id ?? targetId]);
@@ -98,9 +110,17 @@
 			draft = structuredClone(decoded.entry);
 			surface = draft.surface ?? 'unknown';
 			targetId =
-				fitMatches(draft, target ? [target] : weeks.flatMap((week) => week.sessions)).find(
-					(session) => target || !data.entries[session.id]
-				)?.id ?? '';
+				isAdditional && !target
+					? ''
+					: (fitMatches(
+							draft,
+							target
+								? [target]
+								: [
+										...weeks.flatMap((week) => week.sessions),
+										...Object.values(data.addedWorkouts ?? {})
+									]
+						).find((session) => target || !data.entries[session.id])?.id ?? '');
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : 'Could not read this FIT activity.';
 		} finally {

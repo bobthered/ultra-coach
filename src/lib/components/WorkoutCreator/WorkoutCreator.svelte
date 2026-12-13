@@ -1,16 +1,32 @@
 <script lang="ts">
+	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
+	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
+	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
 	import { untrack } from 'svelte';
 	import { Button, Div, Form, H2, Input, Label, Option, P } from 'sveltewind/components';
 	import SelectField from '#lib/components/SelectField/SelectField.svelte';
-	import { strengthWorkouts, type Session } from '#lib/training/training.js';
+	import {
+		strengthWorkouts,
+		type Session,
+		type TrainingData,
+		type Week
+	} from '#lib/training/training.js';
 
 	let {
 		date,
+		data,
+		weeks,
+		onImport,
+		onAdd,
 		onLog,
 		onGuide,
 		onClose
 	}: {
 		date: string;
+		data: TrainingData;
+		weeks: Week[];
+		onImport: (data: TrainingData) => void;
+		onAdd: (session: Session) => void;
 		onLog: (session: Session, activity: 'run' | 'walk' | 'ruck') => void;
 		onGuide: (session: Session) => void;
 		onClose: () => void;
@@ -18,7 +34,12 @@
 	let workoutDate = $state(untrack(() => date));
 	let workoutType = $state('strength');
 	let workoutName = $state('');
-	let routine = $state('custom');
+	let routine = $state('A');
+	let surface = $state<'outdoor' | 'treadmill'>('outdoor');
+	let miles = $state(0);
+	let gain = $state(0);
+	let rounds = $state(2);
+	let plannedMinutes = $state(0);
 	const selectedRoutine = $derived(
 		workoutType === 'strength' ? strengthWorkouts.find((item) => item.id === routine) : undefined
 	);
@@ -33,24 +54,39 @@
 			] ??
 				'Workout'),
 		kind: workoutType === 'strength' ? 'strength' : workoutType === 'other' ? 'other' : 'run',
-		miles: 0,
-		gain: 0,
+		miles: workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? miles : 0,
+		gain: workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? gain : 0,
+		...(plannedMinutes > 0 ? { plannedMinutes } : {}),
 		detail: 'Additional workout.',
-		...(selectedRoutine ? { workout: selectedRoutine.id, sets: 2 } : {}),
+		...(selectedRoutine
+			? {
+					workout: selectedRoutine.id,
+					sets: rounds,
+					strengthStyle:
+						selectedRoutine.id === 'A' || selectedRoutine.id === 'B'
+							? ('main' as const)
+							: ('support' as const)
+				}
+			: {}),
 		...(workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck'
-			? { surface: 'outdoor' as const }
+			? { surface, activityMode: workoutType }
 			: {})
 	});
 </script>
 
 <H2 id="create-workout-title" class="mb-3 text-[20px]">Add workout</H2>
 <P class="mb-5 text-[14px] text-gray-600 dark:text-gray-400">
-	Your plan is a suggestion. Log your own workout or choose a strength routine for any date.
+	Add a workout with the same logging, COROS import, and guided strength features as your plan.
 </P>
+<ActivityImport {data} {weeks} {onImport} isAdditional />
 <Form
 	class="space-y-5"
 	onsubmit={(event) => {
 		event.preventDefault();
+		if (event.submitter?.getAttribute('data-action') === 'add') {
+			onAdd(createSession());
+			return;
+		}
 		onLog(createSession(), workoutType === 'walk' || workoutType === 'ruck' ? workoutType : 'run');
 	}}
 >
@@ -73,10 +109,50 @@
 				{/each}
 			</SelectField>
 		</Label>
-		{#if selectedRoutine}<P class="text-[14px] text-gray-600 dark:text-gray-400">
+		{#if selectedRoutine}<NumberInput
+				label="Sets / circuit rounds"
+				min="1"
+				max="10"
+				step="1"
+				bind:value={rounds}
+				required
+			/><P class="text-[14px] text-gray-600 dark:text-gray-400">
 				{selectedRoutine.exercises.map((exercise) => exercise.name).join(', ')}
 			</P>{/if}
 	{/if}
+	{#if workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck'}
+		<ChoiceTabs
+			label="Surface"
+			bind:value={surface}
+			options={[
+				{ value: 'outdoor', title: 'Outdoors' },
+				{ value: 'treadmill', title: 'Treadmill' }
+			]}
+		/>
+		<Div class="grid grid-cols-2 gap-4">
+			<NumberInput
+				label="Target distance - mi (optional)"
+				min="0"
+				max="200"
+				step="0.1"
+				bind:value={miles}
+			/>
+			<NumberInput
+				label="Target elevation gain - ft (optional)"
+				min="0"
+				max="100000"
+				step="1"
+				bind:value={gain}
+			/>
+		</Div>
+	{/if}
+	<NumberInput
+		label="Target duration - minutes (optional)"
+		min="0"
+		max="10000"
+		step="1"
+		bind:value={plannedMinutes}
+	/>
 	<Label>
 		Workout name (optional)<Input
 			bind:value={workoutName}
@@ -85,10 +161,17 @@
 		/>
 	</Label>
 	<P class="text-[13px] text-gray-600 dark:text-gray-400">
-		Add duration, heart rate, and notes with your exercises, sets, reps, and weights on the next
-		screen.
+		Save the workout to your day, log it now, or start a guided strength session. Targets stay
+		separate from your recorded totals.
 	</P>
 	<Div class="flex flex-wrap gap-3">
+		<Button
+			type="submit"
+			data-action="add"
+			class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+		>
+			Add to day
+		</Button>
 		<Button type="submit" class="rounded-md bg-yellow-400 px-4 text-gray-950">
 			Continue to log
 		</Button>
