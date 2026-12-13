@@ -393,7 +393,7 @@ export const isGuidedDraft = (value: unknown): value is GuidedDraft => {
 			session &&
 			session.kind === 'strength' &&
 			typeof session.id === 'string' &&
-			/^\d{4}-\d{2}-\d{2}-strength[A-G]$/.test(session.id) &&
+			/^\d{4}-\d{2}-\d{2}-(strength[A-G]|activity-\d+)$/.test(session.id) &&
 			session.id.startsWith(session.date) &&
 			/^\d{4}-\d{2}-\d{2}$/.test(session.date) &&
 			typeof session.title === 'string' &&

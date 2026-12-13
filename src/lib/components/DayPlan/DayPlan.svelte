@@ -39,7 +39,8 @@
 		heartRateSettings,
 		onLog,
 		onGuide,
-		onAddWalk
+		onAddWalk,
+		onAddWorkout
 	}: {
 		weeks: Week[];
 		today: string;
@@ -48,6 +49,7 @@
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
 		onAddWalk: (date: string) => void;
+		onAddWorkout: (date: string) => void;
 	} = $props();
 	const isValidDate = (value: string | null): value is string =>
 		Boolean(
@@ -64,7 +66,7 @@
 			.filter(
 				([id, entry]) =>
 					entry.date === selectedDate &&
-					(entry.kind === 'run' || entry.kind === 'strength' || entry.kind === 'race') &&
+					!entry.isNoteOnly &&
 					id.includes('-activity-') &&
 					!weeks.some((week) => week.sessions.some((session) => session.id === id))
 			)
@@ -72,12 +74,12 @@
 				id,
 				date: entry.date,
 				title: entry.title,
-				kind: entry.kind === 'strength' ? 'strength' : entry.kind === 'race' ? 'race' : 'run',
+				kind: entry.kind,
 				miles: entry.miles,
 				gain: entry.gain,
 				detail: entry.importedActivity
 					? 'Additional recorded FIT activity.'
-					: 'Additional walking session.',
+					: 'Additional workout.',
 				surface: entry.surface
 			}))
 	]);
@@ -147,6 +149,13 @@
 	</Div>
 	<Button
 		type="button"
+		class="mr-3 mb-6 rounded-md bg-yellow-400 px-4 text-[14px] text-gray-950"
+		onclick={() => onAddWorkout(selectedDate)}
+	>
+		Add workout
+	</Button>
+	<Button
+		type="button"
 		class="mb-6 rounded-md border border-gray-200 px-4 text-[14px] dark:border-gray-700"
 		onclick={() => onAddWalk(selectedDate)}
 	>
@@ -178,13 +187,15 @@
 										? !session.workout
 											? 'Recorded strength activity'
 											: `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
-										: session.kind === 'rest'
-											? 'Recovery'
-											: session.kind === 'race'
-												? 'Race day'
-												: session.surface === 'treadmill'
-													? 'Treadmill run'
-													: 'Outdoor run'}
+										: session.kind === 'other'
+											? 'Additional workout'
+											: session.kind === 'rest'
+												? 'Recovery'
+												: session.kind === 'race'
+													? 'Race day'
+													: session.surface === 'treadmill'
+														? 'Treadmill run'
+														: 'Outdoor run'}
 						</Span>
 						<H3 class="text-[18px]">{session.title}</H3>
 					</Div>
@@ -260,7 +271,10 @@
 				>
 					Your plan runs from {formatDate(weeks[0]?.sessions[0]?.date ?? today)} through {formatDate(
 						weeks.at(-1)?.sessions.at(-1)?.date ?? today
-					)}. Choose another date or <A class="underline" href={resolve('/settings/training')}>
+					)}. You can add a workout on this date, choose another date, or <A
+						class="underline"
+						href={resolve('/settings/training')}
+					>
 						adjust your plan settings
 					</A>.
 				</P>

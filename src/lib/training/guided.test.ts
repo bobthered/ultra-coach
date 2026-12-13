@@ -399,3 +399,19 @@ void test('unfinished and entirely skipped guides never count as completed worko
 	delete legacy.finishedAt;
 	assert.equal(guideElapsed(legacy, 900000), 1000);
 });
+
+void test('unscheduled strength drafts survive backup restore without accepting malformed activity IDs', () => {
+	const extraSession = { ...session(), id: '2026-12-09-activity-123', date: '2026-12-09' };
+	const draft = createGuide(extraSession, 1000);
+	const data = {
+		version: 1,
+		profile: defaultProfile('2026-12-09'),
+		entries: {},
+		guidedDraft: draft
+	};
+	assert.ok(isGuidedDraft(draft));
+	assert.deepEqual(parseBackup(JSON.stringify(data)).guidedDraft, draft);
+	for (const id of ['2026-12-09-activity-invalid', '2026-12-08-activity-123', '2026-12-09-other']) {
+		assert.equal(isGuidedDraft({ ...draft, session: { ...extraSession, id } }), false);
+	}
+});

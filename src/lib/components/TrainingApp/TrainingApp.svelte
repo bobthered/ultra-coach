@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WorkoutCreator from '#lib/components/WorkoutCreator/WorkoutCreator.svelte';
 	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import WeeklyPlanTargets from '#lib/components/WeeklyPlanTargets/WeeklyPlanTargets.svelte';
@@ -182,6 +183,12 @@
 
 	let isActivityImportBusy = $state(false);
 	let isLogOpen = $state(false);
+	let isCreatorOpen = $state(false);
+	let creatorDate = $state('');
+	const addWorkout = (date: string) => {
+		creatorDate = date;
+		isCreatorOpen = true;
+	};
 	let isGuideOpen = $state(false);
 	const isGuideLogged = $derived(
 		Boolean(data.guidedDraft && isGuideRecorded(data, data.guidedDraft))
@@ -234,6 +241,7 @@
 	$effect(() => {
 		pwa.isUpdateBlocked =
 			isLogOpen ||
+			isCreatorOpen ||
 			isGuideOpen ||
 			isPreviewOpen ||
 			isActivityImportBusy ||
@@ -425,7 +433,7 @@
 			kind: 'run',
 			miles: 0,
 			gain: 0,
-			detail: 'Additional walking session.',
+			detail: 'Additional workout.',
 			surface: 'outdoor'
 		});
 		actualActivity = 'ruck';
@@ -1065,6 +1073,15 @@
 						{today}
 						settings={data.heartRateSettings}
 					/>{/if}
+				{#if view !== 'day'}<Div class="mb-6">
+						<Button
+							type="button"
+							class="rounded-md bg-yellow-400 px-4 text-gray-950"
+							onclick={() => addWorkout(today)}
+						>
+							Add workout
+						</Button>
+					</Div>{/if}
 				{#if view === 'dashboard'}<Dashboard
 						profile={data.profile}
 						{weeks}
@@ -1188,6 +1205,7 @@
 						onLog={openLog}
 						onGuide={startGuided}
 						onAddWalk={addWalk}
+						onAddWorkout={addWorkout}
 						heartRateSettings={data.heartRateSettings}
 					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
@@ -1367,8 +1385,8 @@
 							<Flag size={32} strokeWidth={1.5} />
 							<H2>Your first entry starts with the work</H2>
 							<P>
-								Log a planned workout or import a COROS FIT activity above. Actual mileage,
-								climbing, duration, heart rate, and notes will live here.
+								Add your own workout, log a planned workout, or import a COROS FIT activity above.
+								Actual mileage, climbing, duration, heart rate, and notes will live here.
 							</P>
 							<A
 								class="button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
@@ -1426,7 +1444,7 @@
 									<Div class="journal-actions flex items-start gap-4">
 										{#if weeks
 											.flatMap((item) => item.sessions)
-											.find((session) => session.id === id) || entry.activityMode || (entry.importedActivity && entry.kind !== 'other')}<Button
+											.find((session) => session.id === id) || id.includes('-activity-') || entry.activityMode || entry.importedActivity}<Button
 												type="button"
 												class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
 												onclick={() => {
@@ -1435,17 +1453,18 @@
 														.find((item) => item.id === id);
 													if (session) openLog(session);
 													else if (
+														id.includes('-activity-') ||
 														entry.activityMode ||
-														(entry.importedActivity && entry.kind !== 'other')
+														entry.importedActivity
 													)
 														openLog({
 															id,
 															date: entry.date,
 															title: entry.title,
-															kind: entry.kind === 'other' ? 'run' : entry.kind,
+															kind: entry.kind,
 															miles: 0,
 															gain: 0,
-															detail: 'Additional walking session.',
+															detail: 'Additional workout.',
 															surface: entry.surface
 														});
 												}}
@@ -1496,6 +1515,29 @@
 		</A>
 	</Nav>
 </Div>
+<Dialog
+	bind:isVisible={isCreatorOpen}
+	aria-labelledby="create-workout-title"
+	class="m-auto max-h-[calc(100dvh_-_32px)] w-[min(560px,_calc(100%_-_24px))] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 text-gray-900 backdrop:bg-black/55 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+>
+	{#if isCreatorOpen}<WorkoutCreator
+			date={creatorDate}
+			onClose={() => (isCreatorOpen = false)}
+			onLog={(session: Session, activity: 'run' | 'walk' | 'ruck') => {
+				while (data.entries[session.id] || data.guidedDraft?.session.id === session.id)
+					session.id = `${session.date}-activity-${Number(session.id.split('-').at(-1)) + 1}`;
+				isCreatorOpen = false;
+				openLog(session);
+				actualActivity = activity;
+			}}
+			onGuide={(session: Session) => {
+				while (data.entries[session.id] || data.guidedDraft?.session.id === session.id)
+					session.id = `${session.date}-activity-${Number(session.id.split('-').at(-1)) + 1}`;
+				isCreatorOpen = false;
+				startGuided(session);
+			}}
+		/>{/if}
+</Dialog>
 <Dialog
 	class="log-dialog m-auto max-h-[calc(100dvh_-_48px)] w-[min(560px,_calc(100%_-_32px))] rounded-xl border border-solid border-gray-200 bg-white p-7 text-gray-900 backdrop:bg-black/55 max-[480px]:px-5 max-[480px]:py-6 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 [&_>_p]:mb-6 [&_>_p]:text-[12px] [&_>_p]:max-[720px]:text-[14px] max-[480px]:[&_h2]:text-[17px]"
 	bind:isVisible={isLogOpen}

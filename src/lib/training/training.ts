@@ -40,7 +40,7 @@ export type Session = {
 	id: string;
 	date: string;
 	title: string;
-	kind: 'run' | 'strength' | 'rest' | 'race';
+	kind: 'run' | 'strength' | 'rest' | 'race' | 'other';
 	miles: number;
 	gain: number;
 	detail: string;
