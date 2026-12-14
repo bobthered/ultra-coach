@@ -39,15 +39,14 @@
 
 <Section
 	aria-labelledby="strength-settings-title"
-	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
+	class="mb-5 max-w-4xl rounded-[22px] border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
 	<H1 class="text-[24px]" id="strength-settings-title">Strength workout settings</H1>
 	<P
 		class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>
-		Choose a routine and set your rounds, loads, and recovery. Changes save on this device. Rounds
-		update the schedule and guides that haven't begun. Started workouts keep their own settings.
-		Recorded loads and rest times carry forward; your edits here override older recordings.
+		Changes save automatically for future workouts. Each routine remembers its own rounds, weights
+		and rest times.
 	</P>
 	<Div class="grid grid-cols-2 gap-5 max-[480px]:grid-cols-1">
 		<Label>
@@ -116,9 +115,8 @@
 		</Div>
 	</Div>
 	<P class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-		Load per kettlebell. Enter 0 for bodyweight; leave blank to choose later. Changing units
-		converts saved weights. Buttons adjust by 5 lb (the equivalent amount when using kg). Finish
-		every exercise before repeating the circuit. Change-side breaks are capped at 10 seconds.
+		Set the weight per kettlebell. Use 0 for bodyweight or leave blank to decide later. The buttons
+		adjust by 5 lb or the equivalent in kg. Changing units converts saved weights.
 	</P>
 	<Div class="divide-y divide-gray-200 dark:divide-gray-700">
 		{#each workout.exercises as exercise (exercise.name)}<Div class="py-4">

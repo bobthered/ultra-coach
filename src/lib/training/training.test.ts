@@ -24,6 +24,8 @@ void test('weekday treadmill mode preserves volume, strength, taper, and weekend
 		.flatMap((week) => week.sessions)
 		.filter((session) => session.kind === 'run')) {
 		const day = new Date(`${session.date}T12:00:00`).getDay();
+		if (session.surface === 'treadmill')
+			assert.equal(session.title.match(/treadmill/gi)?.length, 1);
 		assert.equal(session.surface, day === 0 || day === 6 ? 'outdoor' : 'treadmill');
 	}
 	const flat = buildPlan({ ...treadmill, treadmillMaxIncline: 0 })[0].sessions.find(

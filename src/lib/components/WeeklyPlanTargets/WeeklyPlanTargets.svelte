@@ -7,7 +7,7 @@
 
 <Section
 	aria-label="Weekly plan targets"
-	class="mb-6 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+	class="mb-6 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 >
 	<H2 class="mb-4 text-[17px]">Week {week.index + 1} · Plan targets</H2>
 	<Div class="grid grid-cols-2 gap-4 min-[700px]:grid-cols-4">
@@ -19,10 +19,9 @@
 				</Strong>
 			</Div>{/each}
 	</Div>
-	<P class="mt-4 text-[13px] text-gray-600 dark:text-gray-400">
-		HR-load target: {week.loadGoalSource === 'override'
-			? 'saved weekly override'
-			: 'estimated from scheduled duration and HR intensity'}. Review the assumptions in training
-		settings. Race-day load is included in the race week.
+	<P class="mt-3 text-[13px] text-gray-600 dark:text-gray-400">
+		{week.loadGoalSource === 'override'
+			? 'Saved HR load target.'
+			: 'HR load estimated from duration and intensity.'} Race week includes race day.
 	</P>
 </Section>

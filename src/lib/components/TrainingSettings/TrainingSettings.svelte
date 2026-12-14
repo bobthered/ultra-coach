@@ -31,11 +31,13 @@
 <Section id="plan-settings" class="settings-panel mb-10 min-w-0" aria-labelledby="settings-title">
 	<H1 id="settings-title" class="text-[24px]">Race & training baseline</H1>
 	<P class="mt-2 mb-6 text-[15px] text-gray-600 dark:text-gray-400">
-		Set your goal and current training, then review the plan targets.
+		{profile.isConfirmed
+			? 'Update your race, current training and plan targets.'
+			: 'Replace the sample values with your race date and current training before following this plan.'}
 	</P>
 	<Form onsubmit={onSave} class="profile-form space-y-5">
 		<Fieldset
-			class="min-w-0 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+			class="min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 		>
 			<Legend class="px-2 text-[18px] font-medium">Race goal</Legend>
 			<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
@@ -79,7 +81,7 @@
 			</Div>
 		</Fieldset>
 		<Fieldset
-			class="min-w-0 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+			class="min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 		>
 			<Legend class="px-2 text-[18px] font-medium">Current training</Legend>
 			<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
@@ -119,7 +121,7 @@
 			</Div>
 		</Fieldset>
 		<Fieldset
-			class="min-w-0 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+			class="min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 		>
 			<Legend class="px-2 text-[18px] font-medium">Weekly routine</Legend>
 			<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
@@ -177,7 +179,7 @@
 			</P>
 		</Fieldset>
 		<Fieldset
-			class="min-w-0 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+			class="min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 		>
 			<Legend class="px-2 text-[18px] font-medium">Terrain & treadmill</Legend>
 			<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
@@ -213,7 +215,7 @@
 			</Details>
 		</Fieldset>
 		<Fieldset
-			class="min-w-0 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+			class="min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
 		>
 			<Legend class="px-2 text-[18px] font-medium">Plan targets</Legend>
 			<P class="mb-4 text-[14px] text-gray-600 dark:text-gray-400">
@@ -266,7 +268,7 @@
 					</Div>{/if}
 			</Div>{#if suggestion && profile.targetMode === 'suggested'}<Div
 					aria-label="Suggested plan summary"
-					class="mt-5 grid gap-3 rounded-md bg-yellow-50 p-4 min-[480px]:grid-cols-2 dark:bg-yellow-950"
+					class="mt-5 grid gap-3 rounded-xl bg-yellow-50 p-4 min-[480px]:grid-cols-2 dark:bg-yellow-950"
 				>
 					<P class="text-[14px]">
 						Suggested peak distance<Strong class="mt-1 block text-[22px]">
@@ -343,7 +345,7 @@
 		<Div class="col-span-full">
 			<Button
 				type="submit"
-				class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+				class="button-primary inline-flex w-full items-center justify-center gap-2 rounded-xl border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] sm:w-auto dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 			>
 				Save baseline & rebuild
 			</Button>

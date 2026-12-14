@@ -34,7 +34,7 @@
 </script>
 
 <Div class="@container min-w-0" data-testid="number-input">
-	<Label for={attributes.id ?? inputId} id={`${inputId}-label`}>{label}</Label>
+	<Label class="mb-1.5" for={attributes.id ?? inputId} id={`${inputId}-label`}>{label}</Label>
 	<Div
 		class={isCompact
 			? 'grid min-w-0 grid-cols-2 gap-1'
@@ -44,7 +44,7 @@
 			type="button"
 			aria-label="Decrease"
 			aria-describedby={`${inputId}-label`}
-			class={`inline-flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-700 ${isCompact ? 'row-start-2' : '@max-[180px]:row-start-2'}`}
+			class={`inline-flex items-center justify-center rounded-xl bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 ${isCompact ? 'row-start-2' : '@max-[180px]:row-start-2'}`}
 			disabled={attributes.disabled ||
 				attributes.readonly ||
 				(value !== undefined && attributes.min !== undefined && value <= Number(attributes.min))}
@@ -59,7 +59,7 @@
 			bind:element
 			value={value ?? ''}
 			inputmode={attributes.inputmode ?? (Number(attributes.step ?? 1) % 1 ? 'decimal' : 'numeric')}
-			class={`${attributes.class ?? ''} min-w-0 [appearance:textfield] px-1 text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${isCompact ? 'col-span-2 row-start-1' : '@max-[180px]:col-span-2 @max-[180px]:row-start-1'}`}
+			class={`${attributes.class ?? ''} min-w-0 [appearance:textfield] px-1 text-center font-semibold tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${isCompact ? 'col-span-2 row-start-1' : '@max-[180px]:col-span-2 @max-[180px]:row-start-1'}`}
 			oninput={(event) => {
 				value = Number.isFinite(event.currentTarget.valueAsNumber)
 					? event.currentTarget.valueAsNumber
@@ -71,7 +71,7 @@
 			type="button"
 			aria-label="Increase"
 			aria-describedby={`${inputId}-label`}
-			class={`inline-flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-700 ${isCompact ? 'row-start-2' : '@max-[180px]:row-start-2'}`}
+			class={`inline-flex items-center justify-center rounded-xl bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 ${isCompact ? 'row-start-2' : '@max-[180px]:row-start-2'}`}
 			disabled={attributes.disabled ||
 				attributes.readonly ||
 				(value !== undefined && attributes.max !== undefined && value >= Number(attributes.max))}

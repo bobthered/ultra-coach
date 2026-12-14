@@ -159,10 +159,12 @@
 </script>
 
 <Section
-	class="mb-10 min-w-0 rounded-lg border border-gray-200 bg-white p-5 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
+	class="mb-5 min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 	aria-labelledby="progress-title"
 >
-	<H2 id="progress-title">Progress against the plan</H2>
+	<H2 class="scroll-mt-[calc(4rem+env(safe-area-inset-top))]" id="progress-title">
+		Progress against the plan
+	</H2>
 	<P class="mt-1 mb-4 text-[14px] text-gray-600 dark:text-gray-400">
 		Toggle any combination of lines. Each uses its own target due through today; 100% is the plan.
 	</P>
@@ -176,7 +178,7 @@
 				disabled={!isPreferenceReady}
 				aria-pressed={visible.includes(item.id)}
 				onclick={() => toggle(item.id)}
-				class={`flex items-center justify-center gap-2 rounded-md border px-2 text-[14px] font-medium ${item.id === 'load' ? 'max-[639px]:col-span-2' : ''} ${visible.includes(item.id) ? 'border-gray-400 bg-gray-50 dark:border-gray-500 dark:bg-gray-800' : 'border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400'}`}
+				class={`flex items-center justify-center gap-2 rounded-xl border px-2 text-[14px] font-medium ${item.id === 'load' ? 'max-[639px]:col-span-2' : ''} ${visible.includes(item.id) ? 'border-gray-400 bg-gray-50 dark:border-gray-500 dark:bg-gray-800' : 'border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400'}`}
 			>
 				<Span
 					class={`h-2 w-4 shrink-0 rounded-sm ${item.dot} ${visible.includes(item.id) ? '' : 'opacity-30'}`}
@@ -186,7 +188,7 @@
 	</Div>
 	<P
 		data-testid="progress-goal-zone"
-		class="mb-3 rounded-md border-l-4 border-green-600 bg-green-50 px-3 py-2 text-[14px] font-medium text-green-950 dark:border-green-300 dark:bg-green-950 dark:text-green-100"
+		class="mb-3 rounded-xl border-l-4 border-green-600 bg-green-50 px-3 py-2 text-[14px] font-medium text-green-950 dark:border-green-300 dark:bg-green-950 dark:text-green-100"
 	>
 		Goal zone: Optimized · 100% to under 150%
 	</P>
@@ -328,7 +330,7 @@
 						</P>{/if}
 					{#if category}<Span
 							data-testid="progress-category"
-							class={`justify-self-end rounded-md border px-2 py-1 text-[13px] ${categoryColors[category.id].badge}`}
+							class={`justify-self-end rounded-xl border px-2 py-1 text-[13px] ${categoryColors[category.id].badge}`}
 						>
 							{category.label}
 						</Span>{/if}
@@ -340,7 +342,7 @@
 			Progress categories
 		</Summary><Ol class="mt-2 grid gap-2 min-[700px]:grid-cols-2">
 			{#each progressCategories as item (item.id)}<Li
-					class={`flex flex-wrap justify-between gap-2 rounded-md px-2 py-1 ${item.id === 'optimized' ? 'border border-green-500 bg-green-50 dark:border-green-400 dark:bg-green-950' : 'border border-transparent'}`}
+					class={`flex flex-wrap justify-between gap-2 rounded-xl px-2 py-1 ${item.id === 'optimized' ? 'border border-green-500 bg-green-50 dark:border-green-400 dark:bg-green-950' : 'border border-transparent'}`}
 				>
 					<Span class="font-medium">
 						{item.label}{item.id === 'optimized' ? ' - Goal zone' : ''}

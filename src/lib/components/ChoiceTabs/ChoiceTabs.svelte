@@ -22,7 +22,7 @@
 	<Tabs
 		role="tablist"
 		aria-label={label}
-		class="flex w-full gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-700"
+		class="flex w-full gap-1 rounded-2xl bg-gray-100 p-1 dark:bg-gray-950"
 	>
 		{#each options as option, index (option.value)}
 			<Button
@@ -30,7 +30,7 @@
 				role="tab"
 				aria-selected={value === option.value}
 				tabindex={value === option.value ? 0 : -1}
-				class={`min-w-0 flex-1 rounded-md px-2 text-[14px] font-medium ${value === option.value ? 'bg-yellow-400 text-gray-950' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
+				class={`min-w-0 flex-1 rounded-xl px-2 text-[15px] font-semibold ${value === option.value ? 'bg-white text-gray-950 shadow-sm dark:bg-gray-700 dark:text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
 				onclick={() => select(option.value)}
 				onkeydown={(event) => {
 					if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

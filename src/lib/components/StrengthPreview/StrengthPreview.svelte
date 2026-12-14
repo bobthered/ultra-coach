@@ -25,7 +25,7 @@
 	<Button
 		type="button"
 		aria-label="Close exercise preview"
-		class="flex min-w-12 items-center justify-center rounded-md border border-gray-200 dark:border-gray-700"
+		class="flex min-w-12 items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700"
 		onclick={onClose}
 	>
 		<X size={20} />
@@ -47,7 +47,7 @@
 </Ol>
 <Button
 	type="button"
-	class="mt-5 rounded-md bg-yellow-400 px-4 text-[16px] font-medium text-gray-950"
+	class="mt-5 rounded-xl bg-yellow-400 px-4 text-[16px] font-semibold text-gray-950"
 	onclick={onStart}
 >
 	Start guided workout

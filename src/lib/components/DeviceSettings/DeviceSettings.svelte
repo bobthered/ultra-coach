@@ -32,7 +32,7 @@
 </script>
 
 <Section
-	class="device-panel mb-10 rounded-lg border border-gray-200 bg-white p-6 text-[14px] dark:border-gray-700 dark:bg-gray-900 [&_h1]:mb-4 [&_p]:max-w-180 [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
+	class="device-panel mb-5 max-w-3xl rounded-[22px] border border-gray-200 bg-white p-5 text-[15px] dark:border-gray-700 dark:bg-gray-900 [&_h1]:mb-4 [&_p]:max-w-180 [&_p]:text-gray-600 [&_p]:dark:text-gray-400"
 	aria-labelledby="device-title"
 >
 	<Div>
@@ -46,18 +46,17 @@
 		<P>
 			{isOfflineReady
 				? 'App cached for offline use.'
-				: 'Offline caching becomes available after opening a production build online.'} Logs stay in this
-			browser. Clearing site data removes them. Export regularly, or import a backup on another device.
+				: 'Connect to the internet to prepare the app for offline use.'} Clearing site data deletes your
+			local logs. Export a backup before changing devices. Original FIT files stay on this device.
 		</P>
-		{#if !isInstalled && !isInstallAvailable}<P class="install-hint ">
-				Install from your browser menu. On iPhone: Share → Add to Home Screen. Installation needs
-				HTTPS or localhost.
+		{#if !isInstalled && !isInstallAvailable}<P class="install-hint mt-3">
+				On iPhone, tap Share → Add to Home Screen. Other browsers offer installation in their menu.
 			</P>{/if}
 	</Div>
-	<Div class="backup-actions mt-6 flex flex-wrap gap-3">
+	<Div class="backup-actions mt-6 grid gap-2 sm:grid-cols-2">
 		<Button
 			type="button"
-			class="rounded-md border border-gray-200 bg-white px-3 text-[12px] max-[720px]:text-[14px] dark:border-gray-700 dark:bg-gray-900"
+			class="rounded-xl border border-gray-200 bg-white px-3 text-[12px] max-[720px]:text-[14px] dark:border-gray-700 dark:bg-gray-900"
 			disabled={isChecking}
 			onclick={onCheck}
 		>
@@ -65,19 +64,19 @@
 		</Button>
 		{#if isInstallAvailable && !isInstalled}<Button
 				type="button"
-				class="button-primary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
+				class="button-primary inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-[color:transparent] bg-yellow-400 px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-950 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-yellow-400 [&:hover]:bg-yellow-300"
 				onclick={onInstall}
 			>
 				Install app
 			</Button>{/if}<Button
 			type="button"
-			class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+			class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-100 px-3 text-[15px] font-semibold hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
 			onclick={onExport}
 		>
 			<ArrowDownToLine size={16} />Export backup
 		</Button><Button
 			type="button"
-			class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+			class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-100 px-3 text-[15px] font-semibold hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
 			onclick={() => fileInput?.click()}
 		>
 			<ArrowUpFromLine size={16} />Import backup
@@ -90,7 +89,7 @@
 			aria-label="Import training backup"
 		/>{#if unreadableData}<Button
 				type="button"
-				class="button-secondary inline-flex items-center justify-center gap-2 rounded-md border border-solid border-[color:transparent] bg-white px-4 py-[10px] text-[13px] leading-[20px] font-medium whitespace-nowrap text-gray-900 [transition:background_150ms_ease-out] max-[720px]:text-[15px] dark:bg-gray-900 dark:text-gray-100 [&:hover]:bg-gray-100 [&:hover]:dark:bg-gray-800"
+				class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-100 px-3 text-[15px] font-semibold hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
 				onclick={onRecoveryDownload}
 			>
 				Download unreadable data

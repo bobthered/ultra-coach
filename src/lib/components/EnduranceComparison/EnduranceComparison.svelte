@@ -63,7 +63,7 @@
 			</Div>{/if}
 		{#if comparison}<Div
 				data-testid="endurance-comparison"
-				class="mt-4 rounded-md bg-gray-50 p-4 text-[14px] dark:bg-gray-950"
+				class="mt-4 rounded-xl bg-gray-50 p-4 text-[14px] dark:bg-gray-950"
 			>
 				<P>
 					Pace: <Strong>

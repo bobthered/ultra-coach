@@ -20,7 +20,7 @@
 		Span,
 		Strong
 	} from 'sveltewind/components';
-	import { ChevronLeft, ChevronRight, Check } from 'sveltewind/icons';
+	import { ChevronLeft, ChevronRight, Check, Plus, Footprints, Play } from 'sveltewind/icons';
 	import { activitySummary, type HeartRateSettings } from '#lib/training/training-load.js';
 	import {
 		addDays,
@@ -85,16 +85,14 @@
 </script>
 
 <Section aria-labelledby="day-date-title" class="mb-10">
-	<Div
-		class="mb-6 flex flex-wrap items-end justify-between gap-5 border-b border-gray-200 pb-6 dark:border-gray-700"
-	>
+	<Div class="mb-3 flex flex-wrap items-center justify-between gap-3">
 		<Div>
-			<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+			<Span class="mb-1 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 				{selectedDate === today ? 'Today' : 'Selected day'}{selectedWeek
 					? ` · ${selectedWeek.phase}`
 					: ''}
 			</Span>
-			<H2 id="day-date-title" class="text-[22px]">
+			<H2 id="day-date-title" class="text-[20px]">
 				{formatDate(selectedDate, {
 					weekday: 'long',
 					month: 'long',
@@ -103,16 +101,19 @@
 				})}
 			</H2>
 		</Div>
-		<Div class="grid w-full max-w-80 min-w-0 grid-cols-[48px_minmax(0,1fr)_48px] items-end gap-2">
+		<Div
+			class="grid w-full min-w-0 grid-cols-[48px_minmax(0,1fr)_48px] items-end gap-2 sm:max-w-80"
+		>
 			<A
-				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
 				href={dayHref(addDays(selectedDate, -1))}
 				aria-label="Previous day"
 			>
 				<ChevronLeft size={18} />
 			</A>
 			<Label>
-				Training date<Input
+				<Span class="sr-only">Training date</Span><Input
+					class="bg-white font-medium dark:bg-gray-900"
 					type="date"
 					value={selectedDate}
 					onchange={(event) => {
@@ -122,7 +123,7 @@
 				/>
 			</Label>
 			<A
-				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+				class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
 				href={dayHref(addDays(selectedDate, 1))}
 				aria-label="Next day"
 			>
@@ -130,10 +131,13 @@
 			</A>
 		</Div>
 	</Div>
-	<Div class="mb-6 flex flex-wrap gap-2" aria-label="Quick dates">
+	<Div
+		class="mb-2 grid grid-cols-3 gap-1 rounded-2xl bg-gray-200/60 p-1 dark:bg-gray-800"
+		aria-label="Quick dates"
+	>
 		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: formatDate( dayAfterTomorrow, { weekday: 'long' } ), date: dayAfterTomorrow }] as shortcut (shortcut.label)}
 			<A
-				class={`inline-flex min-h-12 items-center rounded-md border px-4 text-[13px] max-[720px]:text-[15px] ${selectedDate === shortcut.date ? 'border-yellow-400 bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'border-gray-200 bg-white text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400'}`}
+				class={`inline-flex min-h-12 items-center justify-center rounded-xl text-sm font-semibold transition-colors max-[350px]:text-[13px] ${selectedDate === shortcut.date ? 'bg-white shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-400'}`}
 				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
 				aria-current={selectedDate === shortcut.date ? 'date' : undefined}
 			>
@@ -143,17 +147,17 @@
 	</Div>
 	<Button
 		type="button"
-		class="mr-3 mb-6 rounded-md bg-yellow-400 px-4 text-[14px] text-gray-950"
+		class="mr-4 mb-3 inline-flex items-center gap-1.5 text-sm font-semibold"
 		onclick={() => onAddWorkout(selectedDate)}
 	>
-		Add workout
+		<Plus size={17} />Add workout
 	</Button>
 	<Button
 		type="button"
-		class="mb-6 rounded-md border border-gray-200 px-4 text-[14px] dark:border-gray-700"
+		class="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold"
 		onclick={() => onAddWalk(selectedDate)}
 	>
-		Log walk / ruck
+		<Footprints size={17} />Log walk / ruck
 	</Button>
 	{#if requestedDate && !isValidDate(requestedDate)}<P
 			role="status"
@@ -161,14 +165,17 @@
 		>
 			That date is invalid. Showing today instead.
 		</P>{/if}
-	<Div class="space-y-5" data-testid="day-workouts">
+	<Div
+		class="grid items-start gap-4 xl:grid-cols-2 [&_article:only-child]:col-span-full"
+		data-testid="day-workouts"
+	>
 		{#each sessions as session (session.id)}
 			{@const entry = entries[session.id]}
 			{@const workout = strengthWorkouts.find((item) => item.id === session.workout)}
 			<Article
-				class="rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-5 dark:border-gray-700 dark:bg-gray-900"
+				class="min-w-0 rounded-[22px] bg-white p-5 wrap-anywhere ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
 			>
-				<Div class="mb-4 flex flex-wrap items-start justify-between gap-4">
+				<Div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
 					<Div>
 						<Span
 							class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
@@ -194,38 +201,11 @@
 						<H3 class="text-[18px]">{session.title}</H3>
 					</Div>
 					{#if session.kind === 'run' || session.kind === 'race'}<Strong
-							class="text-[18px] font-medium tabular-nums"
+							class="text-[20px] font-bold tracking-tight tabular-nums"
 						>
 							{session.miles} mi · {session.gain.toLocaleString('en-US')} ft
 						</Strong>{/if}
 				</Div>
-				<P
-					class="mb-4 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
-				>
-					{session.detail}
-				</P>
-				{#if workout}
-					<Ol class="mb-5 space-y-4 border-t border-gray-200 pt-5 dark:border-gray-700">
-						{#each workout.exercises as exercise, index (exercise.name)}
-							<Li class="grid grid-cols-[24px_1fr] gap-3">
-								<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-									{index + 1}.
-								</Span>
-								<Div>
-									<Strong class="text-[14px] max-[720px]:text-[16px]">{exercise.name}</Strong><P
-										class="mt-1 text-[13px] text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
-									>
-										{exercise.dose} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
-									</P><P
-										class="mt-1 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
-									>
-										{exercise.cue}
-									</P>
-								</Div>
-							</Li>
-						{/each}
-					</Ol>
-				{/if}
 				{#if entry}<P
 						class="mb-3 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 					>
@@ -240,25 +220,53 @@
 					>
 						{activitySummary(entry, heartRateSettings)}
 					</P>{/if}
-				{#if session.kind === 'strength' && session.workout}<Button
-						type="button"
-						class="mr-3 mb-3 rounded-md bg-yellow-400 px-4 text-[13px] font-medium text-gray-950 max-[720px]:text-[15px]"
-						onclick={() => onGuide(session)}
-					>
-						Start guided workout
-					</Button>{/if}
-				{#if session.kind !== 'rest'}<Button
-						type="button"
-						class="inline-flex items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-[13px] font-medium text-gray-950 hover:bg-yellow-300 max-[720px]:text-[15px]"
-						onclick={() => onLog(session)}
-					>
-						{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
-							skipped workout{:else}Log workout{/if}
-					</Button>{/if}
+				<Div class="flex flex-wrap gap-2">
+					{#if session.kind === 'strength' && session.workout}<Button
+							type="button"
+							class="flex grow items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-[13px] font-semibold text-gray-950 max-[720px]:text-[15px]"
+							onclick={() => onGuide(session)}
+						>
+							<Play size={16} fill="currentColor" />Start guided workout
+						</Button>{/if}
+					{#if session.kind !== 'rest'}<Button
+							type="button"
+							class={`inline-flex grow items-center justify-center gap-2 rounded-2xl px-3 text-[15px] font-semibold ${workout || entry ? 'bg-gray-100 dark:bg-gray-800' : 'bg-yellow-400 text-gray-950 hover:bg-yellow-300'}`}
+							onclick={() => onLog(session)}
+						>
+							{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
+								skipped workout{:else}Log workout{/if}
+						</Button>{/if}
+				</Div><P
+					class="mt-3 text-[14px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+				>
+					{session.detail}
+				</P>
+				{#if workout}
+					<Ol class="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
+						{#each workout.exercises as exercise, index (exercise.name)}
+							<Li class="grid grid-cols-[24px_1fr] gap-2 py-3">
+								<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
+									{index + 1}.
+								</Span>
+								<Div>
+									<Strong class="text-[14px] max-[720px]:text-[16px]">{exercise.name}</Strong><P
+										class="mt-1 text-[14px] font-medium text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
+									>
+										{exercise.dose} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
+									</P><P
+										class="mt-1 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
+									>
+										{exercise.cue}
+									</P>
+								</Div>
+							</Li>
+						{/each}
+					</Ol>
+				{/if}
 			</Article>
 		{:else}
 			<Div
-				class="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
+				class="rounded-[22px] border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
 			>
 				<H3 class="mb-3 text-[18px]">No workouts scheduled for this date</H3><P
 					class="text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"

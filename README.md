@@ -77,9 +77,11 @@ The service worker precaches all pages, bundled code, and local assets. Updates 
 
 Logs belong to the current browser and origin. Clearing site data or using another browser will not preserve them. Export backups regularly; import them manually on another device. Import validates data and asks before replacing existing logs. Storage failures are shown visibly; unreadable stored data is preserved for recovery. Editing plan settings rebuilds targets while keeping existing log entries.
 
-## Installed app navigation
+## Navigation and quick actions
 
-In standalone PWA mode, a fixed bottom app bar provides Home, Day, Week, Build, Strength, Journal, and Settings. Browser/sidebar navigation is hidden in the installed app, while ordinary browser tabs keep their existing navigation. Display-mode changes and the iOS standalone flag are supported. The bar accounts for safe-area insets and reserves content space so it does not cover the final rows or controls.
+The installed PWA and browser windows under 960px use a bottom bar with Home, Day, Week, Build, Strength, Journal, and Settings. Wider browser windows use a sidebar. The bar leaves space for the iPhone home indicator.
+
+Use **+** to add a workout for today. On **Day**, choose a date first to add a workout for that date. **Week** opens with your targets and schedule. Use **Jump to today** or **Mileage chart** to move through the page. **Build** links directly to mileage, progress, HR load, and all weeks.
 
 The persistent layout detects installed mode and locks in-app zoom using the viewport configuration, pan-only [touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action), and gesture handlers. Pinch, double-tap, and Ctrl/Cmd zoom controls are suppressed in the installed app; normal panning and scrolling remain available. Ordinary browser tabs retain zoom. Browser or operating-system accessibility settings can override viewport limits, so the implementation also handles gesture events rather than relying on the viewport alone. Mobile text uses larger responsive sizes, with 16 px form controls to avoid focus-triggered magnification.
 

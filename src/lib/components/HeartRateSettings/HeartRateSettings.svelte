@@ -19,12 +19,12 @@
 
 <Section
 	aria-labelledby="heart-rate-title"
-	class="mb-10 rounded-lg border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
+	class="mb-5 max-w-3xl rounded-[22px] border border-gray-200 bg-white p-6 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
 	<H1 class="text-[24px]" id="heart-rate-title">Heart rate & training load</H1>
 	<P class="mt-2 mb-5 text-[14px] text-gray-600 dark:text-gray-400">
-		Copy resting and maximum HR from your COROS profile. Use your personal values; the app does not
-		guess from age. Log average HR and duration to estimate cardiovascular load with Banister TRIMP.
+		Use your resting and maximum heart rates from COROS. Ultra Coach uses these with FIT samples or
+		your average heart rate to calculate training load.
 	</P>
 	<Form
 		class="space-y-5"
@@ -61,13 +61,13 @@
 			/>
 		</Div>
 		{#if error}<P role="alert" class="text-[14px] text-red-700 dark:text-red-400">{error}</P>{/if}
-		<Div class="flex flex-wrap gap-3">
-			<Button type="submit" class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950">
+		<Div class="flex flex-wrap gap-3 max-sm:[&_button]:w-full">
+			<Button type="submit" class="rounded-xl bg-yellow-400 px-4 font-semibold text-gray-950">
 				Save heart-rate settings
 			</Button>
 			{#if settings}<Button
 					type="button"
-					class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+					class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 					onclick={() => {
 						onChange(undefined);
 						error = '';

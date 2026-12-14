@@ -69,25 +69,25 @@
 </script>
 
 <Section
-	class="build-chart mb-10 rounded-lg border border-gray-200 bg-white px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 dark:border-gray-700 dark:bg-gray-900"
+	class="build-chart mb-5 rounded-[22px] border border-gray-200 bg-white px-6 pt-6 pb-4 max-[480px]:px-4 max-[480px]:pt-5 dark:border-gray-700 dark:bg-gray-900"
 	aria-labelledby="chart-title"
 >
 	<Div class="mb-6 flex flex-wrap items-center justify-between gap-4">
 		<Div>
-			<Span class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-				The bigger picture
-			</Span><H2 id="chart-title">Mileage across the build</H2>
+			<H2 class="scroll-mt-[calc(4rem+env(safe-area-inset-top))]" id="chart-title">
+				Mileage across the build
+			</H2>
 		</Div>
 		<Div
 			role="group"
 			aria-label="Chart type"
-			class="flex gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-700"
+			class="flex gap-1 rounded-2xl bg-gray-100 p-1 dark:bg-gray-800"
 		>
 			{#each ['bar', 'line'] as type (type)}<Button
 					type="button"
 					aria-pressed={chartType === type}
 					onclick={() => setChartType(type as ChartType)}
-					class={` rounded-md px-4 text-[14px] font-medium ${chartType === type ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
+					class={` rounded-xl px-4 text-[14px] font-medium ${chartType === type ? 'bg-white font-semibold shadow-sm dark:bg-gray-700 dark:text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
 				>
 					{type === 'bar' ? 'Bar' : 'Line'}
 				</Button>{/each}

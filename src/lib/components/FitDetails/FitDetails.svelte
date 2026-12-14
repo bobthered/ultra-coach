@@ -74,7 +74,7 @@
 	{#if current}
 		<Div class="grid min-w-0 gap-3 pb-3 sm:grid-cols-2">
 			{#each charts as chart (chart.label)}
-				<Div class="min-w-0 rounded-md bg-gray-50 p-3 dark:bg-gray-950">
+				<Div class="min-w-0 rounded-xl bg-gray-50 p-3 dark:bg-gray-950">
 					<H3 class="text-[15px] font-medium">{chart.label}</H3>
 					{#if chart.summary !== undefined}<P class="text-[14px]">
 							{number(chart.summary)}
@@ -131,7 +131,7 @@
 				<Div class="my-3 flex flex-wrap items-center gap-3">
 					<Button
 						type="button"
-						class="rounded-md border border-gray-300 px-3 dark:border-gray-700"
+						class="rounded-xl border border-gray-300 px-3 dark:border-gray-700"
 						disabled={page === 0}
 						onclick={() => page--}
 					>
@@ -139,7 +139,7 @@
 					</Button>
 					<Button
 						type="button"
-						class="rounded-md border border-gray-300 px-3 dark:border-gray-700"
+						class="rounded-xl border border-gray-300 px-3 dark:border-gray-700"
 						disabled={(page + 1) * pageSize >= rows.length}
 						onclick={() => page++}
 					>
@@ -153,7 +153,7 @@
 				<Pre
 					tabindex={0}
 					aria-label="Decoded FIT records"
-					class="mb-4 max-h-96 max-w-full overflow-auto rounded-md bg-gray-100 p-3 text-[13px] dark:bg-gray-950"
+					class="mb-4 max-h-96 max-w-full overflow-auto rounded-xl bg-gray-100 p-3 text-[13px] dark:bg-gray-950"
 				>
 					{JSON.stringify(
 						rows.slice(page * pageSize, (page + 1) * pageSize),
@@ -166,7 +166,7 @@
 	{:else}
 		<Button
 			type="button"
-			class="mb-3 rounded-md border border-gray-300 px-3 dark:border-gray-700"
+			class="mb-3 rounded-xl border border-gray-300 px-3 dark:border-gray-700"
 			disabled={isLoading}
 			onclick={() => void load()}
 		>

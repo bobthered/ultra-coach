@@ -213,7 +213,7 @@ for (const mode of ['standalone', 'ios'] as const) {
 		);
 		await navigation.getByRole('link', { name: 'Week', exact: true }).click();
 		await expect(page.getByLabel('Race date')).toBeHidden();
-		await expect(page.getByRole('heading', { name: 'The work this week' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'This week' })).toBeVisible();
 		const bar = await navigation.boundingBox();
 		expect(bar!.y + bar!.height).toBe(844);
 		expect(
@@ -304,15 +304,15 @@ test('warm gray shades and yellow states follow light and dark appearance', asyn
 
 const routes = [
 	{ path: '/', title: 'Dashboard · Ultra Coach', heading: 'Training dashboard' },
-	{ path: '/week', title: 'This week · Ultra Coach', heading: 'The work this week' },
+	{ path: '/week', title: 'This week · Ultra Coach', heading: 'This week' },
 	{ path: '/day', title: 'Day · Ultra Coach', heading: 'Daily training' },
-	{ path: '/build', title: 'The full build · Ultra Coach', heading: 'The road to 100 miles' },
+	{ path: '/build', title: 'The full build · Ultra Coach', heading: 'Training plan' },
 	{
 		path: '/strength',
 		title: 'Kettlebell strength · Ultra Coach',
-		heading: 'Strong up. Steady down.'
+		heading: 'Kettlebell strength'
 	},
-	{ path: '/journal', title: 'Training journal · Ultra Coach', heading: 'Every mile has a story' },
+	{ path: '/journal', title: 'Training journal · Ultra Coach', heading: 'Training journal' },
 	{ path: '/settings', title: 'Settings · Ultra Coach', heading: 'Settings' },
 	{
 		path: '/settings/training',

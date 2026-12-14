@@ -88,9 +88,11 @@
 
 <Section
 	aria-labelledby="training-load-title"
-	class="mb-10 min-w-0 rounded-lg border border-gray-200 bg-white p-5 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
+	class="mb-5 min-w-0 rounded-[22px] border border-gray-200 bg-white p-5 max-[480px]:p-4 dark:border-gray-700 dark:bg-gray-900"
 >
-	<H2 id="training-load-title">Training load history</H2>
+	<H2 class="scroll-mt-[calc(4rem+env(safe-area-inset-top))]" id="training-load-title">
+		Training load history
+	</H2>
 	<P class="mt-1 mb-5 text-[14px] text-gray-600 dark:text-gray-400">
 		Cardiovascular work over time · TRIMP from FIT heart-rate samples or average HR.
 	</P>
@@ -100,7 +102,7 @@
 			and log duration and average HR for each workout.
 		</P>{/if}
 	<Div class="mb-5 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
-		<Div class="rounded-md bg-gray-50 p-3 dark:bg-gray-950" data-testid="load-recent">
+		<Div class="rounded-xl bg-gray-50 p-3 dark:bg-gray-950" data-testid="load-recent">
 			<P class="text-[13px] text-gray-600 dark:text-gray-400">Last 7 days</P><P
 				class="mt-1 text-[24px] tabular-nums"
 			>
@@ -109,7 +111,7 @@
 				TRIMP · {history.recent.measured}/{history.recent.workouts} workouts with HR
 			</P>
 		</Div>
-		<Div class="rounded-md bg-gray-50 p-3 dark:bg-gray-950" data-testid="load-previous">
+		<Div class="rounded-xl bg-gray-50 p-3 dark:bg-gray-950" data-testid="load-previous">
 			<P class="text-[13px] text-gray-600 dark:text-gray-400">Previous 7 days</P><P
 				class="mt-1 text-[24px] tabular-nums"
 			>
@@ -121,7 +123,7 @@
 			</P>
 		</Div>
 		<Div
-			class="rounded-md bg-gray-50 p-3 max-[639px]:col-span-2 dark:bg-gray-950"
+			class="rounded-xl bg-gray-50 p-3 max-[639px]:col-span-2 dark:bg-gray-950"
 			data-testid="load-baseline"
 		>
 			<P class="text-[13px] text-gray-600 dark:text-gray-400">28-day weekly average</P><P
@@ -139,7 +141,7 @@
 	</Div>
 	{#if history.recent.isPartial}<P
 			role="status"
-			class="mb-4 rounded-md bg-yellow-50 p-3 text-[14px] text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
+			class="mb-4 rounded-xl bg-yellow-50 p-3 text-[14px] text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
 		>
 			Partial load: {history.recent.measuredMinutes} of {history.recent.minutes} logged minutes have usable
 			HR data in the last 7 days. Missing HR is not zero load.
@@ -155,7 +157,7 @@
 		</Label>
 		<Button
 			type="button"
-			class="rounded-md border border-gray-200 px-3 dark:border-gray-700"
+			class="rounded-xl border border-gray-200 px-3 dark:border-gray-700"
 			onclick={() => inspectWeek(addDays(week.start, -7))}
 			aria-label="Previous load week"
 		>
@@ -163,7 +165,7 @@
 		</Button>
 		<Button
 			type="button"
-			class="rounded-md border border-gray-200 px-3 dark:border-gray-700"
+			class="rounded-xl border border-gray-200 px-3 dark:border-gray-700"
 			onclick={() => inspectWeek(addDays(week.start, 7))}
 			aria-label="Next load week"
 		>
@@ -171,7 +173,7 @@
 		</Button>
 		<Button
 			type="button"
-			class="rounded-md border border-gray-200 px-3 dark:border-gray-700"
+			class="rounded-xl border border-gray-200 px-3 dark:border-gray-700"
 			onclick={() => inspectWeek(today)}
 		>
 			This week
@@ -242,7 +244,7 @@
 			</Span>
 		</Div>
 	{:else}<P
-			class="mb-5 rounded-md bg-gray-50 p-4 text-[14px] text-gray-600 dark:bg-gray-950 dark:text-gray-400"
+			class="mb-5 rounded-xl bg-gray-50 p-4 text-[14px] text-gray-600 dark:bg-gray-950 dark:text-gray-400"
 		>
 			No measured HR load or goals in these 12 weeks. Log duration and average HR, and configure
 			your resting/max HR in <A href={resolve('/settings/heart-rate')} class="underline">
@@ -303,13 +305,13 @@
 					increment={25}
 					bind:value={goalDraft}
 					placeholder="Use plan target"
-				/><Button type="submit" class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950">
+				/><Button type="submit" class="rounded-xl bg-yellow-400 px-4 font-semibold text-gray-950">
 					Save load goal
 				</Button>
 			</Div>
 			<Button
 				type="button"
-				class="mt-3 rounded-md border border-gray-200 px-3 text-[13px] dark:border-gray-700"
+				class="mt-3 rounded-xl border border-gray-200 px-3 text-[13px] dark:border-gray-700"
 				disabled={history.weeklyAverage === null ||
 					history.weeklyAverage <= 0 ||
 					history.month.isPartial}

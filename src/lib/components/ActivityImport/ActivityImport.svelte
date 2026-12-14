@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FileUp, ChevronDown } from 'sveltewind/icons';
 	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
 	import { storeFitFile } from '#lib/state/fit-files.js';
 	import { onDestroy } from 'svelte';
@@ -208,15 +209,24 @@
 
 <Section
 	aria-labelledby={`${id}-title`}
-	class="mb-6 min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
+	class="fit-import mb-4 min-w-0 rounded-2xl bg-gray-100 px-3 py-1 dark:bg-gray-800 [&:has(>details[open])]:pb-4"
 >
-	<Details>
-		<Summary class="flex min-h-12 cursor-pointer items-center">
-			<H2 id={`${id}-title`} class="text-[18px] font-medium">Import activity from COROS</H2>
+	<Details class="group/import">
+		<Summary
+			class="flex min-h-12 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"
+		>
+			<FileUp size={19} aria-hidden="true" />
+			<H2 id={`${id}-title`} class="flex-1 text-[15px] font-semibold">
+				Import activity from COROS
+			</H2><ChevronDown
+				class="transition-transform group-open/import:rotate-180"
+				aria-hidden="true"
+				size={18}
+			/>
 		</Summary>
 		<P id={`${id}-help`} class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
-			Export a completed activity as FIT in COROS. If Copy does not expose the file on iPhone, use
-			the FIT Shortcut or choose the exported file. Import stays on this device.
+			In COROS, export as FIT. On iPhone, use the Shortcut below to copy the data, then paste it
+			here. Files stay on this device.
 		</P>
 		<Label class="mt-4 block">
 			Paste copied FIT activity<Textarea
@@ -230,7 +240,7 @@
 		<Div class="mt-3 flex flex-wrap gap-3">
 			<Button
 				type="button"
-				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 				disabled={isLoading}
 				onclick={() => void pasteButton()}
 			>
@@ -238,7 +248,7 @@
 			</Button>
 			<Button
 				type="button"
-				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 				disabled={isLoading}
 				onclick={() => input?.click()}
 			>
@@ -299,7 +309,7 @@
 					</P>{#if data.entries[duplicate]?.importedActivity?.checksum === activity.source.checksum}
 						<Button
 							type="button"
-							class="mt-2 rounded-md border border-gray-300 px-3 dark:border-gray-700"
+							class="mt-2 rounded-xl border border-gray-300 px-3 dark:border-gray-700"
 							disabled={isLoading}
 							onclick={async () => {
 								if (!activity || !duplicate) return;
@@ -475,7 +485,7 @@
 				<Div class="mt-5 flex flex-wrap gap-3">
 					<Button
 						type="submit"
-						class="rounded-md bg-yellow-400 px-4 font-medium text-gray-950"
+						class="rounded-xl bg-yellow-400 px-4 font-semibold text-gray-950"
 						disabled={isLoading ||
 							Boolean(duplicate) ||
 							Boolean(target && !matches.length) ||
@@ -484,7 +494,7 @@
 						Import activity
 					</Button><Button
 						type="button"
-						class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+						class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 						disabled={isLoading}
 						onclick={reset}
 					>

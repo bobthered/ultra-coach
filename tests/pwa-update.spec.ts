@@ -88,7 +88,10 @@ test('a second deployment automatically activates and reloads while preserving s
 			timeout: 20000
 		});
 		await page.goto(server.url);
-		await expect(page.getByText('4.2 mi logged', { exact: true })).toBeVisible();
+		await expect(page.getByRole('progressbar', { name: 'Mileage' })).toHaveAttribute(
+			'value',
+			'4.2'
+		);
 		await page.getByRole('link', { name: 'Training journal', exact: true }).click();
 		await expect(page.getByText('Keep after deployment')).toBeVisible();
 	} finally {

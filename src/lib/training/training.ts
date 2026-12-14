@@ -355,15 +355,18 @@ const buildPlanCore = (profile: Profile): Week[] => {
 				sets?: number
 			) => {
 				const isTreadmill = kind === 'run' && day < 5 && profile.weekdayRunMode === 'treadmill';
+				const treadmillTitle = title
+					.replace('rolling trails', 'treadmill miles')
+					.replace('trail miles', 'treadmill miles');
 				return sessions.push({
 					id: `${date}-${kind}${workout ?? ''}`,
 					date,
 					kind,
-					title: isTreadmill
+					title: !isTreadmill
 						? title
-								.replace('rolling trails', 'treadmill miles')
-								.replace('trail miles', 'treadmill miles') + ' · treadmill'
-						: title,
+						: treadmillTitle.includes('treadmill')
+							? treadmillTitle
+							: `${treadmillTitle} · treadmill`,
 					miles: distance,
 					gain: elevation,
 					detail: isTreadmill

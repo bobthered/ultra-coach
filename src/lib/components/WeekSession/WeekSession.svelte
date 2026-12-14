@@ -37,7 +37,7 @@
 </script>
 
 <Div
-	class={`session ${session.kind === 'rest' ? 'rest-session' : ''} flex flex-wrap justify-between gap-4 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:border-dashed [&_+_.session]:border-gray-200 [&_+_.session]:pt-5 dark:[&_+_.session]:border-gray-700`}
+	class={`session ${session.kind === 'rest' ? 'rest-session' : ''} flex flex-wrap justify-between gap-2 [&_+_.session]:mt-6 [&_+_.session]:border-t [&_+_.session]:border-dashed [&_+_.session]:border-gray-200 [&_+_.session]:pt-5 dark:[&_+_.session]:border-gray-700`}
 >
 	<Div class="session-main min-w-0 flex-1 basis-full min-[721px]:basis-52">
 		<Div class="session-title flex items-center gap-2">
@@ -51,7 +51,7 @@
 			</H3>
 		</Div>
 		<Div
-			class="session-metrics mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] tabular-nums"
+			class="session-metrics mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] tabular-nums"
 		>
 			{#if session.kind === 'run' || session.kind === 'race'}<Strong>
 					{session.miles} mi
@@ -69,35 +69,35 @@
 				</Span>{/if}
 		</Div>
 		<Details
-			class="session-details mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400"
+			class="session-details mt-1 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400"
 		>
 			<Summary
 				class="min-h-12 cursor-pointer py-2 marker:text-yellow-900 dark:marker:text-yellow-300"
 			>
-				<Span>{shortDescription}</Span><Span class="ml-2 text-[14px] underline">Details</Span>
+				<Span>{shortDescription}</Span><Span class="ml-2 text-[14px] font-semibold">Details</Span>
 			</Summary>
 			<P class="session-full-details mt-2 border-l-2 border-yellow-400 pl-3">{session.detail}</P>
 		</Details>
 	</Div>
 	<Div
-		class="session-action flex w-full flex-wrap items-center gap-2 min-[721px]:w-auto min-[721px]:max-w-52 min-[721px]:justify-end"
+		class="session-action flex w-full flex-wrap items-center gap-2 min-[721px]:w-auto min-[721px]:max-w-52 min-[721px]:justify-end max-[720px]:[&_button]:grow max-[720px]:[&_button]:justify-center"
 	>
 		{#if session.kind === 'strength' && session.workout}<Button
 				type="button"
-				class="rounded-md border border-gray-200 px-3 text-[15px] dark:border-gray-700"
+				class="rounded-xl bg-gray-100 px-3 text-[14px] font-medium dark:border-gray-700 dark:bg-gray-800"
 				onclick={() => onPreview(session)}
 			>
 				View exercises
 			</Button><Button
 				type="button"
-				class="rounded-md bg-yellow-400 px-3 text-[15px] font-medium text-gray-950"
+				class="rounded-xl bg-yellow-400 px-3 text-[15px] font-semibold text-gray-950"
 				onclick={() => onGuide(session)}
 			>
 				Start guide
 			</Button>{/if}
 		{#if session.kind !== 'rest'}<Button
 				type="button"
-				class={`log-button inline-flex items-center gap-2 rounded-md border px-3 text-[15px] ${entry?.status === 'done' ? 'is-done border-yellow-900 bg-yellow-50 dark:border-yellow-300 dark:bg-yellow-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}
+				class={`log-button inline-flex items-center gap-2 rounded-xl border px-3 text-[15px] ${entry?.status === 'done' ? 'is-done border-yellow-900 bg-yellow-50 dark:border-yellow-300 dark:bg-yellow-950' : 'border-transparent bg-gray-100 font-semibold dark:bg-gray-800'}`}
 				onclick={() => onLog(session)}
 			>
 				{#if entry?.isNoteOnly}Edit notes{:else if entry?.status === 'done'}<Check

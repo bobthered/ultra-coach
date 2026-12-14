@@ -29,7 +29,7 @@
 	<H3 class="text-[20px]">Prepare workout</H3>
 	{#if !isWeights}
 		<Div
-			class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[700px]:items-center min-[700px]:gap-8"
+			class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[700px]:items-center min-[700px]:gap-8 [@media(min-height:740px)_and_(max-width:699px)]:gap-7"
 		>
 			<Div>
 				<Div class="grid grid-cols-3 gap-2">
@@ -84,14 +84,12 @@
 						/>
 					</Div>
 				</Div>
-				<P class="text-[12px] text-gray-600 dark:text-gray-400">
-					Rest in seconds. Complete every movement, then repeat.
-				</P>
+				<P class="text-[12px] text-gray-600 dark:text-gray-400">Rest times are in seconds.</P>
 			</Div>
 			<Div>
-				<H3 class="mb-2">Circuit exercises · select to adjust weight</H3>
+				<H3 class="mb-2">Tap an exercise to adjust weight</H3>
 				<Div
-					class="grid grid-cols-2 gap-1 min-[700px]:grid-cols-3"
+					class="grid grid-cols-2 gap-1 min-[700px]:grid-cols-3 [@media(min-height:740px)_and_(max-width:699px)]:grid-cols-1 [@media(min-height:740px)_and_(max-width:699px)]:gap-2"
 					role="group"
 					aria-label="Circuit exercises"
 				>
@@ -99,13 +97,13 @@
 						<Button
 							type="button"
 							title={item.name}
-							class="rounded-md border border-gray-200 px-2 py-1 text-left text-[14px] leading-tight dark:border-gray-700"
+							class="rounded-xl bg-gray-100 px-2 py-1 text-left text-[14px] leading-tight dark:bg-gray-800 [@media(min-height:740px)_and_(max-width:699px)]:flex [@media(min-height:740px)_and_(max-width:699px)]:items-center [@media(min-height:740px)_and_(max-width:699px)]:justify-between [@media(min-height:740px)_and_(max-width:699px)]:px-3 [@media(min-height:740px)_and_(max-width:699px)]:text-[15px]"
 							onclick={() => {
 								selected = index;
 								isWeights = true;
 							}}
 						>
-							<Span class="block truncate font-medium">{index + 1}. {item.name}</Span><Span
+							<Span class="block truncate font-semibold">{index + 1}. {item.name}</Span><Span
 								class="text-[12px] text-gray-600 dark:text-gray-400"
 							>
 								{item.dose}
@@ -130,7 +128,7 @@
 			/>
 			<Button
 				type="button"
-				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 				onclick={() => (isWeights = false)}
 			>
 				Back to plan
@@ -139,11 +137,11 @@
 	{/if}
 	<Button
 		type="submit"
-		class="shrink-0 rounded-md bg-yellow-400 px-5 text-[16px] font-medium text-gray-950"
+		class="shrink-0 rounded-2xl bg-yellow-400 px-5 text-[16px] font-semibold text-gray-950"
 	>
 		Begin Workout
 	</Button>
-	<P class="text-center text-[12px] text-gray-600 dark:text-gray-400">
+	<P class="text-center text-[13px] text-gray-600 dark:text-gray-400">
 		Timer starts when you begin. Rest time is included.
 	</P>
 </Form>

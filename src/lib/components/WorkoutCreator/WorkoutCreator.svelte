@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { X } from 'sveltewind/icons';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
@@ -74,13 +75,19 @@
 	});
 </script>
 
-<H2 id="create-workout-title" class="mb-3 text-[20px]">Add workout</H2>
-<P class="mb-5 text-[14px] text-gray-600 dark:text-gray-400">
-	Add a workout with the same logging, COROS import, and guided strength features as your plan.
-</P>
+<Div class="mb-3 flex items-center justify-between gap-3">
+	<H2 id="create-workout-title" class="text-[22px]">Add workout</H2><Button
+		type="button"
+		onclick={onClose}
+		aria-label="Close workout creator"
+		class="flex w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"
+	>
+		<X size={18} />
+	</Button>
+</Div>
 <ActivityImport {data} {weeks} {onImport} isAdditional />
 <Form
-	class="space-y-5"
+	class="space-y-4 [.fit-import:has(>details[open])~&]:hidden"
 	onsubmit={(event) => {
 		event.preventDefault();
 		if (event.submitter?.getAttribute('data-action') === 'add') {
@@ -168,16 +175,16 @@
 		<Button
 			type="submit"
 			data-action="add"
-			class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+			class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 		>
 			Add to day
 		</Button>
-		<Button type="submit" class="rounded-md bg-yellow-400 px-4 text-gray-950">
+		<Button type="submit" class="rounded-xl bg-yellow-400 px-4 text-gray-950">
 			Continue to log
 		</Button>
 		{#if selectedRoutine}<Button
 				type="submit"
-				class="rounded-md border border-gray-200 px-4 dark:border-gray-700"
+				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 				onclick={(event) => {
 					const form = event.currentTarget.form;
 					if (!form?.reportValidity()) return;

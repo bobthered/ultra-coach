@@ -1,6 +1,30 @@
 <script lang="ts">
-	import { A, Article, Button, Div, H2, H3, P, Section, Span, Strong } from 'sveltewind/components';
-	import { ArrowRight, Check } from 'sveltewind/icons';
+	import {
+		A,
+		Article,
+		Button,
+		Div,
+		H2,
+		H3,
+		P,
+		Section,
+		Span,
+		Strong,
+		Progress
+	} from 'sveltewind/components';
+	import {
+		ChevronRight,
+		Check,
+		Flag,
+		Footprints,
+		Mountain,
+		Dumbbell,
+		Play,
+		Moon,
+		HeartPulse,
+		Target,
+		BookOpen
+	} from 'sveltewind/icons';
 	import { resolve } from '$app/paths';
 	import { planProgress, progressCategory } from '#lib/training/progress.js';
 	import { categoryColors } from '#lib/components/ProgressChart/category-colors.js';
@@ -60,61 +84,133 @@
 	const daysLeft = $derived(daysBetween(today, profile.raceDate));
 	const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
 	const card =
-		'min-w-0 rounded-xl border border-gray-200 bg-white p-4 md:p-5 dark:border-gray-700 dark:bg-gray-900';
-	const linkedCard = `${card} group transition-colors hover:border-gray-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-500 dark:hover:border-gray-500`;
+		'min-w-0 rounded-[22px] bg-white p-4 shadow-[0_2px_12px_#23210c06] ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5 sm:p-5';
+	const linkedCard = `${card} transition duration-150 hover:shadow-md active:scale-[0.99]`;
+	const metricStyle = {
+		miles: {
+			label: 'Mileage',
+			unit: 'mi',
+			icon: Footprints,
+			color: 'text-amber-600 dark:text-yellow-400',
+			bar: '[&::-webkit-progress-value]:bg-yellow-400 [&::-moz-progress-bar]:bg-yellow-400'
+		},
+		gain: {
+			label: 'Climbing',
+			unit: 'ft',
+			icon: Mountain,
+			color: 'text-teal-700 dark:text-teal-400',
+			bar: '[&::-webkit-progress-value]:bg-teal-500 [&::-moz-progress-bar]:bg-teal-500'
+		},
+		strength: {
+			label: 'Strength',
+			unit: '',
+			icon: Dumbbell,
+			color: 'text-violet-600 dark:text-violet-400',
+			bar: '[&::-webkit-progress-value]:bg-violet-500 [&::-moz-progress-bar]:bg-violet-500'
+		}
+	};
 </script>
 
-<Div class="grid grid-cols-2 gap-4 lg:grid-cols-12" data-testid="dashboard-bento">
-	<Section aria-labelledby="dashboard-today" class={`${card} col-span-2 lg:col-span-8`}>
-		<Div class="mb-4 flex items-start justify-between gap-3">
-			<Div>
-				<H2 id="dashboard-today" class="text-[18px] font-medium">Today’s training</H2>
-				<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
-					{formatDate(today, { weekday: 'long', month: 'short', day: 'numeric' })}
-				</P>
-			</Div>
+<Div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12" data-testid="dashboard-bento">
+	<A
+		href={resolve('/build')}
+		aria-label="View race plan"
+		class="group relative col-span-2 flex min-h-39 flex-col justify-center overflow-hidden rounded-[22px] bg-gray-950 text-white transition active:scale-[0.99] lg:order-2 lg:col-span-5"
+	>
+		<Div
+			aria-hidden="true"
+			class="absolute inset-0 bg-[url('/ridge.svg')] bg-[length:100%_100%] bg-right bg-no-repeat group-hover:scale-105 motion-safe:transition-transform motion-safe:duration-500 sm:max-lg:bg-[length:70%_100%]"
+		></Div>
+		<Div class="relative w-2/3 p-4 pr-0 sm:p-6 sm:pr-0">
+			<Span class="flex items-center gap-1.5 text-[13px] font-semibold text-yellow-300">
+				<Flag size={14} aria-hidden="true" />{formatDate(profile.raceDate, {
+					month: 'short',
+					day: 'numeric',
+					year: 'numeric'
+				})}
+			</Span>
+			<H2 class="mt-1 text-[19px] font-semibold wrap-anywhere sm:text-[23px]">
+				{profile.raceName || 'Goal race'}
+			</H2>
+			<P class="eyebrow mt-1 text-[13px] text-white/90 sm:text-[15px]">
+				{number(profile.raceMiles)} miles · {number(profile.raceGain)} ft
+			</P>
+			<P class="mt-3 flex items-baseline gap-2 text-[14px] font-medium lg:mt-6">
+				{#if daysLeft > 0}<Strong
+						class="text-[36px] leading-none font-bold tracking-tight tabular-nums sm:text-[46px]"
+					>
+						{daysLeft}
+					</Strong>{daysLeft === 1 ? 'day' : 'days'} to go{:else}{daysLeft === 0
+						? 'Race day'
+						: 'Race passed'}{/if}
+			</P>
+		</Div>
+	</A>
+	<Section aria-labelledby="dashboard-today" class={`${card} col-span-2 lg:order-1 lg:col-span-7`}>
+		<Div class="mb-1 flex items-center justify-between gap-2">
+			<H2 id="dashboard-today">Today’s training</H2>
 			<A
 				href={resolve('/day')}
-				class="inline-flex min-h-12 shrink-0 items-center gap-2 text-[14px] font-medium text-yellow-900 dark:text-yellow-300"
+				aria-label="Open Day"
+				class="-my-2 inline-flex min-h-12 shrink-0 items-center gap-1 text-[14px] font-medium text-gray-600 dark:text-gray-400"
 			>
-				Open Day <ArrowRight size={16} aria-hidden="true" />
+				{formatDate(today, { weekday: 'short', day: 'numeric', month: 'short' })}<ChevronRight
+					size={16}
+					aria-hidden="true"
+				/>
 			</A>
 		</Div>
 		{#each todaySessions as session (session.id)}
 			{@const entry = entries[session.id]}
+			{@const isRecorded = entry?.status === 'done' && !entry.isNoteOnly}
+			{@const isStrength = session.kind === 'strength'}
+			{@const Icon = isRecorded
+				? Check
+				: isStrength
+					? Dumbbell
+					: session.kind === 'rest'
+						? Moon
+						: Footprints}
 			<Article
-				class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-gray-200 py-3 last:pb-0 dark:border-gray-700"
+				class="flex flex-wrap items-center gap-x-2 gap-y-3 border-b border-gray-100 py-3 last:border-0 last:pb-0 dark:border-gray-800"
 			>
-				<Div class="min-w-0 flex-1 basis-40">
-					<H3 class="text-[16px] font-medium">{session.title}</H3>
-					<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
-						{session.kind === 'strength'
-							? `${session.sets ?? 2} circuit rounds`
-							: session.kind === 'rest'
-								? 'Recovery day'
-								: `${number(session.miles)} mi / ${number(session.gain)} ft`}
-						{#if entry?.status === 'done' && !entry.isNoteOnly}<Span
-								class="ml-2 inline-flex items-center gap-1"
-							>
-								<Check size={14} aria-hidden="true" />Recorded
-							</Span>{:else if entry?.status === 'skipped'}
-							/ Skipped{/if}
-					</P>
+				<Div class="flex min-w-0 flex-1 basis-46 items-center gap-3">
+					<Span
+						class={`inline-flex size-10 shrink-0 items-center justify-center rounded-full ${isRecorded ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : isStrength ? 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300' : 'bg-yellow-100 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-300'}`}
+					>
+						<Icon size={21} aria-hidden="true" />
+					</Span>
+					<Div class="min-w-0">
+						<H3 class="text-[16px] leading-tight wrap-anywhere">
+							{session.title}
+						</H3>
+						<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
+							{#if isRecorded}Recorded · {entry.minutes} min{#if !isStrength && session.kind !== 'other'}
+									{` · ${number(entry.miles)} mi`}{/if}
+							{:else if entry?.status === 'skipped'}Skipped
+							{:else if isStrength}{session.sets ?? 2} circuit rounds
+							{:else if session.kind === 'rest'}Recovery day
+							{:else if session.kind === 'other'}Additional workout
+							{:else}{number(session.miles)} mi · {number(session.gain)} ft{/if}
+						</P>
+					</Div>
 				</Div>
-				{#if session.kind !== 'rest'}<Div class="flex flex-wrap gap-2">
-						{#if session.kind === 'strength'}<Button
+				{#if session.kind !== 'rest'}
+					<Div class="flex flex-wrap items-center gap-2 max-[420px]:grow">
+						{#if isStrength && session.workout}<Button
+								class="flex grow items-center justify-center gap-1.5 rounded-2xl bg-yellow-400 px-3 text-[14px] font-semibold text-gray-950 hover:bg-yellow-300"
 								type="button"
-								class="rounded-md border border-gray-200 px-3 text-[14px] font-medium dark:border-gray-700"
+								aria-label="Start guided workout"
 								onclick={() => onGuide(session)}
 							>
-								Start guided workout
+								<Play size={15} fill="currentColor" aria-hidden="true" />Start guide
 							</Button>{/if}
 						<Button
+							class={`grow rounded-2xl px-3 text-[14px] font-semibold ${isStrength || entry ? 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700' : 'bg-yellow-400 text-gray-950 hover:bg-yellow-300'}`}
 							type="button"
-							class="rounded-md bg-yellow-400 px-3 text-[14px] font-medium text-gray-950 hover:bg-yellow-300"
 							onclick={() => onLog(session)}
 						>
-							{entry?.status === 'done' && !entry.isNoteOnly
+							{isRecorded
 								? 'Edit workout'
 								: entry?.status === 'skipped'
 									? 'Edit skipped workout'
@@ -122,94 +218,74 @@
 						</Button>
 					</Div>{/if}
 			</Article>
-		{:else}<P class="py-3 text-[15px] text-gray-600 dark:text-gray-400">
-				No training scheduled today. Browse dates in Day.
+		{:else}<P class="pt-4 text-gray-600 dark:text-gray-400">
+				No workouts scheduled today. Open Day to choose another date.
 			</P>{/each}
 	</Section>
-
-	<A
-		href={resolve('/build')}
-		aria-label="View race plan"
-		class="col-span-2 flex min-w-0 items-center justify-between gap-4 rounded-xl border border-yellow-300 bg-yellow-50 p-4 transition-colors hover:border-yellow-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-500 md:p-5 lg:col-span-4 lg:flex-col lg:items-start dark:border-yellow-800 dark:bg-yellow-950 dark:hover:border-yellow-500"
-	>
-		<Div class="min-w-0">
-			<Span class="text-[14px] text-yellow-900 dark:text-yellow-300">Your race</Span>
-			<H2 class="mt-1 text-[20px] font-medium wrap-anywhere">{profile.raceName || 'Goal race'}</H2>
-			<P class="mt-2 text-[14px]">{number(profile.raceMiles)} mi / {number(profile.raceGain)} ft</P>
-			<P class="mt-1 text-[14px] text-yellow-900 dark:text-yellow-300">
-				{formatDate(profile.raceDate, { month: 'short', day: 'numeric', year: 'numeric' })}
-			</P>
-		</Div>
-		<Div class="shrink-0 lg:mt-4">
-			<Strong class="block text-[40px] leading-none font-medium tabular-nums">
-				{Math.max(0, daysLeft)}
-			</Strong>
-			<P class="mt-2 text-[14px] text-yellow-900 dark:text-yellow-300">
-				{daysLeft > 0 ? 'days to go' : daysLeft === 0 ? 'Race day' : 'Race passed'}
-			</P>
-		</Div>
-	</A>
-
 	<A
 		href={resolve('/week')}
 		aria-label="View week"
-		class={`${linkedCard} dashboard-week col-span-2 lg:col-span-6`}
+		class={`${linkedCard} dashboard-week col-span-2 lg:order-3 lg:col-span-6`}
 	>
-		<Div class="flex items-center justify-between gap-3">
-			<H2 class="text-[18px] font-medium">This week</H2><ArrowRight size={18} aria-hidden="true" />
+		<Div class="flex items-center justify-between gap-2">
+			<H2>This week</H2><Span
+				class="inline-flex items-center gap-1 text-[13px] text-gray-600 dark:text-gray-400"
+			>
+				{currentWeek
+					? `Week ${currentWeek.index + 1} · ${currentWeek.phase}`
+					: 'Outside plan dates'}<ChevronRight size={16} aria-hidden="true" />
+			</Span>
 		</Div>
-		<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
-			{currentWeek
-				? `Week ${currentWeek.index + 1} / ${currentWeek.phase}`
-				: 'Outside your plan dates'}
-		</P>
-		<Div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-			{#each components.filter((item) => item.metric === 'miles' || item.metric === 'gain') as item (item.metric)}<Div>
-					<Span class="text-[14px] text-gray-600 dark:text-gray-400">
-						{item.metric === 'miles' ? 'Mileage' : 'Climbing'}
-					</Span>
-					<P class="mt-1 text-[28px] font-medium tabular-nums">
-						{number(item.progress.actual ?? 0)}<Span
-							class="ml-1 text-[14px] font-normal text-gray-600 dark:text-gray-400"
-						>
-							/ {number(item.progress.fullPlanned)}
-							{item.metric === 'miles' ? 'mi' : 'ft'}
+		<Div class="mt-4 space-y-3">
+			{#each components as item (item.metric)}
+				{#if item.metric !== 'load'}
+					{@const metric = metricStyle[item.metric]}
+					<Div class="grid grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+						<Span class="flex items-center gap-2 font-medium">
+							<metric.icon size={17} class={metric.color} aria-hidden="true" />{metric.label}
 						</Span>
-					</P>
-				</Div>{/each}
+						<Progress
+							aria-label={metric.label}
+							class={`mt-0 h-1.5 ${metric.bar}`}
+							value={item.progress.actual ?? 0}
+							max={Math.max(1, item.progress.fullPlanned)}
+						/>
+						<Span class="text-gray-600 tabular-nums dark:text-gray-400">
+							<Strong class="text-[16px] text-gray-950 dark:text-white">
+								{number(item.progress.actual ?? 0)}
+							</Strong> / {number(item.progress.fullPlanned)}
+							{metric.unit}
+						</Span>
+					</Div>
+				{/if}
+			{/each}
 		</Div>
-		<P class="mt-4 border-t border-gray-200 pt-3 text-[14px] dark:border-gray-700">
-			Strength <Strong class="font-medium tabular-nums">
-				{number(components.find((item) => item.metric === 'strength')?.progress.actual ?? 0)} / {components.find(
-					(item) => item.metric === 'strength'
-				)?.progress.fullPlanned ?? 0}
-			</Strong> sessions recorded
-		</P>
 	</A>
-
 	<A
 		href={resolve('/build#progress-title')}
 		aria-label="View progress charts"
-		class={`${linkedCard} flex flex-col lg:col-span-3`}
+		class={`${linkedCard} flex flex-col lg:order-4 lg:col-span-3`}
 		data-testid="dashboard-progress"
 	>
 		<Div class="flex items-center justify-between gap-2">
-			<H2 class="text-[16px] font-medium">Overall</H2><ArrowRight size={16} aria-hidden="true" />
+			<H2 class="text-[16px] font-medium">
+				<Target class="mr-1.5 inline text-teal-600 dark:text-teal-400" size={18} />Overall
+			</H2><ChevronRight size={16} aria-hidden="true" />
 		</Div>
-		<Strong class="mt-4 text-[32px] leading-none font-medium tabular-nums">
+		<Strong class="mt-4 text-[32px] leading-none font-bold tracking-tight tabular-nums">
 			{progress?.percent === null || progress?.percent === undefined
 				? '—'
 				: `${number(Math.floor(progress.percent * 10) / 10)}%`}
 		</Strong>
-		<P class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
+		<P class="mt-2 text-sm text-gray-600 dark:text-gray-400">
 			{progress?.isPartial
 				? 'Incomplete HR data'
 				: progress?.percent === null || progress?.percent === undefined
 					? 'No target due'
-					: 'Of targets due today'}
+					: 'Of plan to date'}
 		</P>
 		{#if category}<Span
-				class={`mt-4 max-w-full self-start rounded-md border px-2 py-1 text-[13px] wrap-anywhere ${categoryColors[category.id].badge}`}
+				class={`mt-3 max-w-full self-start rounded-xl border px-2 py-1 text-[13px] wrap-anywhere ${categoryColors[category.id].badge}`}
 			>
 				{category.label.replace('/', ' / ')}
 			</Span>{/if}
@@ -218,13 +294,15 @@
 	<A
 		href={resolve('/build#training-load-title')}
 		aria-label="View training load history"
-		class={`${linkedCard} flex flex-col lg:col-span-3`}
+		class={`${linkedCard} flex flex-col lg:order-4 lg:col-span-3`}
 		data-testid="dashboard-load"
 	>
 		<Div class="flex items-center justify-between gap-2">
-			<H2 class="text-[16px] font-medium">HR load</H2><ArrowRight size={16} aria-hidden="true" />
+			<H2 class="text-[16px] font-medium">
+				<HeartPulse class="mr-1.5 inline text-rose-500" size={18} />HR load
+			</H2><ChevronRight size={16} aria-hidden="true" />
 		</Div>
-		<Strong class="mt-4 text-[32px] leading-none font-medium tabular-nums">
+		<Strong class="mt-4 text-[32px] leading-none font-bold tracking-tight tabular-nums">
 			{load?.actual === null || load?.actual === undefined ? '—' : number(load.actual)}
 		</Strong>
 		<P class="mt-2 text-[14px] text-gray-600 dark:text-gray-400">
@@ -238,13 +316,12 @@
 	<A
 		href={resolve('/journal')}
 		aria-label="View training journal"
-		class={`${linkedCard} col-span-2 lg:col-span-12`}
+		class={`${linkedCard} col-span-2 lg:order-5 lg:col-span-12`}
 	>
 		<Div class="flex items-center justify-between gap-3">
-			<H2 class="text-[16px] font-medium">Latest activity</H2><ArrowRight
-				size={16}
-				aria-hidden="true"
-			/>
+			<H2 class="text-[16px] font-medium">
+				<BookOpen class="mr-2 inline" size={18} />Latest activity
+			</H2><ChevronRight size={16} aria-hidden="true" />
 		</Div>
 		{#each recent as [id, entry] (id)}<Div
 				class="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
@@ -258,7 +335,7 @@
 							: `${entry.minutes} min recorded`}
 				</P>
 			</Div>{:else}<P class="mt-3 text-[14px] text-gray-600 dark:text-gray-400">
-				Your recorded workouts will appear in the journal.
+				Log a workout or import a COROS activity in Journal.
 			</P>{/each}
 	</A>
 </Div>

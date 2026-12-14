@@ -97,6 +97,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 					reducedMotion: 'reduce'
 				});
 				const page = await context.newPage();
+				await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 				await page.goto('/day?date=2026-12-08');
 				await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 				await page.getByRole('button', { name: 'Start guided workout', exact: true }).click();

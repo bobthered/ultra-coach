@@ -77,7 +77,7 @@
 			{#if draft.phase !== 'setup'}<P class="text-[13px] text-gray-600 dark:text-gray-400">
 					Total time <Strong
 						aria-label="Workout elapsed time"
-						class="ml-2 font-mono text-[18px] text-gray-900 tabular-nums dark:text-gray-100"
+						class="ml-2 text-[18px] font-semibold text-gray-900 tabular-nums dark:text-gray-100"
 					>
 						{elapsedClock(elapsed)}
 					</Strong>
@@ -85,7 +85,7 @@
 		</Div>
 		<Button
 			type="button"
-			class="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-20 inline-flex min-w-12 items-center justify-center rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+			class="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-20 inline-flex min-w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"
 			aria-label="Save progress and close guide"
 			onclick={onClose}
 		>
@@ -94,7 +94,7 @@
 	</Div>
 	{#if draft.phase !== 'setup'}<Div class="shrink-0">
 			<Progress
-				class="mt-0"
+				class="mt-0 h-1.5"
 				value={draft.step}
 				max={steps.length}
 				aria-label="Guided workout progress"
@@ -180,7 +180,7 @@
 				</Div>
 				<Button
 					type="button"
-					class="shrink-0 rounded-md bg-yellow-400 px-4 font-medium text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
+					class="shrink-0 rounded-xl bg-yellow-400 px-4 font-semibold text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
 					disabled={completed === 0}
 					onclick={onReview}
 				>
@@ -202,7 +202,7 @@
 								: 'Rest between sets'}
 					</Span>
 					<P
-						class="my-2 font-mono text-[clamp(40px,9dvh,80px)] leading-none font-medium tabular-nums"
+						class="my-2 text-[clamp(40px,9dvh,80px)] leading-none font-bold tracking-tight tabular-nums"
 						aria-label="Rest time remaining"
 					>
 						{clock(remaining)}
@@ -220,7 +220,7 @@
 				<Div class="flex shrink-0 justify-center gap-3">
 					{#if remaining > 0}<Button
 							type="button"
-							class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 dark:border-gray-700"
+							class="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 							onclick={draft.status === 'running' ? pause : start}
 						>
 							{#if draft.status === 'running'}<Pause size={16} />Pause{:else}<Play
@@ -229,7 +229,7 @@
 						</Button>{/if}
 					<Button
 						type="button"
-						class="rounded-md bg-yellow-400 px-5 font-medium text-gray-950"
+						class="rounded-xl bg-yellow-400 px-5 font-semibold text-gray-950"
 						onclick={() => onChange(nextGuideSet(draft))}
 					>
 						{remaining > 0 ? 'Skip rest' : 'Next set'}
@@ -318,7 +318,7 @@
 							/>
 							<P class="text-[14px] leading-snug">{step.cue}</P>
 							{#if !isCounter}<Div
-									class="flex items-center justify-between gap-2 rounded-md bg-gray-50 px-2 dark:bg-gray-950"
+									class="flex items-center justify-between gap-2 rounded-xl bg-gray-50 px-2 dark:bg-gray-950"
 								>
 									<Strong
 										class="font-mono text-[30px] leading-none tabular-nums"
@@ -328,7 +328,7 @@
 									</Strong>
 									{#if remaining > 0}<Button
 											type="button"
-											class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 dark:border-gray-700"
+											class="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 dark:border-gray-700"
 											onclick={draft.status === 'running' ? pause : start}
 										>
 											{#if draft.status === 'running'}<Pause size={16} />Pause timer{:else}<Play
@@ -373,7 +373,7 @@
 							Skip set
 						</Button><Button
 							type="button"
-							class="rounded-md bg-yellow-400 px-6 font-medium text-gray-950"
+							class="rounded-xl bg-yellow-400 px-6 font-semibold text-gray-950"
 							onclick={() => finishSet()}
 						>
 							Complete
