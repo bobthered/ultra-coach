@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none" stroke="#dedfd7" stroke-opacity=".08" stroke-width="1.2">
+<defs>
+<path id="ridge" vector-effect="non-scaling-stroke" d="M-158 0C-165-40-81-42-67-92S-44-182 23-175 66-128 103-107 190-74 161-4 151 52 81 75 37 172-22 151-35 87-65 56-151 62-158 0Z"/>
+<g id="lines">
+<use href="#ridge" transform="scale(0.090) rotate(0)"/>
+<use href="#ridge" transform="scale(0.168) rotate(-1.35)"/>
+<use href="#ridge" transform="scale(0.246) rotate(-2.7)"/>
+<use href="#ridge" transform="scale(0.324) rotate(-4.050000000000001)"/>
+<use href="#ridge" transform="scale(0.402) rotate(-5.4)"/>
+<use href="#ridge" transform="scale(0.480) rotate(-6.75)"/>
+<use href="#ridge" transform="scale(0.558) rotate(-8.100000000000001)"/>
+<use href="#ridge" transform="scale(0.636) rotate(-9.450000000000001)"/>
+<use href="#ridge" transform="scale(0.714) rotate(-10.8)"/>
+<use href="#ridge" transform="scale(0.792) rotate(-12.15)"/>
+<use href="#ridge" transform="scale(0.870) rotate(-13.5)"/>
+<use href="#ridge" transform="scale(0.948) rotate(-14.850000000000001)"/>
+<use href="#ridge" transform="scale(1.026) rotate(-16.200000000000003)"/>
+<use href="#ridge" transform="scale(1.104) rotate(-17.55)"/>
+<use href="#ridge" transform="scale(1.182) rotate(-18.900000000000002)"/>
+<use href="#ridge" transform="scale(1.260) rotate(-20.25)"/>
+<use href="#ridge" transform="scale(1.338) rotate(-21.6)"/>
+<use href="#ridge" transform="scale(1.416) rotate(-22.950000000000003)"/>
+<use href="#ridge" transform="scale(1.494) rotate(-24.3)"/>
+<use href="#ridge" transform="scale(1.572) rotate(-25.650000000000002)"/>
+<use href="#ridge" transform="scale(1.650) rotate(-27)"/>
+</g>
+</defs>
+<use href="#lines" transform="translate(526 53) rotate(22)"/>
+<use href="#lines" transform="translate(70 415) rotate(60) scale(1.55 1.2)"/>
+</svg>

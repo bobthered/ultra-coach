@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
 	import { recordedSession } from '#lib/training/added-workouts.js';
 	import { browser as isBrowser } from '$app/env';
 	import { page } from '$app/state';
@@ -137,7 +138,7 @@
 	>
 		{#each [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: formatDate( dayAfterTomorrow, { weekday: 'long' } ), date: dayAfterTomorrow }] as shortcut (shortcut.label)}
 			<A
-				class={`inline-flex min-h-12 items-center justify-center rounded-xl text-sm font-semibold transition-colors max-[350px]:text-[13px] ${selectedDate === shortcut.date ? 'bg-white shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-400'}`}
+				class={`inline-flex min-h-12 items-center justify-center rounded-xl text-sm font-semibold transition-colors max-[350px]:text-[13px] ${selectedDate === shortcut.date ? 'bg-yellow-400 text-gray-950 shadow-sm' : 'text-gray-600 dark:text-gray-400'}`}
 				href={shortcut.label === 'Today' ? resolve('/day') : dayHref(shortcut.date)}
 				aria-current={selectedDate === shortcut.date ? 'date' : undefined}
 			>
@@ -175,11 +176,9 @@
 			<Article
 				class="min-w-0 rounded-[22px] bg-white p-5 wrap-anywhere ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
 			>
-				<Div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-					<Div>
-						<Span
-							class="mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
-						>
+				<Div class="mb-4 flex items-center justify-between gap-2">
+					<Div class="min-w-0 flex-1">
+						<Span class="mb-1 block text-[13px] font-semibold text-gray-600 dark:text-gray-400">
 							{entry?.activityMode === 'ruck'
 								? 'Ruck'
 								: entry?.activityMode === 'walk'
@@ -198,13 +197,13 @@
 														? 'Treadmill run'
 														: 'Outdoor run'}
 						</Span>
-						<H3 class="text-[18px]">{session.title}</H3>
-					</Div>
-					{#if session.kind === 'run' || session.kind === 'race'}<Strong
-							class="text-[20px] font-bold tracking-tight tabular-nums"
-						>
-							{session.miles} mi · {session.gain.toLocaleString('en-US')} ft
-						</Strong>{/if}
+						<H3 class="text-xl leading-tight font-bold tracking-tight">{session.title}</H3>
+						{#if session.kind === 'run' || session.kind === 'race'}<Strong
+								class="mt-2 block font-display text-2xl font-normal tracking-normal"
+							>
+								{session.miles} mi · {session.gain.toLocaleString('en-US')} ft
+							</Strong>{/if}
+					</Div><WorkoutArt kind={session.kind} class="h-20 w-[31%] max-w-36 sm:h-24" />
 				</Div>
 				{#if entry}<P
 						class="mb-3 text-[13px] text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
@@ -223,14 +222,14 @@
 				<Div class="flex flex-wrap gap-2">
 					{#if session.kind === 'strength' && session.workout}<Button
 							type="button"
-							class="flex grow items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-[13px] font-semibold text-gray-950 max-[720px]:text-[15px]"
+							class="flex grow items-center justify-center gap-2 rounded-full bg-yellow-400 px-4 text-[13px] font-semibold text-gray-950 max-[720px]:text-[15px]"
 							onclick={() => onGuide(session)}
 						>
 							<Play size={16} fill="currentColor" />Start guided workout
 						</Button>{/if}
 					{#if session.kind !== 'rest'}<Button
 							type="button"
-							class={`inline-flex grow items-center justify-center gap-2 rounded-2xl px-3 text-[15px] font-semibold ${workout || entry ? 'bg-gray-100 dark:bg-gray-800' : 'bg-yellow-400 text-gray-950 hover:bg-yellow-300'}`}
+							class={`inline-flex grow items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold ${workout || entry ? 'bg-gray-100 dark:bg-gray-800' : 'bg-yellow-400 text-gray-950 hover:bg-yellow-300'}`}
 							onclick={() => onLog(session)}
 						>
 							{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit

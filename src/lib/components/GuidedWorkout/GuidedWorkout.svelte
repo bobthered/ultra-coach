@@ -73,7 +73,9 @@
 				Guided strength · {draft.session.sets ?? 2}
 				{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
 			</Span>
-			<H2 id="guide-title" class="text-[18px]">{draft.session.title}</H2>
+			<H2 id="guide-title" class="font-display text-[21px] font-normal tracking-normal uppercase">
+				{draft.session.title}
+			</H2>
 			{#if draft.phase !== 'setup'}<P class="text-[13px] text-gray-600 dark:text-gray-400">
 					Total time <Strong
 						aria-label="Workout elapsed time"
@@ -180,7 +182,7 @@
 				</Div>
 				<Button
 					type="button"
-					class="shrink-0 rounded-xl bg-yellow-400 px-4 font-semibold text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
+					class="shrink-0 rounded-full bg-yellow-400 px-4 font-semibold text-gray-950 disabled:opacity-40 min-[700px]:col-start-1 min-[700px]:row-start-2"
 					disabled={completed === 0}
 					onclick={onReview}
 				>
@@ -202,7 +204,7 @@
 								: 'Rest between sets'}
 					</Span>
 					<P
-						class="my-2 text-[clamp(40px,9dvh,80px)] leading-none font-bold tracking-tight tabular-nums"
+						class="my-2 font-display text-[clamp(40px,9dvh,80px)] leading-none font-normal tracking-normal tabular-nums"
 						aria-label="Rest time remaining"
 					>
 						{clock(remaining)}
@@ -229,7 +231,7 @@
 						</Button>{/if}
 					<Button
 						type="button"
-						class="rounded-xl bg-yellow-400 px-5 font-semibold text-gray-950"
+						class="rounded-full bg-yellow-400 px-5 font-semibold text-gray-950"
 						onclick={() => onChange(nextGuideSet(draft))}
 					>
 						{remaining > 0 ? 'Skip rest' : 'Next set'}
@@ -373,7 +375,7 @@
 							Skip set
 						</Button><Button
 							type="button"
-							class="rounded-xl bg-yellow-400 px-6 font-semibold text-gray-950"
+							class="rounded-full bg-yellow-400 px-6 font-semibold text-gray-950"
 							onclick={() => finishSet()}
 						>
 							Complete

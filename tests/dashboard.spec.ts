@@ -64,6 +64,14 @@ for (const engine of ['chromium', 'webkit'] as const)
 			await expect(bento.locator('input, select, table')).toHaveCount(0);
 			await expect(page.getByTestId('dashboard-load')).toContainText('95.9');
 			await expect(page.locator('.dashboard-week')).toContainText('4');
+			const days = page.locator('.dashboard-week [title*="mi logged"]');
+			await expect(days).toHaveCount(7);
+			await expect(days.nth(1)).toHaveAttribute('aria-current', 'date');
+			await expect(days.nth(1)).toHaveAttribute(
+				'title',
+				`4.0 mi logged / ${run.miles.toFixed(1)} mi planned`
+			);
+			await expect(days.nth(5)).toHaveAttribute('title', /^0\.0 mi logged \/ [1-9]/);
 			await expect(page.getByRole('region', { name: 'Today’s training' })).toContainText(
 				'Recorded'
 			);
@@ -109,6 +117,16 @@ for (const engine of ['chromium', 'webkit'] as const)
 			await context.setOffline(true);
 			await page.goto('/');
 			await expect(bento).toBeVisible();
+			await expect(bento.locator('img').first()).toBeVisible();
+			await expect
+				.poll(() =>
+					bento
+						.locator('img')
+						.evaluateAll((images) =>
+							images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0)
+						)
+				)
+				.toBe(true);
 			await expect(page.getByTestId('dashboard-load')).toContainText('95.9');
 			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
 			await expect(page.getByTestId('plan-progress-chart')).toBeVisible();

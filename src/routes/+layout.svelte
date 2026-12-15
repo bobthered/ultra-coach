@@ -2,6 +2,8 @@
 	import Link from '#lib/components/Link/Link.svelte';
 	import Meta from '#lib/components/Meta/Meta.svelte';
 
+	import '@fontsource/anton/latin-400.css';
+	import '@fontsource-variable/dm-sans/wght.css';
 	import './layout.css';
 	import type { LayoutProps } from './$types';
 	import { theme } from 'sveltewind/theme';

@@ -4,6 +4,19 @@
 
 /* Warm grays with subtle olive undertones, exposed through gray-* utilities. */
 @theme {
+	--font-display: 'Anton', Impact, sans-serif;
+	--font-sans: 'DM Sans Variable', system-ui, sans-serif;
+	--color-yellow-50: #fffae1;
+	--color-yellow-100: #fff4b1;
+	--color-yellow-200: #ffed84;
+	--color-yellow-300: #ffe65d;
+	--color-yellow-400: #ffda20;
+	--color-yellow-500: #ebc200;
+	--color-yellow-600: #bc9000;
+	--color-yellow-700: #926900;
+	--color-yellow-800: #725006;
+	--color-yellow-900: #583e06;
+	--color-yellow-950: #383017;
 	--color-gray-50: #f8f8f5;
 	--color-gray-100: #f0f0eb;
 	--color-gray-200: #dedfd7;
@@ -11,9 +24,9 @@
 	--color-gray-400: #afb3a5;
 	--color-gray-500: #8b907f;
 	--color-gray-600: #66695e;
-	--color-gray-700: #363b30;
-	--color-gray-800: #292d25;
-	--color-gray-900: #1d201b;
+	--color-gray-700: #3e403a;
+	--color-gray-800: #30312d;
+	--color-gray-900: #222320;
 	--color-gray-950: #171916;
 }
 

@@ -15,7 +15,7 @@ export const configureComponentTheme = () => {
 		div: '',
 		footer: '',
 		form: '',
-		h1: 'tracking-tight leading-tight font-bold m-0',
+		h1: 'font-display tracking-normal leading-tight uppercase font-normal m-0',
 		h2: 'tracking-[-0.015em] font-semibold text-[19px] leading-[1.3] m-0',
 		h3: 'font-semibold text-[14px] max-[720px]:text-[16px] leading-[1.5] m-0',
 		header: '',

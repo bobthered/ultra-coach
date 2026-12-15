@@ -25,6 +25,7 @@
 	} from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
 	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
+	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
 	import StrengthPreview from '#lib/components/StrengthPreview/StrengthPreview.svelte';
 	import StrengthSettings from '#lib/components/StrengthSettings/StrengthSettings.svelte';
@@ -51,6 +52,8 @@
 		A,
 		Article,
 		Aside,
+		Svg,
+		Path,
 		Details,
 		Summary,
 		Button,
@@ -97,7 +100,6 @@
 		ChevronRight,
 		Dumbbell,
 		Flag,
-		Mountain,
 		Settings2,
 		WifiOff,
 		X
@@ -706,15 +708,25 @@
 	Skip to training
 </A>
 
+{#snippet addButton()}<Button
+		type="button"
+		class="flex min-w-12 shrink-0 items-center justify-center gap-2 rounded-full bg-yellow-400 font-semibold text-gray-950 hover:bg-yellow-300 sm:px-5"
+		aria-label="Add workout"
+		onclick={() => addWorkout(today)}
+	>
+		<Plus size={22} aria-hidden="true" /><Span class="max-sm:hidden">Add workout</Span>
+	</Button>{/snippet}
 {#snippet brand()}
 	<A
 		href={resolve('/')}
 		aria-label="Ultra Coach home"
-		class="wordmark inline-flex items-center gap-2.5 text-[19px] font-bold tracking-tight"
+		class="wordmark inline-flex shrink-0 items-center gap-2 font-display text-[21px] leading-none tracking-normal uppercase sm:text-2xl"
 	>
-		<Span class="flex size-9 items-center justify-center rounded-xl bg-yellow-400 text-gray-950">
-			<Mountain size={23} strokeWidth={2.3} />
-		</Span>Ultra Coach
+		<Svg aria-hidden="true" viewBox="0 0 44 34" width="40" height="32" fill="currentColor">
+			<Path d="M0 31 18 3l5 8L10 31Z M14 31 30 6l14 25H33l-4-8-5 8Z" />
+			<Path class="fill-yellow-400" d="M0 31 18 3l5 8L10 31Z" />
+		</Svg>
+		<Span class="-skew-x-6">Ultra Coach</Span>
 	</A>
 {/snippet}
 <Div
@@ -727,7 +739,7 @@
 		<Nav aria-label="Training views" class="mt-10 flex flex-1 flex-col gap-1">
 			{#each navigationItems as item (item.id)}
 				<A
-					class={`nav-button flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] transition-colors ${item.id === 'settings' ? 'mt-auto' : ''} ${view === item.id ? 'is-active bg-yellow-50 font-semibold text-gray-950 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
+					class={`nav-button relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] transition-colors ${item.id === 'settings' ? 'mt-auto' : ''} ${view === item.id ? 'is-active bg-yellow-50 font-bold text-gray-950 after:absolute after:right-4 after:h-4 after:w-1 after:-skew-x-12 after:bg-yellow-400 dark:bg-yellow-950 dark:text-yellow-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'}`}
 					aria-current={view === item.id ? 'page' : undefined}
 					href={resolve(item.href)}
 				>
@@ -741,9 +753,9 @@
 		</Nav>
 		<A
 			href={resolve('/build')}
-			class="mt-4 rounded-2xl bg-gray-50 p-4 text-[13px] text-gray-600 transition-colors hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-400"
+			class="mt-4 rounded-2xl bg-gray-950 bg-[url(/contours.svg)] bg-cover p-4 text-[13px] text-gray-200 hover:bg-gray-800"
 		>
-			<Span class="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
+			<Span class="flex items-center gap-2 font-bold text-yellow-400">
 				<Flag size={16} />{daysToRace > 0
 					? `${daysToRace} days to go`
 					: daysToRace === 0
@@ -756,7 +768,7 @@
 	</Aside>
 	<Div class="workspace min-w-0 px-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 		<Header
-			class="topbar mx-auto flex max-w-320 items-center justify-between gap-3 px-4 pt-[calc(12px+env(safe-area-inset-top))] sm:px-7 lg:px-10 lg:pt-7"
+			class="topbar mx-auto flex max-w-320 items-center justify-between gap-3 px-4 pt-[calc(12px+env(safe-area-inset-top))] max-[375px]:gap-1.5 sm:px-7 lg:px-10 lg:pt-6"
 		>
 			<Div class="hidden max-[960px]:block [.is-standalone_&]:block">{@render brand()}</Div>
 			<Span
@@ -764,17 +776,20 @@
 			>
 				{formatDate(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
 			</Span>
-			<Span class="connection flex items-center gap-2 text-[12px] text-gray-600 dark:text-gray-400">
+			<Span
+				class="connection ml-auto flex items-center gap-2 text-[12px] text-gray-600 max-[370px]:max-w-16 max-[370px]:leading-tight dark:text-gray-400"
+			>
 				{#if !isOnline}<WifiOff size={16} /> Offline{#if isOfflineReady}
 						· ready{/if}
 				{:else}<Span
 						class={`size-1.5 rounded-full ${isOfflineReady ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-gray-500'}`}
 					></Span>{isOfflineReady ? 'Available offline' : 'On this device'}{/if}
 			</Span>
+			{#if view === 'dashboard'}{@render addButton()}{/if}
 		</Header>
 		<Main
 			id="main"
-			class="main-content mx-auto max-w-320 px-4 pt-5 sm:px-7 lg:px-10 lg:pt-6"
+			class="main-content mx-auto max-w-320 px-4 pt-4 sm:px-7 lg:px-10 lg:pt-5"
 			tabindex={-1}
 		>
 			{#if data.guidedDraft && !isGuideOpen}<Section
@@ -915,9 +930,10 @@
 				{:else}<SettingsIndex />{/if}
 			{/if}
 			{#if week && view !== 'settings'}
-				<Div class="page-heading mb-4 flex items-center justify-between gap-3 sm:mb-6">
-					<Div class="min-w-0">
-						{#if view !== 'dashboard'}
+				{#if view === 'dashboard'}<H1 class="sr-only">Training dashboard</H1>{:else}<Div
+						class="page-heading mb-4 flex items-center justify-between gap-3 sm:mb-6"
+					>
+						<Div class="min-w-0">
 							<Span
 								class="eyebrow mb-1 block text-[13px] font-medium text-gray-600 dark:text-gray-400"
 							>
@@ -925,13 +941,10 @@
 									data.profile.raceDate
 								)}
 							</Span>
-						{/if}
-						<H1
-							class="text-[clamp(1.5rem,7.5vw,2.125rem)] leading-tight font-bold tracking-[-0.035em]"
-						>
-							{view === 'dashboard'
-								? 'Training dashboard'
-								: view === 'day'
+							<H1
+								class="font-display text-[clamp(1.75rem,8vw,2.75rem)] leading-tight font-normal tracking-normal uppercase"
+							>
+								{view === 'day'
 									? 'Daily training'
 									: view === 'week'
 										? 'This week'
@@ -940,18 +953,11 @@
 											: view === 'strength'
 												? 'Kettlebell strength'
 												: 'Training journal'}
-						</H1>
+							</H1>
+						</Div>
+						{#if view !== 'day'}{@render addButton()}{/if}
 					</Div>
-					{#if view !== 'day'}<Button
-							type="button"
-							class="flex min-w-12 shrink-0 items-center justify-center gap-2 rounded-full bg-yellow-400 font-semibold text-gray-950 hover:bg-yellow-300 sm:px-5"
-							aria-label="Add workout"
-							onclick={() => addWorkout(today)}
-						>
-							<Plus size={22} aria-hidden="true" /><Span class="max-sm:hidden">Add workout</Span>
-						</Button>{/if}
-				</Div>
-				{#if !data.profile.isConfirmed}
+				{/if}{#if !data.profile.isConfirmed && view !== 'dashboard'}
 					<A
 						class="provisional mb-4 flex min-h-12 items-center justify-between gap-2 rounded-2xl bg-yellow-100/75 px-4 py-2 text-[14px] text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
 						href={resolve('/settings/training')}
@@ -968,14 +974,14 @@
 				{#if view === 'week'}
 					<Section
 						aria-label="Weekly plan targets"
-						class="mb-5 rounded-[22px] bg-white p-4 ring-1 ring-gray-900/5 sm:p-5 dark:bg-gray-900 dark:ring-white/5"
+						class="mb-5 rounded-[22px] bg-gray-950 bg-[url(/contours.svg)] bg-cover p-4 text-white sm:p-5 dark:bg-gray-900 [&_:focus-visible]:outline-yellow-300"
 					>
 						<Div
 							class="week-selector flex items-center justify-between gap-2 text-center sm:justify-center sm:gap-6"
 						>
 							<Button
 								type="button"
-								class="flex w-12 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"
+								class="flex w-12 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
 								aria-label="Previous week"
 								disabled={selectedWeek === 0}
 								onclick={() => selectedWeek--}
@@ -983,18 +989,18 @@
 								<ChevronLeft size={20} />
 							</Button>
 							<Div aria-live="polite">
-								<H2>
+								<H2 class="text-[21px] font-bold tracking-tight">
 									Week {String(selectedWeek + 1).padStart(2, '0')}
-									<Span class="text-[14px] font-medium text-gray-600 dark:text-gray-400">
+									<Span class="text-[14px] font-medium text-gray-300">
 										/ {weeks.length}
 									</Span>
-								</H2><Span class="text-[14px] text-gray-600 dark:text-gray-400">
+								</H2><Span class="text-[14px] text-gray-300">
 									{formatDate(week.start)} – {formatDate(addDays(week.start, 6))}
 								</Span>
 							</Div>
 							<Button
 								type="button"
-								class="flex w-12 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"
+								class="flex w-12 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
 								aria-label="Next week"
 								disabled={selectedWeek >= weeks.length - 1}
 								onclick={() => selectedWeek++}
@@ -1003,18 +1009,22 @@
 							</Button>
 						</Div>
 						<Div
-							class="weekly-stats mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-gray-100 py-3 sm:grid-cols-4 dark:border-gray-800"
+							class="weekly-stats mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-white/15 py-3 sm:grid-cols-4"
 						>
 							{#each [{ label: 'Mileage', target: week.miles, unit: 'mi', actual: number(actualWeekMiles) + ' mi logged' }, { label: 'Climbing', target: week.gain, unit: 'ft', actual: number(actualWeekGain) + ' ft logged' }, { label: 'Strength', target: week.sessions.filter((session) => session.kind === 'strength').length, unit: 'sessions', actual: completedStrength + ' completed' }, { label: 'Training load', target: week.plannedLoad ?? 0, unit: 'TRIMP', actual: week.loadGoalSource === 'override' ? 'Saved target' : 'Estimated target' }] as item (item.label)}
 								<Div>
-									<Span class="block text-[13px] font-medium text-gray-600 dark:text-gray-400">
+									<Span class="block text-[13px] font-medium text-gray-300">
 										{item.label}
 									</Span>
-									<Strong class="block text-[22px] tracking-tight tabular-nums">
+									<Strong
+										class="my-0.5 block font-display text-[28px] leading-tight font-normal text-yellow-400 sm:text-[34px]"
+									>
 										{number(item.target)}
-										<Small class="text-[13px] font-medium tracking-normal">{item.unit}</Small>
+										<Small class="font-sans text-[13px] font-semibold tracking-normal text-white">
+											{item.unit}
+										</Small>
 									</Strong>
-									<Span class="text-[13px] text-gray-600 dark:text-gray-400">{item.actual}</Span>
+									<Span class="text-[13px] text-gray-300">{item.actual}</Span>
 								</Div>
 							{/each}
 						</Div>
@@ -1022,6 +1032,7 @@
 							<Strong>{week.phase}</Strong><Span>{doneSessions} / {totalSessions} workouts</Span>
 						</Div>
 						<Progress
+							class="bg-white/20 [&::-webkit-progress-bar]:bg-transparent"
 							value={doneSessions}
 							max={Math.max(1, totalSessions)}
 							aria-label="Weekly workouts completed"
@@ -1092,7 +1103,9 @@
 							<Div
 								class="section-heading schedule-heading mb-3 flex items-center justify-between gap-2 [&_span]:text-sm [&_span]:text-gray-600 dark:[&_span]:text-gray-400"
 							>
-								<H2 id="schedule-title">Schedule</H2>
+								<H2 id="schedule-title" class="flex items-center gap-2 text-[21px] font-bold">
+									<Span class="h-5 w-1.5 -skew-x-12 bg-yellow-400"></Span>Schedule
+								</H2>
 								<Span>
 									{week.sessions.filter((session) => session.kind === 'run').length} runs · {week.sessions.filter(
 										(session) => session.kind === 'strength'
@@ -1107,7 +1120,7 @@
 											' flex gap-4 rounded-[20px] bg-white p-4 ring-1 ring-gray-900/5 max-[480px]:gap-3 max-[480px]:px-3 dark:bg-gray-900 dark:ring-white/5 [&.is-today]:ring-2 [&.is-today]:ring-yellow-400'}
 									>
 										<Div
-											class="day-date flex w-10 shrink-0 flex-col items-center gap-1 text-[13px] text-gray-600 dark:text-gray-400 [&_strong]:w-9 [&_strong]:rounded-full [&_strong]:text-center [&_strong]:text-[20px] [&_strong]:leading-9 [.is-today_&_strong]:bg-yellow-400 [.is-today_&_strong]:text-gray-950"
+											class="day-date flex w-10 shrink-0 flex-col items-center gap-1 text-[13px] text-gray-600 dark:text-gray-400 [&_strong]:w-9 [&_strong]:rounded-full [&_strong]:text-center [&_strong]:font-display [&_strong]:text-[22px] [&_strong]:leading-9 [&_strong]:font-normal [.is-today_&_strong]:bg-yellow-400 [.is-today_&_strong]:text-gray-950"
 										>
 											<Span>{formatDate(date, { weekday: 'short' })}</Span><Strong>
 												{formatDate(date, { day: 'numeric' })}
@@ -1291,9 +1304,15 @@
 				{:else if view === 'strength'}
 					<A
 						href={resolve('/settings/strength')}
-						class="mb-2 inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold"
+						class="mb-3 flex min-h-12 items-center gap-1 rounded-[22px] bg-gray-950 bg-[url(/contours.svg)] bg-cover px-5 py-3 font-bold text-white dark:bg-gray-900"
 					>
-						Circuit settings <ChevronRight size={16} />
+						<Div class="min-w-0 flex-1">
+							<P class="mb-1 text-[13px] font-medium text-gray-300">
+								Rounds, weights &amp; rest
+							</P><Span class="inline-flex items-center gap-1 text-lg text-yellow-400">
+								Circuit settings <ChevronRight size={20} />
+							</Span>
+						</Div><WorkoutArt kind="strength" class="h-22 w-22" />
 					</A>
 					<Details
 						class="strength-intro mb-4 space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed dark:bg-gray-900"
@@ -1325,9 +1344,13 @@
 								class="workout-panel rounded-[22px] bg-white p-5 ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
 							>
 								<Div
-									class="workout-heading flex items-center gap-3 border-b border-gray-200 pb-4 dark:border-gray-700 [&_>_span]:flex [&_>_span]:size-11 [&_>_span]:shrink-0 [&_>_span]:items-center [&_>_span]:justify-center [&_>_span]:rounded-2xl [&_>_span]:bg-yellow-400 [&_>_span]:text-xl [&_>_span]:font-bold [&_>_span]:text-gray-950 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
+									class="workout-heading flex items-center gap-3 border-b border-gray-200 pb-4 dark:border-gray-700 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
 								>
-									<Span>{workout.id}</Span>
+									<Span
+										class="flex size-11 shrink-0 -skew-x-6 items-center justify-center rounded-lg bg-yellow-400 font-display text-2xl text-gray-950"
+									>
+										{workout.id}
+									</Span>
 									<Div>
 										<H2>{workout.name}</H2>
 										<P>{workout.subtitle}</P>
@@ -1337,13 +1360,13 @@
 										class="exercise grid grid-cols-[20px_1fr] gap-2 border-b border-gray-100 py-4 last:border-0 last:pb-0 dark:border-gray-800 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
 									>
 										<Span
-											class="exercise-index pt-1 text-gray-600 [font:11px_monospace] dark:text-gray-400"
+											class="exercise-index pt-0.5 font-display text-sm text-gray-600 dark:text-gray-400"
 										>
 											{String(index + 1).padStart(2, '0')}
 										</Span>
 										<Div>
 											<Div
-												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-[13px] [&_h3]:max-[720px]:text-[15px] [&_strong]:text-[11px] [&_strong]:font-normal [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:max-[720px]:text-[13px] [&_strong]:dark:text-yellow-300"
+												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-base [&_strong]:text-sm [&_strong]:font-semibold [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:max-[720px]:text-[13px] [&_strong]:dark:text-yellow-300"
 											>
 												<H3>{exercise.name}</H3>
 												<Strong>{exercise.dose}</Strong>
@@ -1403,7 +1426,7 @@
 					{#if journal.length === 0}<Section
 							class="empty-journal rounded-[22px] bg-white p-7 text-center dark:bg-gray-900 [&_h2]:mb-2 [&_p]:mx-auto [&_p]:mb-5 [&_p]:max-w-sm [&_p]:text-[15px] [&_p]:text-gray-600 dark:[&_p]:text-gray-400 [&_svg]:mx-auto [&_svg]:mb-3"
 						>
-							<Flag size={32} strokeWidth={1.5} />
+							<WorkoutArt kind="run" class="mx-auto mb-4 h-22 w-38" />
 							<H2>No workouts yet</H2><P>
 								Log a planned workout, add your own or import an activity from COROS.
 							</P><A
