@@ -6,7 +6,9 @@
 	import ExerciseDemo from '#lib/components/ExerciseDemo/ExerciseDemo.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import WorkoutSetup from '#lib/components/WorkoutSetup/WorkoutSetup.svelte';
+	import ExerciseTarget from '#lib/components/ExerciseTarget/ExerciseTarget.svelte';
 	import {
+		changeGuideTarget,
 		completeGuideSet,
 		beginGuide,
 		guideElapsed,
@@ -36,7 +38,7 @@
 	let now = $state(Date.now());
 	let isSettings = $state(false);
 	let recordPage = $state(0);
-	const steps = $derived(guideSteps(draft.session, draft.format ?? 'sets'));
+	const steps = $derived(guideSteps(draft.session, draft.format ?? 'sets', draft.targets));
 	const step = $derived(steps[draft.step]);
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
 	const completed = $derived(draft.records.filter((record) => !record.isSkipped).length);
@@ -255,7 +257,13 @@
 					</Strong>
 				</Div>
 				{#if isSettings}
-					<Div class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-2">
+					<Div class="grid min-h-0 flex-1 content-center items-end gap-3 min-[700px]:grid-cols-3">
+						<ExerciseTarget
+							name={step.exercise}
+							dose={step.dose}
+							value={step.target}
+							onChange={(value: number) => onChange(changeGuideTarget(draft, step.exercise, value))}
+						/>
 						<Div>
 							<NumberInput
 								label="Rest between rounds / sets · seconds"
@@ -286,8 +294,10 @@
 								}}
 							/>
 						</Div>
-						<P class="text-[14px] text-gray-600 min-[700px]:col-span-2 dark:text-gray-400">
-							Loads and rest times are remembered for the next workout.
+						<P
+							class="col-span-full text-[14px] text-gray-600 dark:text-gray-400 [@media(max-height:650px)]:hidden"
+						>
+							Changes apply to this exercise and its remaining rounds.
 						</P>
 					</Div>
 				{:else}

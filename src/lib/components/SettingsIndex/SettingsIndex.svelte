@@ -20,7 +20,7 @@
 		{
 			href: '/settings/strength',
 			title: 'Strength workout settings',
-			description: 'Rounds, weights and rest timers.',
+			description: 'Rounds, weights, reps and timers.',
 
 			icon: Dumbbell
 		},

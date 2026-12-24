@@ -29,6 +29,7 @@
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
 	import StrengthPreview from '#lib/components/StrengthPreview/StrengthPreview.svelte';
 	import StrengthSettings from '#lib/components/StrengthSettings/StrengthSettings.svelte';
+	import { exerciseDose } from '#lib/training/strength.js';
 	import {
 		rememberedSettings,
 		type StrengthSettings as StrengthPreferences
@@ -1216,6 +1217,7 @@
 					<Div class="mt-5">
 						<BuildChart {weeks} bind:selectedWeek /><TreadmillGuide profile={data.profile} />
 					</Div>{:else if view === 'day'}<DayPlan
+						{strengthPreferences}
 						addedWorkouts={data.addedWorkouts}
 						{weeks}
 						{today}
@@ -1315,7 +1317,7 @@
 					>
 						<Div class="min-w-0 flex-1">
 							<P class="mb-1 text-[13px] font-medium text-gray-300">
-								Rounds, weights &amp; rest
+								Reps, time, weight &amp; rest
 							</P><Span class="inline-flex items-center gap-1 text-lg text-yellow-400">
 								Circuit settings <ChevronRight size={20} />
 							</Span>
@@ -1376,7 +1378,9 @@
 												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-base [&_strong]:text-sm [&_strong]:font-semibold [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:max-[720px]:text-[13px] [&_strong]:dark:text-yellow-300"
 											>
 												<H3>{exercise.name}</H3>
-												<Strong>{exercise.dose}</Strong>
+												<Strong>
+													{exerciseDose(exercise, strengthPreferences[workout.id]?.targets)}
+												</Strong>
 											</Div>
 											<P>{exercise.cue}</P>
 										</Div>
@@ -1832,6 +1836,9 @@
 >
 	{#if previewSession}<StrengthPreview
 			session={previewSession}
+			targets={previewSession.workout
+				? strengthPreferences[previewSession.workout]?.targets
+				: undefined}
 			rounds={(previewSession.workout
 				? strengthPreferences[previewSession.workout]?.rounds
 				: undefined) ??

@@ -2,15 +2,16 @@
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { Button, Div, Form, H3, P, Span } from 'sveltewind/components';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
-	import { strengthWorkouts } from '#lib/training/strength.js';
-	import type { GuidedDraft } from '#lib/training/guided.js';
+	import ExerciseTarget from '#lib/components/ExerciseTarget/ExerciseTarget.svelte';
+	import { strengthWorkouts, exerciseDose } from '#lib/training/strength.js';
+	import { changeGuideTarget, type GuidedDraft } from '#lib/training/guided.js';
 	let {
 		draft,
 		onChange,
 		onBegin
 	}: { draft: GuidedDraft; onChange: (draft: GuidedDraft) => void; onBegin: () => void } = $props();
 	let selected = $state(0);
-	let isWeights = $state(false);
+	let isEditingExercise = $state(false);
 	const workout = $derived(strengthWorkouts.find((item) => item.id === draft.session.workout));
 	const exercise = $derived(workout?.exercises[selected]);
 	const changeRest = (field: 'restSeconds' | 'exerciseRestSeconds', input: HTMLInputElement) => {
@@ -27,7 +28,7 @@
 	}}
 >
 	<H3 class="text-[20px]">Prepare workout</H3>
-	{#if !isWeights}
+	{#if !isEditingExercise}
 		<Div
 			class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[700px]:items-center min-[700px]:gap-8 [@media(min-height:740px)_and_(max-width:699px)]:gap-7"
 		>
@@ -87,7 +88,7 @@
 				<P class="text-[12px] text-gray-600 dark:text-gray-400">Rest times are in seconds.</P>
 			</Div>
 			<Div>
-				<H3 class="mb-2">Tap an exercise to adjust weight</H3>
+				<H3 class="mb-2">Edit weight, reps or time</H3>
 				<Div
 					class="grid grid-cols-2 gap-1 min-[700px]:grid-cols-3 [@media(min-height:740px)_and_(max-width:699px)]:grid-cols-1 [@media(min-height:740px)_and_(max-width:699px)]:gap-2"
 					role="group"
@@ -100,13 +101,13 @@
 							class="rounded-xl bg-gray-100 px-2 py-1 text-left text-[14px] leading-tight dark:bg-gray-800 [@media(min-height:740px)_and_(max-width:699px)]:flex [@media(min-height:740px)_and_(max-width:699px)]:items-center [@media(min-height:740px)_and_(max-width:699px)]:justify-between [@media(min-height:740px)_and_(max-width:699px)]:px-3 [@media(min-height:740px)_and_(max-width:699px)]:text-[15px]"
 							onclick={() => {
 								selected = index;
-								isWeights = true;
+								isEditingExercise = true;
 							}}
 						>
 							<Span class="block truncate font-semibold">{index + 1}. {item.name}</Span><Span
 								class="text-[12px] text-gray-600 dark:text-gray-400"
 							>
-								{item.dose}
+								{exerciseDose(item, draft.targets)}
 							</Span>
 						</Button>
 					{/each}
@@ -114,8 +115,9 @@
 			</Div>
 		</Div>
 	{:else if exercise}
-		<Div class="flex min-h-0 flex-1 flex-col justify-center gap-4">
+		<Div class="grid min-h-0 flex-1 content-center items-end gap-4 min-[700px]:grid-cols-2">
 			<WeightControl
+				isCompact
 				label={`${exercise.name} weight`}
 				unit={draft.weightUnit ?? 'lb'}
 				value={draft.weights?.[exercise.name]}
@@ -126,10 +128,16 @@
 					onChange({ ...draft, weights, weightUnit: draft.weightUnit ?? 'lb' });
 				}}
 			/>
+			<ExerciseTarget
+				name={exercise.name}
+				dose={exercise.dose}
+				value={draft.targets?.[exercise.name]}
+				onChange={(value: number) => onChange(changeGuideTarget(draft, exercise.name, value))}
+			/>
 			<Button
 				type="button"
-				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
-				onclick={() => (isWeights = false)}
+				class="col-span-full rounded-xl border border-gray-200 px-4 dark:border-gray-700"
+				onclick={() => (isEditingExercise = false)}
 			>
 				Back to plan
 			</Button>

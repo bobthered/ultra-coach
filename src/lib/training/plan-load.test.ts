@@ -46,6 +46,17 @@ void test('every plan week and scheduled workout receives a nonnegative load tar
 	assert.ok(weeks.at(-1)!.sessions.find((session) => session.kind === 'race')!.plannedLoad! > 0);
 });
 
+void test('strength load includes custom reps and carry seconds on each side in every round', () => {
+	const session = weeks[0].sessions.find((item) => item.workout === 'A')!;
+	const settings = {
+		A: { ...workoutSettings(undefined, 'A'), targets: { 'Goblet squat': 11, 'Suitcase carry': 50 } }
+	};
+	const changed = plannedSessionLoad(session, profile, settings);
+	// Five extra reps at four seconds each, plus twenty extra seconds on each side.
+	assert.equal(changed.plannedMinutes, session.plannedMinutes! + session.sets!);
+	assert.ok(changed.plannedLoad > session.plannedLoad!);
+});
+
 void test('pace, expected intensity, and strength rounds/rest change estimated load without inventing actual HR', () => {
 	const run = weeks[0].sessions.find((session) => session.kind === 'run')!;
 	assert.ok(plannedSessionLoad(run, { ...profile, trailPace: 20 }).plannedLoad > run.plannedLoad!);

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
+	import { exerciseDose } from '#lib/training/strength.js';
+	import type { StrengthSettings } from '#lib/training/strength-settings.js';
 	import { recordedSession } from '#lib/training/added-workouts.js';
 	import { browser as isBrowser } from '$app/env';
 	import { page } from '$app/state';
@@ -36,6 +38,7 @@
 
 	let {
 		weeks,
+		strengthPreferences,
 		addedWorkouts = {},
 		today,
 		entries,
@@ -46,6 +49,7 @@
 		onAddWorkout
 	}: {
 		weeks: Week[];
+		strengthPreferences: StrengthSettings;
 		addedWorkouts?: Record<string, Session>;
 		today: string;
 		entries: Record<string, Entry>;
@@ -251,7 +255,9 @@
 									<Strong class="text-[14px] max-[720px]:text-[16px]">{exercise.name}</Strong><P
 										class="mt-1 text-[14px] font-medium text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 									>
-										{exercise.dose} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
+										{exerciseDose(exercise, strengthPreferences[workout.id]?.targets)} · {session.sets ??
+											selectedWeek?.strengthSets ??
+											2} sets
 									</P><P
 										class="mt-1 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 									>

@@ -1,13 +1,21 @@
 <script lang="ts">
 	import { Button, Div, H2, H3, Li, Ol, P, Span } from 'sveltewind/components';
 	import { X } from 'sveltewind/icons';
+	import { exerciseDose, type ExerciseTargets } from '#lib/training/strength.js';
 	import { strengthWorkouts, type Session } from '#lib/training/training.js';
 	let {
 		session,
 		rounds,
+		targets,
 		onClose,
 		onStart
-	}: { session: Session; rounds: number; onClose: () => void; onStart: () => void } = $props();
+	}: {
+		session: Session;
+		rounds: number;
+		targets?: ExerciseTargets;
+		onClose: () => void;
+		onStart: () => void;
+	} = $props();
 	const workout = $derived(strengthWorkouts.find((item) => item.id === session.workout));
 </script>
 
@@ -39,7 +47,7 @@
 			<H3 class="text-[17px]">{exercise.name}</H3><P
 				class="mt-1 text-[15px] font-medium text-yellow-900 dark:text-yellow-300"
 			>
-				{exercise.dose}
+				{exerciseDose(exercise, targets)}
 			</P><P class="mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400">
 				{exercise.cue}
 			</P>

@@ -12,6 +12,7 @@ import {
 import { buildPlan, defaultProfile, parseBackup, type Session } from './training.ts';
 import {
 	completeGuideSet,
+	changeGuideTarget,
 	createGuide,
 	beginGuide,
 	guideElapsed,
@@ -116,6 +117,88 @@ void test('catalogue doses become rep counts, timed holds, and separate left/rig
 			assert.ok(isGuidedDraft(startedGuide(strength)));
 		}
 	}
+});
+
+void test('custom reps and farmer carry timers persist across rounds, backups and the next guide', () => {
+	const settings = {
+		F: {
+			...workoutSettings(undefined, 'F'),
+			restSetSeconds: 0,
+			restExerciseSeconds: 0,
+			rounds: 2,
+			targets: { 'Easy glute bridge': 12, 'Light farmer carry': 45 }
+		}
+	};
+	let draft = startedGuide(session('F'), 1000, settings);
+	draft = completeGuideSet(draft, 2000);
+	assert.equal(draft.records[0].actual, 12);
+	draft = completeGuideSet(changeGuideTarget(draft, 'Dead bug', 7), 3000);
+	draft = completeGuideSet(draft, 4000);
+	assert.deepEqual(
+		draft.records.slice(1).map((record) => record.actual),
+		[7, 7]
+	);
+	assert.equal(draft.remainingMs, 45000);
+	draft = changeGuideTarget(startGuideTimer(draft, 5000), 'Light farmer carry', 60, 15000);
+	assert.equal(guideRemaining(draft, 17000), 48000);
+	draft = changeGuideTarget(pauseGuideTimer(draft, 17000), 'Light farmer carry', 40, 19000);
+	assert.equal(guideRemaining(draft, 20000), 28000);
+	draft = completeGuideSet(draft, 21000);
+	draft = changeGuideTarget(draft, 'Easy glute bridge', 9);
+	const backup = parseBackup(
+		JSON.stringify({
+			version: 1,
+			profile: defaultProfile('2026-12-07'),
+			entries: {},
+			guidedDraft: draft
+		})
+	);
+	draft = backup.guidedDraft!;
+	while (draft.phase === 'work') draft = completeGuideSet(draft, 25000);
+	assert.deepEqual(
+		draft.records.map((record) => record.actual),
+		[12, 7, 7, 40, 9, 7, 7, 40]
+	);
+	const saved = parseBackup(JSON.stringify(recordGuidedWorkout(backup, draft)));
+	assert.match(saved.entries[draft.session.id].notes, /Light farmer carry · set 2 · 40 sec/);
+	const next = createGuide(session('F'), 30000, saved.strengthSettings);
+	assert.deepEqual(next.targets, {
+		'Easy glute bridge': 9,
+		'Dead bug': 7,
+		'Light farmer carry': 40
+	});
+	assert.equal(guideSteps(next.session, next.format, next.targets)[0].dose, '9 reps');
+});
+
+void test('invalid targets cannot enter drafts or backups and skipped changes do not become defaults', () => {
+	let draft = startedGuide(session(), 1000);
+	for (const targets of [
+		{ 'Goblet squat': 0 },
+		{ 'Goblet squat': 2.5 },
+		{ 'Suitcase carry': 601 },
+		{ 'Light farmer carry': 30 }
+	]) {
+		assert.equal(isGuidedDraft({ ...draft, targets }), false);
+		assert.throws(
+			() =>
+				parseBackup(
+					JSON.stringify({
+						version: 1,
+						profile: defaultProfile('2026-12-07'),
+						entries: {},
+						strengthSettings: { A: { ...workoutSettings(undefined, 'A'), targets } }
+					})
+				),
+			/valid/
+		);
+	}
+	draft = completeGuideSet(changeGuideTarget(draft, 'Goblet squat', 13), 2000, true);
+	draft = completeGuideSet(nextGuideSet(draft), 3000);
+	const saved = recordGuidedWorkout(
+		{ version: 1, profile: defaultProfile('2026-12-07'), entries: {} },
+		{ ...draft, phase: 'review' }
+	);
+	assert.equal(saved.strengthSettings?.A?.targets?.['Goblet squat'], undefined);
 });
 
 void test('Complete confirms the target without rep tapping; skipped work stays explicit', () => {

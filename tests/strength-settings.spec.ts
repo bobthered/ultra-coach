@@ -70,6 +70,8 @@ test('Settings configures circuits; five-pound controls and recorded inputs carr
 	await settings.getByLabel('Rest between rounds / sets').fill('17');
 	await settings.getByLabel('Rest between exercises').fill('43');
 	await settings.getByLabel('Circuit rounds').fill('2');
+	await settings.getByLabel('Goblet squat reps').fill('10');
+	await settings.getByLabel('Suitcase carry duration').fill('45');
 	await settings.getByLabel('Goblet squat weight', { exact: true }).fill('25');
 	await settings.getByLabel('Goblet squat weight', { exact: true }).press('Tab');
 	const load = settings
@@ -82,11 +84,22 @@ test('Settings configures circuits; five-pound controls and recorded inputs carr
 	await settings.getByLabel('Workout routine').selectOption('B');
 	await settings.getByLabel('Kettlebell split squat weight', { exact: true }).fill('10');
 	await settings.getByLabel('Kettlebell split squat weight', { exact: true }).press('Tab');
+	await settings.getByLabel('Workout routine').selectOption('F');
+	const carry = settings.getByLabel('Light farmer carry duration');
+	await carry.fill('60');
+	await carry.press('Tab');
 	await page.reload();
+	await expect(settings.getByLabel('Goblet squat reps')).toHaveValue('10');
+	await expect(settings.getByLabel('Suitcase carry duration')).toHaveValue('45');
 	await expect(settings.getByLabel('Goblet squat weight', { exact: true })).toHaveValue('25');
+	await settings.getByLabel('Workout routine').selectOption('F');
+	await expect(carry).toHaveValue('60');
 	await page.goto('/strength');
+	await expect(page.getByText('45 sec / side', { exact: true })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Strength workout settings' })).toHaveCount(0);
 	await page.goto('/day?date=2026-12-08');
+	await expect(page.getByText('10 reps · 2 sets', { exact: true })).toBeVisible();
+	await expect(page.getByText('45 sec / side · 2 sets', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
 	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();
 	const guide = page.getByRole('dialog');

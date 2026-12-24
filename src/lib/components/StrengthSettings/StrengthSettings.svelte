@@ -3,6 +3,7 @@
 	import { Div, H1, Label, Option, P, Section } from 'sveltewind/components';
 	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
+	import ExerciseTarget from '#lib/components/ExerciseTarget/ExerciseTarget.svelte';
 	import { strengthWorkouts } from '#lib/training/strength.js';
 	import {
 		convertWeights,
@@ -45,8 +46,7 @@
 	<P
 		class="mt-2 mb-6 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 	>
-		Changes save automatically for future workouts. Each routine remembers its own rounds, weights
-		and rest times.
+		Each routine saves its own rounds, weights, reps, durations and rest times automatically.
 	</P>
 	<Div class="grid grid-cols-2 gap-5 max-[480px]:grid-cols-1">
 		<Label>
@@ -115,11 +115,13 @@
 		</Div>
 	</Div>
 	<P class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-		Set the weight per kettlebell. Use 0 for bodyweight or leave blank to decide later. The buttons
-		adjust by 5 lb or the equivalent in kg. Changing units converts saved weights.
+		Set reps or seconds for each round. Targets start at the low end of the plan range. Use 0 for
+		bodyweight or leave weight blank to decide later.
 	</P>
 	<Div class="divide-y divide-gray-200 dark:divide-gray-700">
-		{#each workout.exercises as exercise (exercise.name)}<Div class="py-4">
+		{#each workout.exercises as exercise (exercise.name)}<Div
+				class="grid items-end gap-3 py-4 sm:grid-cols-2 sm:gap-6"
+			>
 				<WeightControl
 					label={`${exercise.name} weight`}
 					value={selected.weights[exercise.name]}
@@ -130,6 +132,13 @@
 						else weights[exercise.name] = value;
 						save({ ...selected, weights });
 					}}
+				/>
+				<ExerciseTarget
+					name={exercise.name}
+					dose={exercise.dose}
+					value={selected.targets?.[exercise.name]}
+					onChange={(target: number) =>
+						save({ ...selected, targets: { ...selected.targets, [exercise.name]: target } })}
 				/>
 			</Div>{/each}
 	</Div>

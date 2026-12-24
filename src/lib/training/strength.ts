@@ -174,3 +174,42 @@ export const strengthWorkouts = [
 		]
 	}
 ] as const;
+
+export type ExerciseTargets = Record<string, number>;
+
+export const exerciseFormat = (dose: string) => {
+	const values = dose.match(/\d+/g)?.map(Number) ?? [1];
+	return {
+		mode: dose.includes('sec') ? ('time' as const) : ('reps' as const),
+		target: values[0],
+		maximum: values[1] ?? values[0],
+		isPerSide: dose.includes('/ side')
+	};
+};
+
+export const exerciseDose = (
+	exercise: { name: string; dose: string },
+	targets?: ExerciseTargets
+) => {
+	const target = targets?.[exercise.name];
+	if (target === undefined) return exercise.dose;
+	const { mode, isPerSide } = exerciseFormat(exercise.dose);
+	const unit = mode === 'time' ? 'sec' : target === 1 ? 'rep' : 'reps';
+	return `${target} ${unit}${isPerSide ? ' / side' : ''}`;
+};
+
+export const targetLimit = (mode: 'time' | 'reps') => (mode === 'time' ? 600 : 1000);
+
+export const isExerciseTargets = (value: unknown, workoutId: string): value is ExerciseTargets => {
+	const workout = strengthWorkouts.find((item) => item.id === workoutId);
+	if (!workout || !value || typeof value !== 'object' || Array.isArray(value)) return false;
+	return Object.entries(value).every(([name, target]) => {
+		const exercise = workout.exercises.find((item) => item.name === name);
+		return (
+			exercise !== undefined &&
+			Number.isInteger(target) &&
+			target >= 1 &&
+			target <= targetLimit(exerciseFormat(exercise.dose).mode)
+		);
+	});
+};

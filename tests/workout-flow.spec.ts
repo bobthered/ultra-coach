@@ -40,7 +40,14 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await guide.getByRole('button', { name: /1\. Goblet squat/ }).click();
 			await guide.getByLabel('Goblet squat weight', { exact: true }).fill('25');
 			await guide.getByLabel('Goblet squat weight', { exact: true }).press('Tab');
+			await guide.getByLabel('Goblet squat reps').fill('11');
 			await guide.getByRole('button', { name: 'Back to plan', exact: true }).click();
+			await guide.getByRole('button', { name: /5\. Suitcase carry/ }).click();
+			await guide.getByLabel('Suitcase carry duration').fill('52');
+			await guide.getByRole('button', { name: 'Back to plan', exact: true }).click();
+			await expect(guide.getByRole('button', { name: /5\. Suitcase carry/ })).toContainText(
+				'52 sec / side'
+			);
 			await guide.evaluate((element) => {
 				element.scrollTop = 0;
 			});
@@ -54,6 +61,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(guide.getByLabel('Rest between exercises')).toHaveValue('5');
 			await page.clock.fastForward(60000);
 			await guide.getByRole('button', { name: 'Begin Workout', exact: true }).click();
+			await expect(guide.getByText('11 reps', { exact: true })).toBeVisible();
 			await expect(guide.getByLabel('Workout elapsed time', { exact: true })).toHaveText(
 				'00:00:00'
 			);
@@ -77,6 +85,15 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await guide.getByRole('button', { name: 'Complete', exact: true }).click();
 			await guide.getByRole('button', { name: 'Skip rest', exact: true }).click();
 			for (let index = 2; index < 16; index++) {
+				if ([6, 7, 14, 15].includes(index)) {
+					await expect(guide.getByLabel('Exercise time remaining')).toHaveText('00:52');
+				}
+				if (index === 8) {
+					await guide.getByRole('button', { name: 'Workout settings' }).click();
+					await guide.getByLabel('Goblet squat reps').fill('9');
+					await guide.getByRole('button', { name: 'Back to exercise' }).click();
+					await expect(guide.getByText('9 reps', { exact: true })).toBeVisible();
+				}
 				await page.clock.fastForward(1000);
 				await guide.getByRole('button', { name: 'Complete', exact: true }).click();
 				if (index === 7) {
@@ -103,6 +120,15 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			expect(stored.entries['2026-12-08-strengthA'].guided?.elapsedMs).toBe(99000);
 			expect(stored.entries['2026-12-08-strengthA'].guided?.records).toHaveLength(16);
 			expect(stored.strengthSettings?.A?.rounds).toBe(2);
+			expect(stored.strengthSettings?.A?.targets).toEqual({
+				'Goblet squat': 9,
+				'Suitcase carry': 52
+			});
+			expect(
+				stored.entries['2026-12-08-strengthA'].guided?.records
+					.filter((record) => record.exercise === 'Goblet squat')
+					.map((record) => record.actual)
+			).toEqual([11, 9]);
 			await page.clock.resume();
 			await page.reload();
 			await page

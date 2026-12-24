@@ -1,4 +1,4 @@
-import { strengthWorkouts } from './strength.ts';
+import { isExerciseTargets, strengthWorkouts, type ExerciseTargets } from './strength.ts';
 import type { Entry, Session } from './training.ts';
 
 export type WorkoutId = (typeof strengthWorkouts)[number]['id'];
@@ -7,6 +7,7 @@ export type WorkoutSettings = {
 	restSetSeconds: number;
 	restExerciseSeconds: number;
 	weights: Record<string, number>;
+	targets?: ExerciseTargets;
 	rounds?: number;
 	updatedAt?: string;
 };
@@ -74,6 +75,7 @@ export const isStrengthSettings = (value: unknown): value is StrengthSettings =>
 				(seconds) =>
 					typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 0 && seconds <= 600
 			) &&
+			(setting.targets === undefined || isExerciseTargets(setting.targets, id)) &&
 			isWeights(setting.weights)
 	);
 
@@ -120,7 +122,9 @@ export const rememberedSettings = (
 			completed.findLast((record) => record.weightUnit)?.weightUnit ?? current.weightUnit;
 		const next = convertWeights(current, unit);
 		const weights = { ...next.weights };
+		const targets = { ...next.targets };
 		for (const record of completed) {
+			if (record.isTargetCustom) targets[record.exercise] = record.target;
 			if (record.weight === undefined) continue;
 			weights[record.exercise] =
 				record.weightUnit === unit
@@ -137,6 +141,7 @@ export const rememberedSettings = (
 		result[id] = {
 			...next,
 			weights,
+			...(Object.keys(targets).length ? { targets } : {}),
 			restSetSeconds: summary.restSeconds ?? next.restSetSeconds,
 			restExerciseSeconds: summary.exerciseRestSeconds ?? next.restExerciseSeconds,
 			...(summary.rounds === undefined ? {} : { rounds: summary.rounds }),
