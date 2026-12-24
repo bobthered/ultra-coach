@@ -137,9 +137,16 @@ for (const engine of ['chromium', 'webkit'] as const)
 			await page.getByRole('button', { name: 'Save workout', exact: true }).click();
 			await expect(page.getByRole('dialog')).toHaveCount(0);
 			await page.goto('/');
-			await expect(page.getByTestId('dashboard-progress')).toContainText('100%');
+			// Mileage, climbing and strength are exactly on plan. Only load exceeds 100%.
+			const dashboard = page.getByTestId('dashboard-progress').locator('strong');
+			await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+			await expect(dashboard).toHaveText(/^1\d{2}(\.\d)?%$/);
+			const overallPercent = await dashboard.innerText();
 			await page.getByRole('link', { name: 'View progress charts', exact: true }).click();
-			await expect(summary.locator('[data-metric="overall"]')).toContainText('100%');
+			const loadPercent = await summary.locator('[data-metric="load"] strong').innerText();
+			expect(parseFloat(loadPercent)).toBeGreaterThan(100);
+			await expect(summary.locator('[data-metric="overall"] strong')).toHaveText(loadPercent);
+			expect(overallPercent).toBe(loadPercent);
 			await expect(chart.getByRole('button', { name: 'Overall', exact: true })).toHaveAttribute(
 				'aria-pressed',
 				'false'

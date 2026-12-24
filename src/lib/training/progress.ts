@@ -55,8 +55,10 @@ export const planProgress = (
 				week.start <= today && due.some((component) => component.progress.percent === null);
 			const percent =
 				week.start <= today && due.length && !isPartial
-					? due.reduce((sum, component) => sum + Math.min(100, component.progress.percent!), 0) /
-						due.length
+					? due.reduce(
+							(product, { progress }) => product * (progress.actual! / progress.planned),
+							100
+						)
 					: null;
 			return {
 				week,

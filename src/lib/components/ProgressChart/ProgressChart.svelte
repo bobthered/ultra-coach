@@ -325,12 +325,12 @@
 							{item.unit} due - Full-week goal: {number(point.fullPlanned)}
 							{item.unit}{point.isPartial ? ' - known load only; missing HR' : ''}
 						</P>{:else}<P class="text-[13px] text-gray-600 dark:text-gray-400">
-							Equal-weight completion across mileage, climbing, strength, and HR load due so far;
-							each capped at 100%.
+							Multiplies the uncapped percentages for all targets due so far. A zero in any due
+							metric makes Overall zero.
 						</P>{/if}
 					{#if category}<Span
 							data-testid="progress-category"
-							class={`justify-self-end rounded-xl border px-2 py-1 text-[13px] ${categoryColors[category.id].badge}`}
+							class={`self-start justify-self-end rounded-xl border px-2 py-1 text-[13px] ${categoryColors[category.id].badge}`}
 						>
 							{category.label}
 						</Span>{/if}

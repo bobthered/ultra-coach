@@ -167,10 +167,15 @@ void test('race-day distance and logs after the end of the plan do not inflate t
 	assert.equal(points.at(-1)?.actual, 2);
 });
 
-void test('overall equally weights due targets and caps surplus volume so it cannot cover missing strength', () => {
+void test('overall multiplies uncapped ratios for due metrics and a missed target gives zero', () => {
 	const entries = { run: log('2026-12-07', { miles: 30, gain: 800 }) };
 	const overall = planProgress([scheduledWeek], entries, '2026-12-10', 'overall')[0];
-	assert.ok(Math.abs((overall.percent ?? 0) - 200 / 3) < 1e-10);
+	assert.equal(overall.percent, 0);
+	const logs = { ...entries, lift: log('2026-12-08', { kind: 'strength' }) };
+	// 200% mileage × 100% climbing × 50% strength.
+	assert.equal(planProgress([scheduledWeek], logs, '2026-12-10', 'overall')[0].percent, 100);
+	// Only one lift is due on Wednesday.
+	assert.equal(planProgress([scheduledWeek], logs, '2026-12-09', 'overall')[0].percent, 200);
 	assert.equal(overall.components?.[0].progress.percent, 200);
 	assert.equal(overall.components?.[2].progress.percent, 0);
 	assert.equal(planProgress([scheduledWeek], entries, '2026-12-06', 'overall')[0].percent, null);
@@ -190,5 +195,5 @@ void test('rucking contributes actual distance and ascent, not a completed stren
 	assert.equal(firstDay.percent, 100);
 	assert.equal(firstDay.components?.[2].progress.percent, null);
 	const secondDay = planProgress([scheduledWeek], entries, '2026-12-08', 'overall')[0];
-	assert.ok(Math.abs((secondDay.percent ?? 0) - 200 / 3) < 1e-10);
+	assert.equal(secondDay.percent, 0);
 });

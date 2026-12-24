@@ -2,7 +2,7 @@
 import { parseBackup, treadmillGain, type TrainingData } from '../src/lib/training/training.ts';
 
 for (const engine of ['chromium', 'webkit'] as const) {
-	test(`${engine} logs loaded incline walks, shows balanced overall progress, and preserves them offline`, async ({
+	test(`${engine} logs loaded incline walks, keeps overall at zero for missed strength, and preserves them offline`, async ({
 		baseURL
 	}) => {
 		const browser = await (engine === 'chromium' ? chromium : webkit).launch({
@@ -84,8 +84,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			const overall = parseFloat(
 				await chart.getByTestId('progress-summary').locator('strong').first().innerText()
 			);
-			expect(overall).toBeGreaterThan(0);
-			expect(overall).toBeLessThanOrEqual(66.7);
+			expect(overall).toBe(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
 				true
 			);
