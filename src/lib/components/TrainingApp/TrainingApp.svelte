@@ -263,8 +263,15 @@
 	let actualIncline = $state<number | undefined>(0);
 	let isGainEstimated = $state(false);
 	$effect(() => {
-		if (isGainEstimated && actualIncline !== undefined)
-			actualGain = treadmillGain(actualMiles, actualIncline);
+		if (!isGainEstimated || actualIncline === undefined) return;
+		const saved = activeSession && data.entries[activeSession.id];
+		// A variable-grade FIT estimate is more precise than its displayed average.
+		actualGain =
+			saved?.isGainEstimated &&
+			saved.miles === actualMiles &&
+			saved.treadmillIncline === actualIncline
+				? saved.gain
+				: treadmillGain(actualMiles, actualIncline);
 	});
 	$effect(() => {
 		pwa.isUpdateBlocked =
@@ -1710,7 +1717,8 @@
 								type="number"
 								min="0"
 								max="30"
-								step="0.1"
+								step={data.entries[activeSession.id]?.importedActivity ? '0.01' : '0.1'}
+								increment={0.1}
 								bind:value={actualIncline}
 								placeholder="Not exported"
 								required={!data.entries[activeSession.id]?.importedActivity}

@@ -1,5 +1,6 @@
 import type { FitMessages } from '@garmin/fitsdk';
 import type { FitHeartRate } from './fit-source.ts';
+import { treadmillRise } from './training.ts';
 
 export const fitNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value) && value >= 0;
@@ -18,6 +19,56 @@ export const recordedDistance = (messages: FitMessages) => {
 		if (fitNumber(record.distance)) meters = Math.max(meters ?? 0, record.distance);
 	}
 	return meters;
+};
+
+const isGrade = (value: unknown): value is number =>
+	typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 30;
+
+// FIT records use cumulative belt distance. Laps use individual distances.
+// Accumulate unrounded uphill rise, so short samples and descents don't erase climbing.
+export const fitTreadmillGrade = (messages: FitMessages, meters: number) => {
+	const estimate = <T>(
+		segments: T[],
+		lengthOf: (segment: T, previous: number) => number | undefined,
+		gradeOf: (segment: T) => number | undefined
+	) => {
+		let distance = 0;
+		let rise = 0;
+		let weighted = 0;
+		for (const segment of segments) {
+			const length = lengthOf(segment, distance);
+			if (!fitNumber(length) || !length) continue;
+			const grade = gradeOf(segment);
+			if (!isGrade(grade)) return undefined;
+			const uphill = Math.max(0, grade);
+			distance += length;
+			weighted += length * uphill;
+			rise += treadmillRise(length, uphill);
+		}
+		// Don't extrapolate partial coverage to an entire workout.
+		if (!distance || !meters || Math.abs(distance - meters) > Math.max(1, meters * 0.01))
+			return undefined;
+		return {
+			incline: Math.round((weighted / distance) * 100) / 100,
+			gain: Math.round(rise / 0.3048)
+		};
+	};
+	const recorded = estimate(
+		messages.recordMesgs ?? [],
+		(record, previous) => (fitNumber(record.distance) ? record.distance - previous : undefined),
+		(record) => record.grade
+	);
+	if (recorded) return recorded;
+	const laps = estimate(
+		messages.lapMesgs ?? [],
+		(lap) => lap.totalDistance,
+		(lap) => lap.avgGrade
+	);
+	if (laps) return laps;
+	const average = messages.sessionMesgs?.[0]?.avgGrade;
+	if (!isGrade(average)) return undefined;
+	const incline = Math.max(0, average);
+	return { incline, gain: Math.round(treadmillRise(meters, incline) / 0.3048) };
 };
 
 export const fitHeartRate = (

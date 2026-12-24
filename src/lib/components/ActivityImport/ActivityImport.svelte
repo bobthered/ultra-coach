@@ -37,6 +37,7 @@
 	} from '#lib/training/fit-import.js';
 	import {
 		dateKey,
+		treadmillGain,
 		type Entry,
 		type Session,
 		type TrainingData,
@@ -87,6 +88,35 @@
 		draft ? sessionLoadDetails(draft, previous?.heartRateReference ?? data.heartRateSettings) : null
 	);
 	const isDistance = $derived(draft?.kind === 'run' || draft?.kind === 'race');
+	const recordedGain = $derived(activity?.entry.isGainEstimated ? 0 : (activity?.entry.gain ?? 0));
+	const updateClimbing = () => {
+		if (!draft || !activity || !draft.isGainEstimated) return;
+		const original = activity.entry;
+		if (surface !== 'treadmill' || draft.treadmillIncline === undefined) {
+			draft.gain = recordedGain;
+			draft.isGainEstimated = false;
+			return;
+		}
+		// Keep the segment-by-segment total when the original values are restored.
+		draft.gain =
+			original.isGainEstimated &&
+			draft.treadmillIncline === original.treadmillIncline &&
+			draft.miles === original.miles
+				? original.gain
+				: treadmillGain(draft.miles ?? 0, draft.treadmillIncline);
+	};
+	const changeSurface = () => {
+		if (!draft || !activity) return;
+		if (surface === 'treadmill' && draft.treadmillIncline === undefined && !draft.gain) {
+			draft.treadmillIncline = activity.entry.treadmillIncline;
+			draft.isGainEstimated = activity.entry.isGainEstimated;
+		}
+		updateClimbing();
+		if (surface !== 'treadmill') {
+			delete draft.treadmillIncline;
+			delete draft.isGainEstimated;
+		}
+	};
 	$effect(() => {
 		if (targetId && !matches.some((session) => session.id === targetId)) targetId = '';
 	});
@@ -378,6 +408,7 @@
 						<ChoiceTabs
 							label="Actual surface"
 							bind:value={surface}
+							onChange={changeSurface}
 							options={[
 								{ value: 'unknown', title: 'Unspecified' },
 								{ value: 'outdoor', title: 'Outdoors' },
@@ -391,8 +422,25 @@
 							step="0.001"
 							increment={0.1}
 							bind:value={draft.miles}
+							oninput={updateClimbing}
 							required
 						/>
+						{#if surface === 'treadmill'}
+							<NumberInput
+								label="Average incline / %"
+								min="0"
+								max="30"
+								step="0.01"
+								increment={0.5}
+								placeholder="Optional"
+								bind:value={draft.treadmillIncline}
+								oninput={() => {
+									if (!draft || recordedGain > 0) return;
+									draft.isGainEstimated = true;
+									updateClimbing();
+								}}
+							/>
+						{/if}
 						<NumberInput
 							label="Imported climbing / ft"
 							min="0"
@@ -400,8 +448,16 @@
 							step="1"
 							increment={50}
 							bind:value={draft.gain}
+							oninput={() => {
+								if (draft?.isGainEstimated) draft.isGainEstimated = false;
+							}}
 							required
 						/>
+						{#if draft.isGainEstimated}
+							<P class="self-center text-sm text-gray-600 dark:text-gray-400" aria-live="polite">
+								Estimated ascent from distance and incline. Edit climbing to override.
+							</P>
+						{/if}
 						{#if draft.activityMode === 'ruck'}<NumberInput
 								label="Pack weight / lb"
 								min="0.1"

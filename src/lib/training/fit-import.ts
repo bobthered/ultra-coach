@@ -1,5 +1,6 @@
 import {
 	fitHeartRate,
+	fitTreadmillGrade,
 	fitNumber as numeric,
 	fitTime as timestamp,
 	lapTotal,
@@ -85,20 +86,25 @@ export const decodeFitActivity = async (
 	const meters = numeric(session.totalDistance)
 		? session.totalDistance
 		: (lapTotal(laps.map((lap) => lap.totalDistance)) ?? recordedDistance(messages));
-	const climbed = numeric(session.totalAscent)
-		? session.totalAscent
-		: lapTotal(laps.map((lap) => lap.totalAscent));
+	const lapAscent = lapTotal(laps.map((lap) => lap.totalAscent));
+	const climbed =
+		numeric(session.totalAscent) && !(isTreadmill && !session.totalAscent && lapAscent)
+			? session.totalAscent
+			: lapAscent;
+	const treadmillGrade =
+		isDistance && isTreadmill ? fitTreadmillGrade(messages, meters ?? 0) : undefined;
+	const isGainEstimated = !climbed && treadmillGrade !== undefined && treadmillGrade.incline > 0;
 	if (isDistance && meters !== undefined && !numeric(session.totalDistance))
 		warnings.push(
 			'Distance uses recorded lap or track totals because the FIT session did not include distance.'
 		);
 	if (isDistance && meters === undefined)
 		warnings.push('Distance was not exported. Enter the actual distance before importing.');
-	if (isDistance && climbed === undefined)
+	if (isDistance && climbed === undefined && !treadmillGrade)
 		warnings.push('Ascent was not exported. Review climbing before importing.');
-	if (isTreadmill)
+	if (isTreadmill && isDistance && !treadmillGrade && !climbed)
 		warnings.push(
-			'Treadmill incline was not exported. Watch ascent may be zero despite incline training; review climbing.'
+			'Treadmill incline was not exported in a usable form. Enter the average incline below to estimate climbing.'
 		);
 	const hr = session.avgHeartRate;
 	const lapSeconds = lapTotal(laps.map((lap) => lap.totalTimerTime));
@@ -162,7 +168,12 @@ export const decodeFitActivity = async (
 		kind,
 		status: 'done',
 		miles: isDistance && meters !== undefined ? round(meters / 1609.344, 3) : 0,
-		gain: isDistance && climbed !== undefined ? Math.round(climbed * 3.280839895) : 0,
+		gain: isGainEstimated
+			? treadmillGrade.gain
+			: isDistance && climbed !== undefined
+				? Math.round(climbed * 3.280839895)
+				: 0,
+		...(treadmillGrade ? { treadmillIncline: treadmillGrade.incline, isGainEstimated } : {}),
 		minutes,
 		notes: '',
 		...(averageHeartRate === undefined ? {} : { averageHeartRate }),

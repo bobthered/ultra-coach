@@ -50,6 +50,11 @@ for (const engine of ['chromium', 'webkit'] as const)
 			await expect(form.getByLabel('Imported average heart rate')).toHaveValue('130');
 			await expect(form.getByLabel('Activity date')).toHaveValue('2026-12-10');
 			await expect(form).toContainText('incline was not exported');
+			await expect(form.getByLabel('Average incline')).toHaveValue('');
+			await form.getByLabel('Average incline').fill('5');
+			await expect(form.getByLabel('Imported climbing')).toHaveValue('903');
+			await form.getByLabel('Average incline').clear();
+			await expect(form.getByLabel('Imported climbing')).toHaveValue('0');
 			await expect(form).toContainText('32.9 TRIMP');
 			await form.getByRole('button', { name: 'Cancel import' }).click();
 			await expect(page.locator('.journal-entry')).toHaveCount(0);
@@ -174,6 +179,37 @@ for (const engine of ['chromium', 'webkit'] as const)
 				buffer: Buffer.from('not a FIT file')
 			});
 			await expect(region.getByRole('alert')).toContainText('not a valid');
+			await picker.setInputFiles({
+				name: 'incline.fit',
+				mimeType: 'application/octet-stream',
+				buffer: Buffer.from(
+					fitFixture({ startTime: new Date('2026-12-09T15:58:40Z'), avgGrade: 5.25 })
+				)
+			});
+			const climbing = form.getByLabel('Imported climbing');
+			await expect(form.getByLabel('Average incline')).toHaveValue('5.25');
+			await expect(climbing).toHaveValue('948');
+			await form.getByRole('tab', { name: 'Outdoors' }).click();
+			await expect(climbing).toHaveValue('0');
+			await form.getByRole('tab', { name: 'Treadmill' }).click();
+			await expect(climbing).toHaveValue('948');
+			await form.getByLabel('Imported distance').fill('2');
+			await expect(climbing).toHaveValue('554');
+			await climbing.fill('700');
+			await form.getByLabel('Imported distance').fill('3.423');
+			await expect(climbing).toHaveValue('700');
+			await form.getByLabel('Average incline').fill('6');
+			await expect(climbing).toHaveValue('1082');
+			await form.getByRole('button', { name: 'Import activity', exact: true }).click();
+			const uphill = page.locator('.journal-entry').filter({ hasText: 'incline.fit' });
+			await expect(uphill).toContainText('1,082 ft gain · estimated ascent');
+			await uphill.getByRole('button', { name: 'Edit', exact: true }).click();
+			await expect(dialog.getByLabel('Average incline')).toHaveValue('6');
+			await expect(dialog.getByLabel('Actual elevation gain')).toHaveValue('1082');
+			await dialog.getByRole('button', { name: 'Save workout', exact: true }).click();
+			await expect(dialog).toHaveCount(0);
+			await page.goto('/');
+			await expect(page.locator('.dashboard-week')).toContainText('1,682');
 		} finally {
 			await browser.close();
 		}

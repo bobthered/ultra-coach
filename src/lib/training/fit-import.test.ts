@@ -9,7 +9,7 @@ import {
 	FIT_SIZE_LIMIT
 } from './fit-import.ts';
 import { buildPlan, defaultProfile, parseBackup, type TrainingData } from './training.ts';
-import { fitHeartRate } from './fit-metrics.ts';
+import { fitHeartRate, fitTreadmillGrade } from './fit-metrics.ts';
 import { sessionLoadDetails, sessionTrainingLoad } from './training-load.ts';
 const baseline: TrainingData = {
 	version: 1,
@@ -36,6 +36,67 @@ void test('decodes COROS-shaped treadmill summaries in native FIT units without 
 	assert.equal(missing.entry.averageHeartRate, undefined);
 	assert.equal(sessionTrainingLoad(missing.entry, baseline.heartRateSettings), null);
 	assert.ok(missing.warnings.some((warning) => warning.includes('Ascent was not')));
+});
+
+void test('treadmill FIT grades fill only zero or missing ascent and survive a backup', async () => {
+	for (const totalAscent of [0, undefined]) {
+		const activity = await decodeFitActivity(
+			fitFixture({ avgGrade: 5.25, totalAscent }),
+			'hill.fit'
+		);
+		assert.equal(activity.entry.gain, 948);
+		assert.equal(activity.entry.treadmillIncline, 5.25);
+		assert.equal(activity.entry.isGainEstimated, true);
+		assert.deepEqual(activity.warnings, []);
+		const saved = saveFitActivity(baseline, activity, activity.entry, null);
+		const [entry] = Object.values(parseBackup(JSON.stringify(saved)).entries);
+		assert.equal(entry.gain, 948);
+		assert.equal(entry.isGainEstimated, true);
+	}
+	const measured = await decodeFitActivity(
+		fitFixture({ totalAscent: 100, avgGrade: 5 }),
+		'measured.fit'
+	);
+	assert.equal(measured.entry.gain, 328);
+	assert.equal(measured.entry.isGainEstimated, false);
+	const trail = await decodeFitActivity(
+		fitFixture({ subSport: 'trail', avgGrade: 5 }),
+		'trail.fit'
+	);
+	assert.equal(trail.entry.gain, 0);
+	assert.equal(trail.entry.treadmillIncline, undefined);
+});
+
+void test('changing grades use distance, ignore downhill and stationary samples, and round once', () => {
+	const recordMesgs = [
+		{ distance: 0, grade: 0 },
+		{ distance: 500, grade: 10 },
+		{ distance: 500, grade: 25 },
+		{ distance: 1200, grade: -4 },
+		{ distance: 2000, grade: 5 }
+	];
+	const lapMesgs = [
+		{ totalDistance: 500, avgGrade: 8 },
+		{ totalDistance: 1500, avgGrade: 0 }
+	];
+	const sessionMesgs = [{ avgGrade: 1 }];
+	assert.deepEqual(fitTreadmillGrade({ recordMesgs, lapMesgs, sessionMesgs }, 2000), {
+		incline: 4.5,
+		gain: 294
+	});
+	assert.deepEqual(
+		fitTreadmillGrade({ recordMesgs: recordMesgs.slice(0, 2), lapMesgs, sessionMesgs }, 2000),
+		{ incline: 2, gain: 131 }
+	);
+	assert.deepEqual(
+		fitTreadmillGrade(
+			{ recordMesgs: Array.from({ length: 1000 }, (_, i) => ({ distance: i + 1, grade: 5 })) },
+			1000
+		),
+		{ incline: 5, gain: 164 }
+	);
+	assert.equal(fitTreadmillGrade({ sessionMesgs: [{ avgGrade: 45 }] }, 2000), undefined);
+	assert.equal(fitTreadmillGrade({ sessionMesgs: [{ avgPosGrade: 8 }] }, 2000), undefined);
 });
 
 void test('recording-local date handles midnight and timer time excludes pauses', async () => {

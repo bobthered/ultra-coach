@@ -200,10 +200,13 @@ export const profileError = (profile: Profile): string => {
 const roundMiles = (value: number) => Math.round(value * 10) / 10;
 
 // Grade is rise / horizontal run; treadmill distance is treated as belt distance.
-export const treadmillGain = (miles: number, incline: number) => {
+export const treadmillRise = (distance: number, incline: number) => {
 	const grade = incline / 100;
-	return Math.round((miles * 5280 * grade) / Math.sqrt(1 + grade * grade));
+	return (distance * grade) / Math.sqrt(1 + grade * grade);
 };
+
+export const treadmillGain = (miles: number, incline: number) =>
+	Math.round(treadmillRise(miles * 5280, incline));
 
 const treadmillPrescription = (distance: number, gain: number, maximum: number) => {
 	const riseRatio = Math.min(0.99, gain / Math.max(1, distance * 5280));
