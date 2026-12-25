@@ -650,3 +650,55 @@ void test('plan edits preserve scheduled IDs and backups while restoring default
 	assert.equal(data.guidedDraft?.session.id, a.id);
 	assert.equal(a.workout, 'A');
 });
+
+void test('a whole-round EMOM records all five exercises together and ends at 20 minutes', () => {
+	const routine: Routine = {
+		...bells,
+		rounds: 20,
+		emomMode: 'round',
+		movements: ['Row', 'Overhead Press', 'Goblet squat', 'Swing', 'Push-up'].map((name, i) => ({
+			name,
+			target: 4,
+			mode: 'reps',
+			isPerSide: false,
+			weight: i < 4 ? 35 : undefined
+		}))
+	};
+	const session = routineSession(routine, '2026-12-08');
+	assert.equal(session.plannedMinutes, 20);
+	assert.equal(plannedSessionLoad(session, defaultProfile(session.date)).plannedMinutes, 20);
+	assert.equal(emomSeconds({ ...routine, emomMode: undefined }), 6000);
+	let draft = startedGuide(session, 0);
+	for (let minute = 0; minute < 20; minute++) {
+		draft = completeGuideSet(draft, minute * 60000 + 22000);
+		assert.equal(draft.remainingMs, 38000);
+		assert.equal(draft.records.length, (minute + 1) * 5);
+		assert.ok(isGuidedDraft(draft));
+		draft = advanceEmom(draft, (minute + 1) * 60000);
+	}
+	assert.equal(draft.phase, 'review');
+	assert.equal(draft.elapsedMs, 1200000);
+	assert.equal(
+		draft.records.reduce((sum, s) => sum + s.actual, 0),
+		400
+	);
+	assert.equal(draft.records[99].weight, undefined);
+	const data = recordGuidedWorkout(
+		{ version: 1, profile: defaultProfile(session.date), entries: {} },
+		draft
+	);
+	assert.equal(parseBackup(JSON.stringify(data)).entries[session.id].minutes, 20);
+});
+void test('whole-round EMOM skips expired rounds together, including timed items and nested sets', () => {
+	const routine: Routine = { ...grouped, rounds: 3, format: 'emom', emomMode: 'round' };
+	const draft = startedGuide(routineSession(routine, '2026-12-08'), 0);
+	assert.equal(emomSeconds(routine), 180);
+	const skipped = advanceEmom(draft, 125000);
+	assert.equal(skipped.step, 14);
+	assert.ok(skipped.records.every((r) => r.isSkipped && r.actual === 0));
+	const paused = pauseGuideWorkout(skipped, 130000);
+	const resumed = resumeGuideWorkout(paused, 140000);
+	const rest = completeGuideSet(resumed, 150000);
+	assert.equal(rest.remainingMs, 40000);
+	assert.equal(advanceEmom(rest, 190000).elapsedMs, 180000);
+});

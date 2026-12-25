@@ -20,6 +20,7 @@ export type Routine = {
 	id: string;
 	name: string;
 	format: 'emom' | 'circuit';
+	emomMode?: 'movement' | 'round';
 	rounds: number;
 	restSeconds: number;
 	exerciseRestSeconds: number;
@@ -88,7 +89,10 @@ export const routineSequence = (r: Routine) => {
 	visit(r.movements, '');
 	return sequence;
 };
+export const isRoundEmom = (routine?: Routine) =>
+	routine?.format === 'emom' && routine.emomMode === 'round';
 export const emomSeconds = (r: Routine) => {
+	if (isRoundEmom(r)) return (r.rounds || 0) * 60;
 	if (!isRoutine(r)) return 0;
 	const sequence = routineSequence(r);
 	return (
@@ -101,7 +105,10 @@ export const routineLabel = (r: Routine) => {
 	const seconds = r.format === 'emom' ? emomSeconds(r) : 0;
 	return (
 		(r.format === 'emom'
-			? 'EMOM · ' + Math.floor(seconds / 60) + ' min ' + (seconds % 60 ? (seconds % 60) + 's ' : '')
+			? (isRoundEmom(r) ? 'EMOM · Whole round · ' : 'EMOM · ') +
+				Math.floor(seconds / 60) +
+				' min ' +
+				(seconds % 60 ? (seconds % 60) + 's ' : '')
 			: 'Circuit ') +
 		'· ' +
 		r.rounds +
@@ -189,6 +196,7 @@ export const isRoutine = (r: Routine) =>
 		/^routine-(?:[a-z0-9-]+|plan-[A-G])$/.test(r.id) &&
 		validName(r.name) &&
 		['emom', 'circuit'].includes(r.format) &&
+		(r.emomMode === undefined || ['movement', 'round'].includes(r.emomMode)) &&
 		['kg', 'lb'].includes(r.weightUnit) &&
 		inRange(r.rounds, 1, 60) &&
 		inRange(r.restSeconds, 0, 600) &&

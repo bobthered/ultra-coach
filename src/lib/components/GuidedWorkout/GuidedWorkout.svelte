@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isRoundEmom } from '#lib/training/routines.js';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { onMount } from 'svelte';
 	import { Button, Div, H2, H3, Li, Ol, P, Progress, Span, Strong } from 'sveltewind/components';
@@ -46,6 +47,8 @@
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
 	const completed = $derived(draft.records.filter((record) => !record.isSkipped).length);
 	const elapsed = $derived(guideElapsed(draft, now));
+	const isSharedMinute = $derived(isRoundEmom(draft.session.routine));
+	const minute = $derived(steps[draft.phase === 'rest' ? draft.step - 1 : draft.step]?.set ?? 1);
 	const isEmom = $derived(draft.format === 'emom');
 	const isCounter = $derived(draft.phase === 'work' && step?.mode === 'reps');
 	const clock = (seconds: number) =>
@@ -116,7 +119,8 @@
 				max={steps.length}
 				aria-label="Guided workout progress"
 			/><P class="mt-1 text-[12px] text-gray-600 dark:text-gray-400">
-				{draft.step} / {steps.length} sets and sides recorded.
+				{#if isSharedMinute}{completed / (steps.length / (draft.session.sets ?? 1))} / {draft
+						.session.sets} rounds completed{:else}{draft.step} / {steps.length} sets and sides recorded.{/if}
 			</P>
 		</Div>{/if}
 	{#if storageIssue}<P role="alert" class="shrink-0 border-l-2 border-yellow-400 pl-2 text-[12px]">
@@ -203,6 +207,84 @@
 				>
 					{isLogged ? 'Edit workout details' : 'Review & save workout'}
 				</Button>
+			</Div>
+		{:else if isSharedMinute}
+			<Div class="mx-auto flex h-full max-w-xl flex-col gap-3">
+				<Div
+					class="flex shrink-0 items-center justify-between gap-2 rounded-2xl bg-gray-100 px-4 py-3 dark:bg-gray-800"
+				>
+					<Div>
+						<P class="text-sm font-semibold">Minute {minute} of {draft.session.sets}</P>
+						<Strong class="text-lg">
+							{draft.status === 'paused'
+								? 'Paused'
+								: draft.phase === 'work'
+									? 'Whole round'
+									: minute === draft.session.sets
+										? 'Final rest'
+										: 'Rest'}
+						</Strong>
+					</Div>
+					<Strong
+						class="font-display text-[clamp(42px,8dvh,72px)] leading-none tabular-nums"
+						aria-label={draft.phase === 'work' ? 'Minute remaining' : 'Rest time remaining'}
+					>
+						{clock(remaining)}
+					</Strong>
+				</Div>
+				<Ol
+					aria-label="Movements this minute"
+					class="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto dark:divide-gray-800"
+				>
+					{#each steps.filter((item) => item.set === minute) as item, i (item.key)}
+						{@const weight = draft.weights?.[item.weightKey]}
+						<Li class="flex items-center gap-3 py-[clamp(6px,1.6dvh,16px)]">
+							<Span
+								class="flex size-7 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-sm font-bold text-gray-950"
+							>
+								{i + 1}
+							</Span>
+							<Div class="min-w-0 flex-1 wrap-anywhere">
+								<Strong class="text-base">{item.exercise}</Strong>
+								{#if item.side !== 'both' || item.group}<P
+										class="text-sm text-gray-600 dark:text-gray-400"
+									>
+										{item.side === 'both' ? '' : item.side}
+										{item.group ?? ''}
+									</P>{/if}
+							</Div>
+							<Div class="shrink-0 text-right tabular-nums">
+								<Strong>{item.target} {item.mode === 'time' ? 'sec' : 'reps'}</Strong>
+								{#if weight !== undefined}<P class="text-sm text-gray-600 dark:text-gray-400">
+										{weight === 0 ? 'Bodyweight' : weight + ' ' + draft.weightUnit}
+									</P>{/if}
+							</Div>
+						</Li>
+					{/each}
+				</Ol>
+				<Div class="flex shrink-0 items-center gap-2">
+					<Button
+						type="button"
+						class="rounded-full bg-gray-100 px-4 font-semibold dark:bg-gray-800"
+						onclick={draft.status === 'running' ? pause : start}
+					>
+						{draft.status === 'running' ? 'Pause' : 'Resume'}
+					</Button>
+					{#if draft.phase === 'work'}
+						<Button
+							type="button"
+							class="flex-1 rounded-full bg-yellow-400 px-3 font-semibold text-gray-950 disabled:opacity-50"
+							disabled={draft.status === 'paused'}
+							onclick={() => finishSet()}
+						>
+							Complete round
+						</Button>
+					{:else}<P class="flex-1 text-center text-sm">
+							{minute === draft.session.sets
+								? 'Session review after this minute'
+								: 'Next round starts automatically'}
+						</P>{/if}
+				</Div>
 			</Div>
 		{:else if draft.phase === 'rest'}
 			<Div

@@ -23,6 +23,7 @@
 		movement,
 		isRoutine,
 		routineLabel,
+		isRoundEmom,
 		routineLength,
 		routineSession,
 		type Routine
@@ -60,6 +61,7 @@
 					weightUnit: 'lb',
 					movements: [movement()]
 				};
+		draft.emomMode ??= 'movement';
 		error = '';
 		isOpen = true;
 	};
@@ -161,12 +163,22 @@
 				]}
 			/>
 			{#if draft.format === 'emom'}
+				<ChoiceTabs
+					label="Each minute"
+					bind:value={draft.emomMode}
+					options={[
+						{ value: 'movement', title: 'One movement' },
+						{ value: 'round', title: 'Whole round' }
+					]}
+				/>
 				<P
 					class="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
 				>
-					Start a movement every minute. Tap Complete after your reps or let the timer finish, then
-					rest until the next minute. Each side gets its own minute. Unconfirmed reps count as
-					skipped.
+					{#if isRoundEmom(draft)}Finish all movements in one minute. Tap Complete round to rest
+						until the next minute. Unconfirmed rounds count as skipped. Timed moves share the same
+						clock.{:else}Start a movement every minute. Tap Complete after your reps or let the
+						timer finish, then rest until the next minute. Each side gets its own minute.
+						Unconfirmed reps count as skipped.{/if}
 				</P>
 			{/if}
 			<NumberInput label="Rounds" min="1" max="60" required bind:value={draft.rounds} />
@@ -192,10 +204,17 @@
 				</SelectField>
 			</Label>
 			<P class="text-sm text-gray-600 dark:text-gray-400">
-				Group adjacent moves or wrap any move or set in another set. Set rest replaces the usual
-				rest at that boundary. EMOM adds it after the minute. The workout ends without extra rest.
+				Group adjacent moves or wrap any move or set in another set. {#if isRoundEmom(draft)}Set
+					repeats are included in the minute. Separate rest timers are off.{:else}Set rest replaces
+					the usual rest at that boundary. EMOM adds it after the minute. The workout ends without
+					extra rest.{/if}
 			</P>
-			<SetEditor bind:movements={draft.movements} format={draft.format} unit={draft.weightUnit} />
+			<SetEditor
+				isSharedMinute={isRoundEmom(draft)}
+				bind:movements={draft.movements}
+				format={draft.format}
+				unit={draft.weightUnit}
+			/>
 			<Div
 				class="sticky bottom-0 flex items-center justify-between gap-2 bg-white py-3 dark:bg-gray-900"
 			>

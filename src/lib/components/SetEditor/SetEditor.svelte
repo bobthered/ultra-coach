@@ -15,10 +15,12 @@
 	} from '#lib/training/routines.js';
 	import { targetLimit } from '#lib/training/strength.js';
 	let {
+		isSharedMinute,
 		movements = $bindable(),
 		format,
 		unit
 	}: {
+		isSharedMinute: boolean;
 		movements: RoutineItem[];
 		format: Routine['format'];
 		unit: Routine['weightUnit'];
@@ -110,20 +112,20 @@
 			{#if 'items' in m}
 				<Div class="grid gap-2 sm:grid-cols-3">
 					<NumberInput label="Repeats" min="1" max="60" required bind:value={m.repeats} />
-					<NumberInput
-						label="Between repeats (sec)"
-						min="0"
-						max="600"
-						required
-						bind:value={m.restSeconds}
-					/>
-					<NumberInput
-						label="After set (sec)"
-						min="0"
-						max="600"
-						required
-						bind:value={m.afterSeconds}
-					/>
+					{#if !isSharedMinute}<NumberInput
+							label="Between repeats (sec)"
+							min="0"
+							max="600"
+							required
+							bind:value={m.restSeconds}
+						/>
+						<NumberInput
+							label="After set (sec)"
+							min="0"
+							max="600"
+							required
+							bind:value={m.afterSeconds}
+						/>{/if}
 				</Div>
 				{@render list(m.items, depth + 1)}
 			{:else}

@@ -1,5 +1,74 @@
+import { STORAGE_KEY, defaultProfile } from '../src/lib/training/training.ts';
 import { test, expect, webkit } from '@playwright/test';
 for (const engine of ['chrome', 'webkit']) {
+	test(
+		'switch a saved five-movement EMOM to one round per minute on ' + engine,
+		async ({ browser, baseURL }) => {
+			const mobile = engine === 'webkit' ? await webkit.launch({ channel: undefined }) : browser;
+			try {
+				const page = await mobile.newPage({ baseURL, viewport: { width: 390, height: 760 } });
+				await page.clock.install();
+				const names = ['Row', 'Overhead Press', 'Goblet squat', 'Swing', 'Push-up'];
+				const routine = {
+					id: 'routine-bells',
+					name: '20 Minute - EMOM',
+					format: 'emom',
+					rounds: 20,
+					restSeconds: 60,
+					exerciseRestSeconds: 30,
+					weightUnit: 'lb',
+					movements: names.map((name, i) => ({
+						name,
+						mode: 'reps',
+						target: 4,
+						weight: i < 4 ? 35 : undefined,
+						isPerSide: false
+					}))
+				};
+				await page.addInitScript(
+					({ key, value }) => {
+						if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+					},
+					{
+						key: STORAGE_KEY,
+						value: JSON.stringify({
+							version: 1,
+							profile: defaultProfile('2026-12-07'),
+							entries: {},
+							routines: [routine]
+						})
+					}
+				);
+				await page.goto('/strength');
+				const click = async (name: string) =>
+					page.getByRole('button', { name, exact: true }).click();
+				await expect(page.getByText(/100 min .*20 rounds/)).toBeVisible();
+				await click('Edit');
+				const dialog = page.getByRole('dialog');
+				await dialog.getByRole('tab', { name: 'Whole round' }).click();
+				await click('Save workout');
+				await page.reload();
+				await expect(page.getByText(/Whole round .*20 min .*20 rounds/)).toBeVisible();
+				await click('Start workout');
+				await click('Begin Workout');
+				const list = dialog.getByRole('list', { name: 'Movements this minute' });
+				for (const name of names)
+					await expect(list.getByText(name, { exact: true })).toBeInViewport({ ratio: 1 });
+				await expect(list.getByText('4 reps')).toHaveCount(5);
+				await expect(list.getByText('35 lb')).toHaveCount(4);
+				await page.clock.fastForward(22000);
+				await click('Complete round');
+				await expect(dialog.getByLabel('Rest time remaining')).toHaveText(/00:3[678]/);
+				await page.clock.fastForward(39000);
+				await expect(dialog.getByText('Minute 2 of 20')).toBeVisible();
+				await page.clock.fastForward(1139000);
+				await expect(dialog.getByText(/Workout saved to your journal/)).toContainText('00:20:00');
+				await page.close();
+			} finally {
+				if (mobile !== browser) await mobile.close();
+			}
+		}
+	);
 	test('save and run an EMOM on mobile ' + engine, async ({ browser, baseURL }) => {
 		const mobile = engine === 'webkit' ? await webkit.launch({ channel: undefined }) : browser;
 		try {

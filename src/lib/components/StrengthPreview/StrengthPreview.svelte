@@ -3,7 +3,7 @@
 	import { Button, Div, H2, H3, Li, Ol, P, Span } from 'sveltewind/components';
 	import { X } from 'sveltewind/icons';
 	import { exerciseDose, type ExerciseTargets } from '#lib/training/strength.js';
-	import { sessionWorkout } from '#lib/training/routines.js';
+	import { isRoundEmom, sessionWorkout } from '#lib/training/routines.js';
 	import { type Session } from '#lib/training/training.js';
 	let {
 		session,
@@ -42,9 +42,10 @@
 	</Button>
 </Div>
 <P class="mb-5 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400">
-	{#if session.routine?.format === 'emom'}Start each movement or side on the minute. Rest for the
-		remainder.{:else}Complete each movement, including both sides where shown, then repeat the
-		circuit.{/if}
+	{#if isRoundEmom(session.routine)}Complete every movement within one minute. Rest for the
+		remainder.{:else if session.routine?.format === 'emom'}Start each movement or side on the
+		minute. Rest for the remainder.{:else}Complete each movement, including both sides where shown,
+		then repeat the circuit.{/if}
 </P>
 {#if session.routine}<RoutineOutline routine={session.routine} />{:else}<Ol
 		class="divide-y divide-gray-200 dark:divide-gray-700"

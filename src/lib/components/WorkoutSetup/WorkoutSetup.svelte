@@ -1,6 +1,6 @@
 <script lang="ts">
 	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
-	import { routineLabel } from '#lib/training/routines.js';
+	import { isRoundEmom, routineLabel } from '#lib/training/routines.js';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { Button, Div, Form, H3, P, Span } from 'sveltewind/components';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
@@ -34,12 +34,14 @@
 		{@const routine = draft.session.routine}
 		<P class="font-semibold">{routineLabel(routine)}</P>
 		<P class="text-sm">
-			{routine.format === 'emom'
-				? 'One minute per move or side. Complete reps before the minute ends or they count as skipped. Timed moves finish automatically.'
-				: routine.exerciseRestSeconds +
-					's between exercises · ' +
-					routine.restSeconds +
-					's between rounds'}
+			{isRoundEmom(routine)
+				? 'One minute for all movements. Tap Complete round to rest. Unconfirmed rounds count as skipped.'
+				: routine.format === 'emom'
+					? 'One minute per move or side. Complete reps before the minute ends or they count as skipped. Timed moves finish automatically.'
+					: routine.exerciseRestSeconds +
+						's between exercises · ' +
+						routine.restSeconds +
+						's between rounds'}
 		</P>
 		<Div class="min-h-0 flex-1 space-y-2 overflow-y-auto">
 			<RoutineOutline {routine} />

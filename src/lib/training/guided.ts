@@ -1,4 +1,10 @@
-import { leaves, routineSequence, sessionWorkout, isRoutineSession } from './routines.ts';
+import {
+	isRoundEmom,
+	leaves,
+	routineSequence,
+	sessionWorkout,
+	isRoutineSession
+} from './routines.ts';
 import {
 	exerciseDose,
 	exerciseFormat,
@@ -95,7 +101,8 @@ export const guideSteps = (
 			(format.isPerSide ? (['left', 'right'] as const) : (['both'] as const)).map((side) => ({
 				weightKey: session.routine ? String(index) : exercise.name,
 				...(group ? { group } : {}),
-				...(rest !== undefined &&
+				...(!isRoundEmom(session.routine) &&
+				rest !== undefined &&
 				side !== 'left' &&
 				(position < sequence.length - 1 || set + 1 < (session.sets ?? 2))
 					? { groupRest: rest }
@@ -287,36 +294,40 @@ export const completeGuideSet = (
 	const steps = guideSteps(draft.session, draft.format ?? 'sets', draft.targets);
 	const step = steps[draft.step];
 	if (!step || draft.phase !== 'work') throw new Error('No active set.');
-	const actual = !isSkipped
-		? step.target
-		: step.mode === 'reps'
-			? 0
-			: Math.max(
-					0,
-					Math.floor(
-						(draft.format === 'emom' ? 60 : step.target) - guideRemaining(draft, now) / 1000
-					)
-				);
-	const { key, exercise, set, side, mode, target } = step;
-	const record: GuidedSet = {
-		key,
-		exercise,
-		set,
-		side,
-		mode,
-		target,
-		...(draft.targets?.[exercise] !== undefined ? { isTargetCustom: true } : {}),
-		actual,
-		isSkipped,
-		completedAt: new Date(now).toISOString(),
-		...(draft.weights?.[step.weightKey] !== undefined
-			? { weight: draft.weights[step.weightKey], weightUnit: draft.weightUnit ?? 'kg' }
-			: {})
-	};
+	const isWholeRound = isRoundEmom(draft.session.routine);
+	const interval = isWholeRound ? steps.filter((item) => item.set === step.set) : [step];
+	const records = interval.map((step): GuidedSet => {
+		const actual = !isSkipped
+			? step.target
+			: isWholeRound || step.mode === 'reps'
+				? 0
+				: Math.max(
+						0,
+						Math.floor(
+							(draft.format === 'emom' ? 60 : step.target) - guideRemaining(draft, now) / 1000
+						)
+					);
+		const { key, exercise, set, side, mode, target } = step;
+		return {
+			key,
+			exercise,
+			set,
+			side,
+			mode,
+			target,
+			...(draft.targets?.[exercise] !== undefined ? { isTargetCustom: true } : {}),
+			actual,
+			isSkipped,
+			completedAt: new Date(now).toISOString(),
+			...(draft.weights?.[step.weightKey] !== undefined
+				? { weight: draft.weights[step.weightKey], weightUnit: draft.weightUnit ?? 'kg' }
+				: {})
+		};
+	});
 	const next = {
 		...draft,
-		step: draft.step + 1,
-		records: [...draft.records, record],
+		step: draft.step + records.length,
+		records: [...draft.records, ...records],
 		reps: 0,
 		deadline: null,
 		status: 'ready' as const
@@ -370,7 +381,7 @@ export const advanceEmom = (draft: GuidedDraft, now = Date.now()): GuidedDraft =
 		if (current.phase === 'work') {
 			const step = steps[current.step];
 			if (!step) return current;
-			const isTimed = step.mode === 'time';
+			const isTimed = !isRoundEmom(current.session.routine) && step.mode === 'time';
 			const cutoff = isTimed ? end - 60000 + step.target * 1000 : end;
 			if (now < cutoff) break;
 			current = completeGuideSet(current, cutoff, !isTimed);
