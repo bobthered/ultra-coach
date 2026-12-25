@@ -20,7 +20,8 @@
 
 	const shortDescription = $derived(
 		session.kind === 'strength'
-			? (strengthWorkouts.find((workout) => workout.id === session.workout)?.name ??
+			? (session.routine?.name ??
+					strengthWorkouts.find((workout) => workout.id === session.workout)?.name ??
 					'Kettlebell circuit')
 			: session.kind === 'race'
 				? 'Use your rehearsed pacing, gear, and fueling.'
@@ -62,7 +63,10 @@
 							? 'Uphill intervals'
 							: 'Easy aerobic'}
 				</Span>
-			{:else if session.kind === 'strength'}<Strong>{rounds} circuit rounds</Strong><Span>
+			{:else if session.kind === 'strength'}<Strong>
+					{rounds}
+					{session.routine?.format === 'emom' ? 'EMOM' : 'circuit'} rounds
+				</Strong><Span>
 					{session.strengthStyle === 'support' ? 'Light support' : '2–3 reps in reserve'}
 				</Span>{/if}{#if session.plannedLoad !== undefined && session.plannedLoad > 0}<Span>
 					{session.plannedLoad.toLocaleString('en-US')} TRIMP target
@@ -82,7 +86,7 @@
 	<Div
 		class="session-action flex w-full flex-wrap items-center gap-2 min-[721px]:w-auto min-[721px]:max-w-52 min-[721px]:justify-end max-[720px]:[&_button]:grow max-[720px]:[&_button]:justify-center"
 	>
-		{#if session.kind === 'strength' && session.workout}<Button
+		{#if session.kind === 'strength' && (session.workout || session.routine)}<Button
 				type="button"
 				class="rounded-xl bg-gray-100 px-3 text-[14px] font-medium dark:border-gray-700 dark:bg-gray-800"
 				onclick={() => onPreview(session)}

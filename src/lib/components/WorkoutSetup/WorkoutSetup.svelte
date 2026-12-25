@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routineLabel, movementDose } from '#lib/training/routines.js';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { Button, Div, Form, H3, P, Span } from 'sveltewind/components';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
@@ -28,7 +29,33 @@
 	}}
 >
 	<H3 class="text-[20px]">Prepare workout</H3>
-	{#if !isEditingExercise}
+	{#if draft.session.routine}
+		{@const routine = draft.session.routine}
+		<P class="font-semibold">{routineLabel(routine)}</P>
+		<P class="text-sm">
+			{routine.format === 'emom'
+				? 'One minute per move or side. Complete reps before the minute ends or they count as skipped. Timed moves finish automatically.'
+				: routine.exerciseRestSeconds +
+					's between exercises · ' +
+					routine.restSeconds +
+					's between rounds'}
+		</P>
+		<Div class="min-h-0 flex-1 space-y-2 overflow-y-auto">
+			{#each routine.movements as m, i (i)}
+				<Div
+					class="flex items-center justify-between gap-3 rounded-xl bg-gray-100 p-3 dark:bg-gray-800"
+				>
+					<Span class="font-semibold wrap-anywhere">{i + 1}. {m.name}</Span><Span
+						class="shrink-0 text-sm"
+					>
+						{movementDose(m)}{m.weight === undefined
+							? ''
+							: ' · ' + m.weight + ' ' + routine.weightUnit}
+					</Span>
+				</Div>
+			{/each}
+		</Div>
+	{:else if !isEditingExercise}
 		<Div
 			class="grid min-h-0 flex-1 content-center gap-3 min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[700px]:items-center min-[700px]:gap-8 [@media(min-height:740px)_and_(max-width:699px)]:gap-7"
 		>

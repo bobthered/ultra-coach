@@ -24,6 +24,8 @@
 		type HeartRateSettings as HeartRateProfile
 	} from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
+	import type { Routine } from '#lib/training/routines.js';
+	import RoutineLibrary from '#lib/components/RoutineLibrary/RoutineLibrary.svelte';
 	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
 	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
 	import WeekSession from '#lib/components/WeekSession/WeekSession.svelte';
@@ -1311,6 +1313,13 @@
 						</Table>
 					</Div>
 				{:else if view === 'strength'}
+					<RoutineLibrary
+						{sheet}
+						{today}
+						routines={data.routines ?? []}
+						onSave={(routines: Routine[]) => persist({ ...data, routines })}
+						onStart={(session: Session) => startGuided(saveAddedWorkout(session))}
+					/>
 					<A
 						href={resolve('/settings/strength')}
 						class="mb-3 flex min-h-12 items-center gap-1 rounded-[22px] bg-gray-950 bg-[url(/contours.svg)] bg-cover px-5 py-3 font-bold text-white dark:bg-gray-900"
@@ -1605,7 +1614,7 @@
 		{#if isNoteOnlyLog}<P class="mb-4 text-sm text-gray-600 dark:text-gray-400">
 				Personal notes don’t affect mileage or workout status.
 			</P>{/if}
-		{#if activeSession.kind === 'strength' && activeSession.workout && !isNoteOnlyLog}
+		{#if activeSession.kind === 'strength' && (activeSession.workout || activeSession.routine) && !isNoteOnlyLog}
 			<Div class="mb-5 flex flex-wrap gap-3">
 				<Button
 					type="button"

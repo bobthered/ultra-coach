@@ -1,3 +1,4 @@
+import { isRoutineSession } from './routines.ts';
 import { dateKey, parseDate, type Entry, type Session, type TrainingData } from './training.ts';
 
 export const isAddedWorkouts = (value: unknown): value is Record<string, Session> => {
@@ -27,8 +28,10 @@ export const isAddedWorkouts = (value: unknown): value is Record<string, Session
 				(session.kind === 'run' && ['run', 'walk', 'ruck'].includes(session.activityMode))) &&
 			(session.workout === undefined ||
 				(session.kind === 'strength' && /^[A-G]$/.test(session.workout))) &&
-			(session.sets === undefined ||
-				(Number.isInteger(session.sets) && session.sets >= 1 && session.sets <= 10)) &&
+			(session.routine !== undefined
+				? isRoutineSession(session)
+				: session.sets === undefined ||
+					(Number.isInteger(session.sets) && session.sets >= 1 && session.sets <= 10)) &&
 			(session.plannedMinutes === undefined || isRange(session.plannedMinutes, 10000)) &&
 			(session.strengthStyle === undefined || ['main', 'support'].includes(session.strengthStyle))
 		);
@@ -55,7 +58,7 @@ export const recordedSession = (id: string, entry: Entry): Session => ({
 	detail: 'Additional recorded workout.',
 	...(entry.surface ? { surface: entry.surface } : {}),
 	...(entry.activityMode ? { activityMode: entry.activityMode } : {}),
-	...(entry.guided
+	...(entry.guided && entry.guided.workout !== 'custom'
 		? { workout: entry.guided.workout as Session['workout'], sets: entry.guided.rounds ?? 2 }
 		: {})
 });

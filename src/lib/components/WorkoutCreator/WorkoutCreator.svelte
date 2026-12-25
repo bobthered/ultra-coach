@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routineSession, routineLabel } from '#lib/training/routines.js';
 	import { X } from 'sveltewind/icons';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
@@ -41,38 +42,54 @@
 	let gain = $state(0);
 	let rounds = $state(2);
 	let plannedMinutes = $state(0);
+	const saved = $derived(
+		workoutType === 'strength' ? data.routines?.find((r) => r.id === routine) : undefined
+	);
 	const selectedRoutine = $derived(
 		workoutType === 'strength' ? strengthWorkouts.find((item) => item.id === routine) : undefined
 	);
-	const createSession = (): Session => ({
-		id: `${workoutDate}-activity-${Date.now()}`,
-		date: workoutDate,
-		title:
-			workoutName.trim() ||
-			selectedRoutine?.name ||
-			({ strength: 'Strength workout', run: 'Run', walk: 'Walk', ruck: 'Ruck', other: 'Workout' }[
-				workoutType
-			] ??
-				'Workout'),
-		kind: workoutType === 'strength' ? 'strength' : workoutType === 'other' ? 'other' : 'run',
-		miles: workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? miles : 0,
-		gain: workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? gain : 0,
-		...(plannedMinutes > 0 ? { plannedMinutes } : {}),
-		detail: 'Additional workout.',
-		...(selectedRoutine
+	const createSession = (): Session =>
+		saved
 			? {
-					workout: selectedRoutine.id,
-					sets: rounds,
-					strengthStyle:
-						selectedRoutine.id === 'A' || selectedRoutine.id === 'B'
-							? ('main' as const)
-							: ('support' as const)
+					...routineSession(saved, workoutDate),
+					title: workoutName.trim() || saved.name,
+					...(plannedMinutes > 0 && saved.format !== 'emom' ? { plannedMinutes } : {})
 				}
-			: {}),
-		...(workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck'
-			? { surface, activityMode: workoutType }
-			: {})
-	});
+			: {
+					id: `${workoutDate}-activity-${Date.now()}`,
+					date: workoutDate,
+					title:
+						workoutName.trim() ||
+						selectedRoutine?.name ||
+						({
+							strength: 'Strength workout',
+							run: 'Run',
+							walk: 'Walk',
+							ruck: 'Ruck',
+							other: 'Workout'
+						}[workoutType] ??
+							'Workout'),
+					kind: workoutType === 'strength' ? 'strength' : workoutType === 'other' ? 'other' : 'run',
+					miles:
+						workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? miles : 0,
+					gain:
+						workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck' ? gain : 0,
+					...(plannedMinutes > 0 ? { plannedMinutes } : {}),
+					detail: 'Additional workout.',
+					...(selectedRoutine
+						? {
+								workout: selectedRoutine.id,
+								sets: rounds,
+								strengthStyle:
+									selectedRoutine.id === 'A' || selectedRoutine.id === 'B'
+										? ('main' as const)
+										: ('support' as const)
+							}
+						: {}),
+					...(workoutType === 'run' || workoutType === 'walk' || workoutType === 'ruck'
+						? { surface, activityMode: workoutType }
+						: {})
+				};
 </script>
 
 <Div class="mb-3 flex items-center justify-between gap-3">
@@ -110,13 +127,16 @@
 	{#if workoutType === 'strength'}
 		<Label>
 			Strength routine<SelectField bind:value={routine}>
+				{#each data.routines ?? [] as r (r.id)}<Option value={r.id}>{r.name}</Option>{/each}
 				<Option value="custom">Custom strength workout</Option>
 				{#each strengthWorkouts as workout (workout.id)}
 					<Option value={workout.id}>{workout.name}</Option>
 				{/each}
 			</SelectField>
 		</Label>
-		{#if selectedRoutine}<NumberInput
+		{#if saved}<P>
+				{routineLabel(saved)} · {saved.movements.map((m) => m.name).join(', ')}
+			</P>{:else if selectedRoutine}<NumberInput
 				label="Sets / circuit rounds"
 				min="1"
 				max="10"
@@ -153,18 +173,19 @@
 			/>
 		</Div>
 	{/if}
-	<NumberInput
-		label="Target duration - minutes (optional)"
-		min="0"
-		max="10000"
-		step="1"
-		bind:value={plannedMinutes}
-	/>
+	{#if saved?.format !== 'emom'}<NumberInput
+			label="Target duration - minutes (optional)"
+			min="0"
+			max="10000"
+			step="1"
+			bind:value={plannedMinutes}
+		/>
+	{/if}
 	<Label>
 		Workout name (optional)<Input
 			bind:value={workoutName}
 			maxlength={100}
-			placeholder={selectedRoutine?.name ?? 'Name your workout'}
+			placeholder={saved?.name ?? selectedRoutine?.name ?? 'Name your workout'}
 		/>
 	</Label>
 	<P class="text-[13px] text-gray-600 dark:text-gray-400">
@@ -182,7 +203,7 @@
 		<Button type="submit" class="rounded-xl bg-yellow-400 px-4 text-gray-950">
 			Continue to log
 		</Button>
-		{#if selectedRoutine}<Button
+		{#if selectedRoutine || saved}<Button
 				type="submit"
 				class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 				onclick={(event) => {

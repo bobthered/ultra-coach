@@ -1,3 +1,4 @@
+import { isRoutine, type Routine } from './routines.ts';
 import { isAddedWorkouts } from './added-workouts.ts';
 import { isFitSource, type FitSource } from './fit-source.ts';
 import {
@@ -46,6 +47,7 @@ export type Session = {
 	miles: number;
 	gain: number;
 	detail: string;
+	routine?: Routine;
 	workout?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 	strengthStyle?: 'main' | 'support';
 	sets?: number;
@@ -87,6 +89,7 @@ export type Entry = {
 };
 
 export type TrainingData = {
+	routines?: Routine[];
 	addedWorkouts?: Record<string, Session>;
 	trainingLoadGoals?: TrainingLoadGoals;
 	heartRateSettings?: HeartRateSettings;
@@ -628,6 +631,10 @@ export const parseBackup = (raw: string): TrainingData => {
 	}
 	if (
 		data.version !== 1 ||
+		(data.routines !== undefined &&
+			(!Array.isArray(data.routines) ||
+				!data.routines.every(isRoutine) ||
+				new Set(data.routines.map((r) => r.id)).size !== data.routines.length)) ||
 		(data.addedWorkouts !== undefined && !isAddedWorkouts(data.addedWorkouts)) ||
 		(data.trainingLoadGoals !== undefined && !isTrainingLoadGoals(data.trainingLoadGoals)) ||
 		(data.heartRateSettings !== undefined && !isHeartRateSettings(data.heartRateSettings)) ||
@@ -709,6 +716,7 @@ export const parseBackup = (raw: string): TrainingData => {
 		version: 1,
 		profile: { ...data.profile },
 		entries,
+		...(data.routines ? { routines: data.routines } : {}),
 		...(data.addedWorkouts !== undefined ? { addedWorkouts: data.addedWorkouts } : {}),
 		...(data.trainingLoadGoals !== undefined
 			? { trainingLoadGoals: { ...data.trainingLoadGoals } }

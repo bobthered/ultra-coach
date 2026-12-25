@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { routineSession, isRoutine, type Routine } from './routines.ts';
+import { advanceEmom } from './guided.ts';
 import { strengthWorkouts } from './strength.ts';
 import {
 	adjustWeight,
@@ -497,4 +499,74 @@ void test('unscheduled strength drafts survive backup restore without accepting 
 	for (const id of ['2026-12-09-activity-invalid', '2026-12-08-activity-123', '2026-12-09-other']) {
 		assert.equal(isGuidedDraft({ ...draft, session: { ...extraSession, id } }), false);
 	}
+});
+
+const bells: Routine = {
+	id: 'routine-test',
+	name: 'Bells',
+	format: 'emom',
+	rounds: 2,
+	restSeconds: 45,
+	exerciseRestSeconds: 15,
+	weightUnit: 'lb',
+	movements: [
+		{ name: 'Swing', target: 10, mode: 'reps', weight: 35, isPerSide: false },
+		{ name: 'Carry', target: 20, mode: 'time', isPerSide: false }
+	]
+};
+void test('EMOM preserves minute boundaries, pauses and records only confirmed reps', () => {
+	const s = routineSession(bells, '2026-12-08');
+	const initial = startedGuide(s, 0);
+	const rest = completeGuideSet(initial, 18000);
+	assert.equal(guideRemaining(rest, 18000), 42000);
+	const paused = pauseGuideWorkout(rest, 20000);
+	assert.equal(advanceEmom(paused, 90000), paused);
+	const resumed = resumeGuideWorkout(paused, 90000);
+	const second = advanceEmom(resumed, 130100);
+	assert.equal(second.step, 1);
+	assert.equal(second.deadline, 190000);
+	assert.equal(advanceEmom(second, 150000).phase, 'rest');
+	const review = advanceEmom(second, 400000);
+	assert.equal(review.phase, 'review');
+	assert.equal(review.elapsedMs, 240000);
+	assert.deepEqual(
+		review.records.map((r) => r.actual),
+		[10, 20, 0, 20]
+	);
+	assert.equal(review.records[0].weight, 35);
+	assert.ok(review.records[2].isSkipped);
+	const data = recordGuidedWorkout(
+		{
+			version: 1,
+			profile: defaultProfile(s.date),
+			entries: {},
+			routines: [bells],
+			addedWorkouts: { [s.id]: s }
+		},
+		review
+	);
+	assert.equal(parseBackup(JSON.stringify(data)).entries[s.id].minutes, 4);
+	assert.ok(isGuidedDraft(rest));
+	assert.ok(isGuidedDraft(paused));
+	assert.equal(isRoutine({ ...bells, movements: [{ ...bells.movements[1], target: 61 }] }), false);
+});
+void test('custom circuits support repeated movements, independent weights, sides and rest', () => {
+	const routine: Routine = {
+		...bells,
+		format: 'circuit',
+		movements: [
+			bells.movements[0],
+			{ ...bells.movements[0], weight: 20, target: 5, isPerSide: true }
+		]
+	};
+	const s = routineSession(routine, '2026-12-08');
+	assert.deepEqual(
+		guideSteps(s).map((step) => step.target),
+		[10, 5, 5, 10, 5, 5]
+	);
+	const first = completeGuideSet(startedGuide(s, 0), 1000);
+	assert.equal(first.remainingMs, 15000);
+	const second = completeGuideSet(nextGuideSet(first), 20000);
+	assert.equal(second.records[1].weight, 20);
+	assert.equal(completeGuideSet(nextGuideSet(second), 40000).remainingMs, 45000);
 });

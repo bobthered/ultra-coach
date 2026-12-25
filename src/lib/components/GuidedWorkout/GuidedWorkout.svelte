@@ -8,6 +8,7 @@
 	import WorkoutSetup from '#lib/components/WorkoutSetup/WorkoutSetup.svelte';
 	import ExerciseTarget from '#lib/components/ExerciseTarget/ExerciseTarget.svelte';
 	import {
+		advanceEmom,
 		changeGuideTarget,
 		completeGuideSet,
 		beginGuide,
@@ -17,6 +18,8 @@
 		guideSteps,
 		nextGuideSet,
 		pauseGuideTimer,
+		pauseGuideWorkout,
+		resumeGuideWorkout,
 		startGuideTimer,
 		type GuidedDraft
 	} from '#lib/training/guided.js';
@@ -43,26 +46,32 @@
 	const remaining = $derived(Math.ceil(guideRemaining(draft, now) / 1000));
 	const completed = $derived(draft.records.filter((record) => !record.isSkipped).length);
 	const elapsed = $derived(guideElapsed(draft, now));
+	const isEmom = $derived(draft.format === 'emom');
 	const isCounter = $derived(draft.phase === 'work' && step?.mode === 'reps');
 	const clock = (seconds: number) =>
 		`${Math.floor(seconds / 60)
 			.toString()
 			.padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 	onMount(() => {
-		const timer = window.setInterval(() => (now = Date.now()), 200);
+		const timer = window.setInterval(() => {
+			now = Date.now();
+			const next = advanceEmom(draft, now);
+			if (next !== draft) onChange(next);
+		}, 200);
 		return () => window.clearInterval(timer);
 	});
 	const start = () => {
 		now = Date.now();
-		onChange(startGuideTimer(draft, now));
+		onChange(isEmom ? resumeGuideWorkout(draft, now) : startGuideTimer(draft, now));
 	};
 	const pause = () => {
 		now = Date.now();
-		onChange(pauseGuideTimer(draft, now));
+		onChange(isEmom ? pauseGuideWorkout(draft, now) : pauseGuideTimer(draft, now));
 	};
 	const finishSet = (isSkipped = false) => {
 		now = Date.now();
-		onChange(completeGuideSet(draft, now, isSkipped));
+		const active = advanceEmom(draft, now);
+		onChange(active === draft ? completeGuideSet(draft, now, isSkipped) : active);
 	};
 </script>
 
@@ -73,7 +82,11 @@
 		<Div class="min-w-0">
 			<Span class="block text-[12px] text-gray-600 dark:text-gray-400">
 				Guided strength · {draft.session.sets ?? 2}
-				{draft.format === 'circuit' ? 'circuit rounds' : 'sets per exercise'}
+				{isEmom
+					? 'EMOM rounds'
+					: draft.format === 'circuit'
+						? 'circuit rounds'
+						: 'sets per exercise'}
 			</Span>
 			<H2 id="guide-title" class="font-display text-[21px] font-normal tracking-normal uppercase">
 				{draft.session.title}
@@ -197,13 +210,15 @@
 			>
 				<Div class="shrink-0">
 					<Span class="text-[14px] text-gray-600 dark:text-gray-400">
-						{step?.side === 'right'
-							? 'Change sides'
-							: draft.records.at(-1)?.exercise !== step?.exercise
-								? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
-									? 'Rest between rounds'
-									: 'Rest between exercises'
-								: 'Rest between sets'}
+						{isEmom
+							? 'Rest until the minute ends'
+							: step?.side === 'right'
+								? 'Change sides'
+								: draft.records.at(-1)?.exercise !== step?.exercise
+									? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
+										? 'Rest between rounds'
+										: 'Rest between exercises'
+									: 'Rest between sets'}
 					</Span>
 					<P
 						class="my-2 font-display text-[clamp(40px,9dvh,80px)] leading-none font-normal tracking-normal tabular-nums"
@@ -212,11 +227,13 @@
 						{clock(remaining)}
 					</P>
 					<P class="text-[16px]">
-						Next: <Strong>{step?.exercise}</Strong> · set {step?.set}{step?.side === 'both'
-							? ''
-							: ` · ${step?.side} side`}
+						{#if !step}Final minute · Session review up next{:else}Next: <Strong>
+								{step?.exercise}
+							</Strong> · set {step?.set}{step?.side === 'both' ? '' : ` · ${step?.side} side`}{/if}
 					</P>
-					<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">Upcoming: {step?.dose}</P>
+					{#if step}<P class="mt-1 text-[14px] text-gray-600 dark:text-gray-400">
+							Upcoming: {step.dose}
+						</P>{/if}
 				</Div>
 				{#if step}<Div class="min-h-0 flex-1 min-[700px]:row-span-2 min-[700px]:h-full">
 						<ExerciseDemo name={step.exercise} isMirrored={step.side === 'right'} isCompact />
@@ -231,13 +248,13 @@
 									size={16}
 								/>Resume{/if}
 						</Button>{/if}
-					<Button
-						type="button"
-						class="rounded-full bg-yellow-400 px-5 font-semibold text-gray-950"
-						onclick={() => onChange(nextGuideSet(draft))}
-					>
-						{remaining > 0 ? 'Skip rest' : 'Next set'}
-					</Button>
+					{#if !isEmom}<Button
+							type="button"
+							class="rounded-full bg-yellow-400 px-5 font-semibold text-gray-950"
+							onclick={() => onChange(nextGuideSet(draft))}
+						>
+							{remaining > 0 ? 'Skip rest' : 'Next set'}
+						</Button>{/if}
 				</Div>
 			</Div>
 		{:else if step}
@@ -247,7 +264,7 @@
 				<Div class="flex shrink-0 items-start justify-between gap-3">
 					<Div>
 						<Span class="block text-[13px] text-gray-600 dark:text-gray-400">
-							{draft.format === 'circuit' ? 'Round' : 'Set'}
+							{draft.format !== 'sets' ? 'Round' : 'Set'}
 							{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
 								? ''
 								: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}
@@ -320,16 +337,40 @@
 								isCompact
 								label="Weight per kettlebell"
 								unit={draft.weightUnit ?? 'lb'}
-								value={draft.weights?.[step.exercise]}
+								value={draft.weights?.[step.weightKey]}
 								onChange={(value: number | undefined) => {
 									const weights = { ...draft.weights };
-									if (value === undefined) delete weights[step.exercise];
-									else weights[step.exercise] = value;
+									if (value === undefined) delete weights[step.weightKey];
+									else weights[step.weightKey] = value;
 									onChange({ ...draft, weights, weightUnit: draft.weightUnit ?? 'lb' });
 								}}
 							/>
 							<P class="text-[14px] leading-snug">{step.cue}</P>
-							{#if !isCounter}<Div
+							{#if isEmom}
+								<Div
+									class="flex items-center justify-between rounded-xl bg-gray-100 px-3 py-1 dark:bg-gray-950"
+								>
+									<Div>
+										<Span class="block text-xs">Minute {draft.step + 1} of {steps.length}</Span>
+										<Strong
+											aria-label="Minute remaining"
+											class="font-display text-4xl tabular-nums"
+										>
+											{clock(remaining)}
+										</Strong>
+									</Div>
+									{#if !isCounter}<Strong>
+											{Math.max(0, remaining - 60 + step.target)}s work
+										</Strong>{/if}
+									<Button
+										type="button"
+										class="px-3"
+										onclick={draft.status === 'running' ? pause : start}
+									>
+										{draft.status === 'running' ? 'Pause' : 'Resume'}
+									</Button>
+								</Div>
+							{:else if !isCounter}<Div
 									class="flex items-center justify-between gap-2 rounded-xl bg-gray-50 px-2 dark:bg-gray-950"
 								>
 									<Strong
@@ -370,26 +411,26 @@
 				<Div
 					class="flex shrink-0 items-center justify-between gap-2 min-[700px]:col-start-2 min-[700px]:row-start-3"
 				>
-					<Button
-						type="button"
-						class="px-2 text-[13px] underline"
-						onclick={() => (isSettings = !isSettings)}
-					>
-						{isSettings ? 'Back to exercise' : 'Workout settings'}
-					</Button>
-					{#if !isSettings}<Button
+					{#if !draft.session.routine}<Button
+							type="button"
+							class="px-2 text-[13px] underline"
+							onclick={() => (isSettings = !isSettings)}
+						>
+							{isSettings ? 'Back to exercise' : 'Workout settings'}
+						</Button>{/if}
+					{#if !isSettings && !(isEmom && draft.status === 'paused')}<Button
 							type="button"
 							class="px-2 text-[14px] text-gray-600 underline dark:text-gray-400"
 							onclick={() => finishSet(true)}
 						>
 							Skip set
-						</Button><Button
-							type="button"
-							class="rounded-full bg-yellow-400 px-6 font-semibold text-gray-950"
-							onclick={() => finishSet()}
-						>
-							Complete
-						</Button>{/if}
+						</Button>{#if !isEmom || isCounter}<Button
+								type="button"
+								class="rounded-full bg-yellow-400 px-6 font-semibold text-gray-950"
+								onclick={() => finishSet()}
+							>
+								Complete
+							</Button>{/if}{/if}
 				</Div>
 			</Div>
 		{/if}

@@ -2,7 +2,8 @@
 	import { Button, Div, H2, H3, Li, Ol, P, Span } from 'sveltewind/components';
 	import { X } from 'sveltewind/icons';
 	import { exerciseDose, type ExerciseTargets } from '#lib/training/strength.js';
-	import { strengthWorkouts, type Session } from '#lib/training/training.js';
+	import { sessionWorkout } from '#lib/training/routines.js';
+	import { type Session } from '#lib/training/training.js';
 	let {
 		session,
 		rounds,
@@ -16,17 +17,17 @@
 		onClose: () => void;
 		onStart: () => void;
 	} = $props();
-	const workout = $derived(strengthWorkouts.find((item) => item.id === session.workout));
+	const workout = $derived(sessionWorkout(session));
 </script>
 
 <Div
 	class="sticky top-0 z-10 mb-5 flex items-start justify-between gap-4 bg-white pb-3 dark:bg-gray-900"
 >
 	<Div>
-		<Span class="text-[14px] text-gray-600 dark:text-gray-400">{rounds} circuit rounds</Span><H2
-			id="exercise-preview-title"
-			class="mt-2 text-[22px]"
-		>
+		<Span class="text-[14px] text-gray-600 dark:text-gray-400">
+			{rounds}
+			{session.routine?.format === 'emom' ? 'EMOM' : 'circuit'} rounds
+		</Span><H2 id="exercise-preview-title" class="mt-2 text-[22px]">
 			{session.title}
 		</H2>
 	</Div>
@@ -40,10 +41,12 @@
 	</Button>
 </Div>
 <P class="mb-5 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400">
-	Complete each movement, including both sides where shown, then repeat the circuit.
+	{#if session.routine?.format === 'emom'}Start each movement or side on the minute. Rest for the
+		remainder.{:else}Complete each movement, including both sides where shown, then repeat the
+		circuit.{/if}
 </P>
 <Ol class="divide-y divide-gray-200 dark:divide-gray-700">
-	{#each workout?.exercises ?? [] as exercise (exercise.name)}<Li class="py-4">
+	{#each workout?.exercises ?? [] as exercise, i (i)}<Li class="py-4">
 			<H3 class="text-[17px]">{exercise.name}</H3><P
 				class="mt-1 text-[15px] font-medium text-yellow-900 dark:text-yellow-300"
 			>

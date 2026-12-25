@@ -2,6 +2,7 @@
 	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
 	import { exerciseDose } from '#lib/training/strength.js';
 	import type { StrengthSettings } from '#lib/training/strength-settings.js';
+	import { sessionWorkout, routineLabel } from '#lib/training/routines.js';
 	import { recordedSession } from '#lib/training/added-workouts.js';
 	import { browser as isBrowser } from '$app/env';
 	import { page } from '$app/state';
@@ -30,7 +31,6 @@
 		dateKey,
 		formatDate,
 		parseDate,
-		strengthWorkouts,
 		type Entry,
 		type Session,
 		type Week
@@ -176,7 +176,7 @@
 	>
 		{#each sessions as session (session.id)}
 			{@const entry = entries[session.id]}
-			{@const workout = strengthWorkouts.find((item) => item.id === session.workout)}
+			{@const workout = sessionWorkout(session)}
 			<Article
 				class="min-w-0 rounded-[22px] bg-white p-5 wrap-anywhere ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
 			>
@@ -188,9 +188,11 @@
 								: entry?.activityMode === 'walk'
 									? 'Walk'
 									: session.kind === 'strength'
-										? !session.workout
-											? 'Recorded strength activity'
-											: `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
+										? session.routine
+											? routineLabel(session.routine)
+											: !session.workout
+												? 'Recorded strength activity'
+												: `${session.sets ?? selectedWeek?.strengthSets ?? 2} circuit rounds · ${session.strengthStyle === 'support' ? 'light support' : 'weighted strength'}`
 										: session.kind === 'other'
 											? 'Additional workout'
 											: session.kind === 'rest'
@@ -224,7 +226,7 @@
 						{activitySummary(entry, heartRateSettings)}
 					</P>{/if}
 				<Div class="flex flex-wrap gap-2">
-					{#if session.kind === 'strength' && session.workout}<Button
+					{#if session.kind === 'strength' && workout}<Button
 							type="button"
 							class="flex grow items-center justify-center gap-2 rounded-full bg-yellow-400 px-4 text-[13px] font-semibold text-gray-950 max-[720px]:text-[15px]"
 							onclick={() => onGuide(session)}
@@ -246,7 +248,7 @@
 				</P>
 				{#if workout}
 					<Ol class="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
-						{#each workout.exercises as exercise, index (exercise.name)}
+						{#each workout.exercises as exercise, index (index)}
 							<Li class="grid grid-cols-[24px_1fr] gap-2 py-3">
 								<Span class="text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
 									{index + 1}.
@@ -255,9 +257,10 @@
 									<Strong class="text-[14px] max-[720px]:text-[16px]">{exercise.name}</Strong><P
 										class="mt-1 text-[14px] font-medium text-yellow-900 max-[720px]:text-[15px] dark:text-yellow-300"
 									>
-										{exerciseDose(exercise, strengthPreferences[workout.id]?.targets)} · {session.sets ??
-											selectedWeek?.strengthSets ??
-											2} sets
+										{exerciseDose(
+											exercise,
+											session.workout ? strengthPreferences[session.workout]?.targets : undefined
+										)} · {session.sets ?? selectedWeek?.strengthSets ?? 2} sets
 									</P><P
 										class="mt-1 text-[13px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"
 									>

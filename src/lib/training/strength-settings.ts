@@ -112,6 +112,7 @@ export const rememberedSettings = (
 		.sort((a, b) => Date.parse(a.guided!.finishedAt) - Date.parse(b.guided!.finishedAt));
 	for (const entry of history) {
 		const summary = entry.guided!;
+		if (summary.workout === 'custom') continue;
 		const id = summary.workout as WorkoutId;
 		const current = workoutSettings(result, id);
 		if (current.updatedAt && Date.parse(current.updatedAt) >= Date.parse(summary.finishedAt))

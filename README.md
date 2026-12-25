@@ -13,6 +13,8 @@ A local-first trail training planner with configurable race distance, climbing, 
 - Compact weekly sessions with visible session type, distance, gain, logging controls, and expandable coaching notes; strength exercises preview in a dialog.
 - Configurable weekday treadmill runs, machine incline limits, and explicitly labeled ascent estimates in local logs.
 - Two main kettlebell workouts plus five light support routines for upper body, trunk, ankles, and stability.
+- Choose **Strength > New workout** to save a circuit or EMOM on this device. Choose library exercises or name your own, set reps or seconds and weights, then start immediately or schedule from **Add workout**. Scheduled copies and journal records survive template edits and deletion.
+- EMOM starts one movement or side every minute. Tap **Complete** after your reps to rest until the next minute. Unconfirmed reps count as skipped. Timed movements finish automatically. The final minute includes rest.
 - Guided strength circuits with 22 original animated movement illustrations, one-tap completion, optional work timers, rest timers, and local resume.
 - Actual distance, elevation gain, duration, average heart rate, and notes; workouts can be completed, edited, or skipped.
 - A Day page with a date picker, Today/Tomorrow/day-after-tomorrow shortcuts, full kettlebell exercise details, and shared workout logging.
