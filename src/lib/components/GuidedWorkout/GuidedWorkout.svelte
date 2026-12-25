@@ -210,15 +210,17 @@
 			>
 				<Div class="shrink-0">
 					<Span class="text-[14px] text-gray-600 dark:text-gray-400">
-						{isEmom
-							? 'Rest until the minute ends'
-							: step?.side === 'right'
-								? 'Change sides'
-								: draft.records.at(-1)?.exercise !== step?.exercise
-									? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
-										? 'Rest between rounds'
-										: 'Rest between exercises'
-									: 'Rest between sets'}
+						{steps[draft.step - 1]?.groupRest !== undefined
+							? 'Set rest'
+							: isEmom
+								? 'Rest until the minute ends'
+								: step?.side === 'right'
+									? 'Change sides'
+									: draft.records.at(-1)?.exercise !== step?.exercise
+										? draft.format === 'circuit' && draft.records.at(-1)?.set !== step?.set
+											? 'Rest between rounds'
+											: 'Rest between exercises'
+										: 'Rest between sets'}
 					</Span>
 					<P
 						class="my-2 font-display text-[clamp(40px,9dvh,80px)] leading-none font-normal tracking-normal tabular-nums"
@@ -264,7 +266,7 @@
 				<Div class="flex shrink-0 items-start justify-between gap-3">
 					<Div>
 						<Span class="block text-[13px] text-gray-600 dark:text-gray-400">
-							{draft.format !== 'sets' ? 'Round' : 'Set'}
+							{step.group ? step.group + ' · ' : ''}{draft.format !== 'sets' ? 'Round' : 'Set'}
 							{step.set} / {draft.session.sets ?? 2}{step.side === 'both'
 								? ''
 								: ` · ${step.side === 'left' ? 'Left' : 'Right'} side`}

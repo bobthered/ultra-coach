@@ -1,3 +1,4 @@
+import { applyPlanRoutine, emomSeconds, type Routine } from './routines.ts';
 import { guideSteps } from './guided.ts';
 import {
 	configuredStrengthSession,
@@ -18,11 +19,22 @@ export const plannedSessionLoad = (
 	if (/recovery|shakeout/i.test(session.title)) reserve -= 0.1;
 	else if (/uphill/i.test(session.title)) reserve += 0.1;
 	if (session.kind === 'strength') {
-		const config = session.workout ? workoutSettings(settings, session.workout) : null;
+		const config = session.routine
+			? {
+					restSetSeconds: session.routine.restSeconds,
+					restExerciseSeconds: session.routine.exerciseRestSeconds,
+					targets: undefined
+				}
+			: session.workout
+				? workoutSettings(settings, session.workout)
+				: null;
 		const steps = guideSteps(session, 'circuit', config?.targets);
 		const work = steps.reduce((sum, step) => sum + step.target * (step.mode === 'time' ? 1 : 4), 0);
 		const rest = steps.slice(0, -1).reduce((sum, step, index) => {
 			const next = steps[index + 1];
+			if (step.groupRest !== undefined) return sum + step.groupRest;
+			if (session.routine && step.side !== 'left' && next.set === step.set)
+				return sum + session.routine.exerciseRestSeconds;
 			return (
 				sum +
 				(next.set !== step.set
@@ -32,7 +44,8 @@ export const plannedSessionLoad = (
 						: Math.min(10, config?.restSetSeconds ?? 10))
 			);
 		}, 0);
-		minutes = (work + rest) / 60;
+		minutes =
+			session.routine?.format === 'emom' ? emomSeconds(session.routine) / 60 : (work + rest) / 60;
 		reserve =
 			(profile.plannedStrengthHrr ?? 40) / 100 - (session.strengthStyle === 'support' ? 0.1 : 0);
 	}
@@ -48,11 +61,12 @@ export const withPlanLoad = (
 	weeks: Week[],
 	profile: Profile,
 	settings?: StrengthSettings,
-	overrides: TrainingLoadGoals = {}
+	overrides: TrainingLoadGoals = {},
+	routines: Routine[] = []
 ): Week[] =>
 	weeks.map((week) => {
 		const sessions = week.sessions.map((original) => {
-			const session = configuredStrengthSession(original, settings);
+			const session = applyPlanRoutine(configuredStrengthSession(original, settings), routines);
 			return { ...session, ...plannedSessionLoad(session, profile, settings) };
 		});
 		return {

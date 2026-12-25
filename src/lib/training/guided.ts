@@ -1,4 +1,4 @@
-import { sessionWorkout, isRoutineSession } from './routines.ts';
+import { leaves, routineSequence, sessionWorkout, isRoutineSession } from './routines.ts';
 import {
 	exerciseDose,
 	exerciseFormat,
@@ -20,6 +20,8 @@ import {
 export type GuideStep = {
 	key: string;
 	weightKey: string;
+	group?: string;
+	groupRest?: number;
 	exercise: string;
 	dose: string;
 	cue: string;
@@ -82,13 +84,23 @@ export const guideSteps = (
 ): GuideStep[] => {
 	const workout = sessionWorkout(session);
 	if (!workout) return [];
-	const steps = workout.exercises.flatMap((exercise, index) => {
+	const sequence = session.routine
+		? routineSequence(session.routine)
+		: workout.exercises.map((_, index) => ({ index, group: '', rest: undefined }));
+	const steps = sequence.flatMap(({ index, group, rest }, position) => {
+		const exercise = workout.exercises[index];
 		const dose = exerciseDose(exercise, targets);
 		const format = exerciseFormat(dose);
 		return Array.from({ length: session.sets ?? 2 }, (_, set) =>
 			(format.isPerSide ? (['left', 'right'] as const) : (['both'] as const)).map((side) => ({
 				weightKey: session.routine ? String(index) : exercise.name,
-				key: `${session.workout ?? 'custom'}-${index}-${set + 1}-${side}`,
+				...(group ? { group } : {}),
+				...(rest !== undefined &&
+				side !== 'left' &&
+				(position < sequence.length - 1 || set + 1 < (session.sets ?? 2))
+					? { groupRest: rest }
+					: {}),
+				key: `${session.workout ?? 'custom'}-${position}-${set + 1}-${side}`,
 				exercise: exercise.name,
 				dose,
 				cue: exercise.cue,
@@ -115,7 +127,9 @@ export const createGuide = (
 				restSetSeconds: routine.restSeconds,
 				restExerciseSeconds: routine.exerciseRestSeconds,
 				weights: Object.fromEntries(
-					routine.movements.flatMap((m, i) => (m.weight === undefined ? [] : [[i, m.weight]]))
+					leaves(routine.movements).flatMap((m, i) =>
+						m.weight === undefined ? [] : [[i, m.weight]]
+					)
 				)
 			}
 		: workoutSettings(settings, session.workout!);
@@ -154,6 +168,7 @@ export const refreshGuideRounds = (
 	const setting = session.workout ? settings[session.workout] : undefined;
 	if (
 		draft.phase !== 'setup' ||
+		draft.session.routine ||
 		draft.records.length ||
 		draft.session.id !== session.id ||
 		!setting?.updatedAt ||
@@ -311,8 +326,8 @@ export const completeGuideSet = (
 			...next,
 			phase: 'rest',
 			status: draft.status,
-			remainingMs: guideRemaining(draft, now),
-			deadline: draft.deadline
+			remainingMs: guideRemaining(draft, now) + (step.groupRest ?? 0) * 1000,
+			deadline: draft.deadline === null ? null : draft.deadline + (step.groupRest ?? 0) * 1000
 		};
 	if (next.step === steps.length)
 		return {
@@ -324,7 +339,8 @@ export const completeGuideSet = (
 			finishedAt: new Date(now).toISOString()
 		};
 	const rest =
-		step.side === 'left'
+		step.groupRest ??
+		(step.side === 'left'
 			? Math.min(10, draft.restSeconds)
 			: (
 						draft.format === 'circuit'
@@ -332,7 +348,7 @@ export const completeGuideSet = (
 							: steps[next.step].exercise === step.exercise
 				  )
 				? draft.restSeconds
-				: (draft.exerciseRestSeconds ?? draft.restSeconds);
+				: (draft.exerciseRestSeconds ?? draft.restSeconds));
 	return rest === 0
 		? nextGuideSet(next)
 		: {
@@ -359,6 +375,7 @@ export const advanceEmom = (draft: GuidedDraft, now = Date.now()): GuidedDraft =
 			if (now < cutoff) break;
 			current = completeGuideSet(current, cutoff, !isTimed);
 		}
+		if (current.deadline !== end) continue;
 		if (now < end) break;
 		if (current.step >= steps.length)
 			return {
@@ -518,7 +535,7 @@ export const isGuidedDraft = (value: unknown): value is GuidedDraft => {
 		['setup', 'work', 'rest', 'review'].includes(draft.phase) &&
 		['ready', 'running', 'paused'].includes(draft.status) &&
 		isNumber(draft.reps, 1000) &&
-		isNumber(draft.remainingMs, 600_000) &&
+		isNumber(draft.remainingMs, draft.format === 'emom' ? 660_000 : 600_000) &&
 		(draft.deadline === null || isNumber(draft.deadline)) &&
 		isNumber(draft.restSeconds, 600) &&
 		(draft.exerciseRestSeconds === undefined || isNumber(draft.exerciseRestSeconds, 600)) &&
@@ -530,7 +547,7 @@ export const isGuidedDraft = (value: unknown): value is GuidedDraft => {
 					Object.entries(draft.weights).every(
 						([i, w]) =>
 							Number.isInteger(Number(i)) &&
-							!!session.routine?.movements[Number(i)] &&
+							!!leaves(session.routine!.movements)[Number(i)] &&
 							isNumber(w, 1000)
 					)
 				: isWeights(draft.weights))) &&

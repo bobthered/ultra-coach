@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
 	import { exerciseDose } from '#lib/training/strength.js';
 	import type { StrengthSettings } from '#lib/training/strength-settings.js';
@@ -246,7 +247,7 @@
 				>
 					{session.detail}
 				</P>
-				{#if workout}
+				{#if session.routine}<RoutineOutline routine={session.routine} />{:else if workout}
 					<Ol class="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
 						{#each workout.exercises as exercise, index (index)}
 							<Li class="grid grid-cols-[24px_1fr] gap-2 py-3">

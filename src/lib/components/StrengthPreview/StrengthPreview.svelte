@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import { Button, Div, H2, H3, Li, Ol, P, Span } from 'sveltewind/components';
 	import { X } from 'sveltewind/icons';
 	import { exerciseDose, type ExerciseTargets } from '#lib/training/strength.js';
@@ -45,17 +46,19 @@
 		remainder.{:else}Complete each movement, including both sides where shown, then repeat the
 		circuit.{/if}
 </P>
-<Ol class="divide-y divide-gray-200 dark:divide-gray-700">
-	{#each workout?.exercises ?? [] as exercise, i (i)}<Li class="py-4">
-			<H3 class="text-[17px]">{exercise.name}</H3><P
-				class="mt-1 text-[15px] font-medium text-yellow-900 dark:text-yellow-300"
-			>
-				{exerciseDose(exercise, targets)}
-			</P><P class="mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400">
-				{exercise.cue}
-			</P>
-		</Li>{/each}
-</Ol>
+{#if session.routine}<RoutineOutline routine={session.routine} />{:else}<Ol
+		class="divide-y divide-gray-200 dark:divide-gray-700"
+	>
+		{#each workout?.exercises ?? [] as exercise, i (i)}<Li class="py-4">
+				<H3 class="text-[17px]">{exercise.name}</H3><P
+					class="mt-1 text-[15px] font-medium text-yellow-900 dark:text-yellow-300"
+				>
+					{exerciseDose(exercise, targets)}
+				</P><P class="mt-2 text-[15px] leading-relaxed text-gray-600 dark:text-gray-400">
+					{exercise.cue}
+				</P>
+			</Li>{/each}
+	</Ol>{/if}
 <Button
 	type="button"
 	class="mt-5 rounded-xl bg-yellow-400 px-4 text-[16px] font-semibold text-gray-950"

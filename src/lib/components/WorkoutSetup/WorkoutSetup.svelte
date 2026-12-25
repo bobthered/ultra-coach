@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { routineLabel, movementDose } from '#lib/training/routines.js';
+	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
+	import { routineLabel } from '#lib/training/routines.js';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
 	import { Button, Div, Form, H3, P, Span } from 'sveltewind/components';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
@@ -41,19 +42,7 @@
 					's between rounds'}
 		</P>
 		<Div class="min-h-0 flex-1 space-y-2 overflow-y-auto">
-			{#each routine.movements as m, i (i)}
-				<Div
-					class="flex items-center justify-between gap-3 rounded-xl bg-gray-100 p-3 dark:bg-gray-800"
-				>
-					<Span class="font-semibold wrap-anywhere">{i + 1}. {m.name}</Span><Span
-						class="shrink-0 text-sm"
-					>
-						{movementDose(m)}{m.weight === undefined
-							? ''
-							: ' · ' + m.weight + ' ' + routine.weightUnit}
-					</Span>
-				</Div>
-			{/each}
+			<RoutineOutline {routine} />
 		</Div>
 	{:else if !isEditingExercise}
 		<Div

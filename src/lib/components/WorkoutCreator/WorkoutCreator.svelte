@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { routineSession, routineLabel } from '#lib/training/routines.js';
+	import {
+		describeItems,
+		planRoutineId,
+		routineSession,
+		routineLabel
+	} from '#lib/training/routines.js';
 	import { X } from 'sveltewind/icons';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
@@ -43,7 +48,9 @@
 	let rounds = $state(2);
 	let plannedMinutes = $state(0);
 	const saved = $derived(
-		workoutType === 'strength' ? data.routines?.find((r) => r.id === routine) : undefined
+		workoutType === 'strength'
+			? data.routines?.find((r) => r.id === routine || r.id === planRoutineId(routine))
+			: undefined
 	);
 	const selectedRoutine = $derived(
 		workoutType === 'strength' ? strengthWorkouts.find((item) => item.id === routine) : undefined
@@ -127,15 +134,21 @@
 	{#if workoutType === 'strength'}
 		<Label>
 			Strength routine<SelectField bind:value={routine}>
-				{#each data.routines ?? [] as r (r.id)}<Option value={r.id}>{r.name}</Option>{/each}
+				{#each (data.routines ?? []).filter((r) => !r.id.startsWith('routine-plan-')) as r (r.id)}<Option
+						value={r.id}
+					>
+						{r.name}
+					</Option>{/each}
 				<Option value="custom">Custom strength workout</Option>
 				{#each strengthWorkouts as workout (workout.id)}
-					<Option value={workout.id}>{workout.name}</Option>
+					<Option value={workout.id}>
+						{data.routines?.find((r) => r.id === planRoutineId(workout.id))?.name ?? workout.name}
+					</Option>
 				{/each}
 			</SelectField>
 		</Label>
 		{#if saved}<P>
-				{routineLabel(saved)} · {saved.movements.map((m) => m.name).join(', ')}
+				{routineLabel(saved)} · {describeItems(saved.movements)}
 			</P>{:else if selectedRoutine}<NumberInput
 				label="Sets / circuit rounds"
 				min="1"

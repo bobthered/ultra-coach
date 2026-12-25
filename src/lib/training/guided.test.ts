@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { routineSession, isRoutine, type Routine } from './routines.ts';
+import { plannedSessionLoad, withPlanLoad } from './plan-load.ts';
+import { planTemplate, emomSeconds, routineSession, isRoutine, type Routine } from './routines.ts';
 import { advanceEmom } from './guided.ts';
 import { strengthWorkouts } from './strength.ts';
 import {
@@ -569,4 +570,83 @@ void test('custom circuits support repeated movements, independent weights, side
 	const second = completeGuideSet(nextGuideSet(first), 20000);
 	assert.equal(second.records[1].weight, 20);
 	assert.equal(completeGuideSet(nextGuideSet(second), 40000).remainingMs, 45000);
+});
+
+const grouped: Routine = {
+	...bells,
+	format: 'circuit',
+	rounds: 1,
+	exerciseRestSeconds: 0,
+	movements: [
+		{
+			repeats: 2,
+			restSeconds: 41,
+			afterSeconds: 13,
+			items: [
+				{ repeats: 2, restSeconds: 9, afterSeconds: 7, items: [bells.movements[0]] },
+				bells.movements[1]
+			]
+		},
+		bells.movements[0]
+	]
+};
+void test('nested repeats use the innermost applicable rest and preserve per-movement weights', () => {
+	const s = routineSession(grouped, '2026-12-08');
+	const steps = guideSteps(s);
+	assert.deepEqual(
+		steps.map((step) => step.exercise),
+		['Swing', 'Swing', 'Carry', 'Swing', 'Swing', 'Carry', 'Swing']
+	);
+	assert.deepEqual(
+		steps.map((step) => step.groupRest),
+		[9, 7, 41, 9, 7, 13, undefined]
+	);
+	assert.equal(new Set(steps.map((step) => step.key)).size, 7);
+	let draft = startedGuide(s, 0);
+	for (const [index, step] of steps.entries()) {
+		draft = completeGuideSet(draft, 1000 + index * 60000);
+		assert.ok(isGuidedDraft(draft));
+		assert.equal(draft.remainingMs, (step.groupRest ?? 0) * 1000);
+		if (draft.phase === 'rest') draft = nextGuideSet(draft);
+	}
+	assert.equal(draft.phase, 'review');
+	assert.equal(draft.records[4].weight, 35);
+	assert.equal(plannedSessionLoad(s, defaultProfile(s.date)).plannedMinutes, 5.4);
+	assert.ok(!isRoutine({ ...grouped, rounds: 60 }));
+	assert.ok(!isRoutine({ ...grouped, movements: [{ ...grouped.movements[0], items: [] }] }));
+});
+void test('EMOM adds group breaks once, after the minute, even on delayed updates', () => {
+	const routine: Routine = { ...grouped, format: 'emom' };
+	const draft = startedGuide(routineSession(routine, '2026-12-08'), 0);
+	assert.equal(emomSeconds(routine), 506);
+	const rest = completeGuideSet(draft, 10000);
+	assert.equal(rest.remainingMs, 59000);
+	assert.equal(advanceEmom(rest, 68000).phase, 'rest');
+	assert.equal(advanceEmom(rest, 69000).phase, 'work');
+	const review = advanceEmom(rest, 600000);
+	assert.equal(review.phase, 'review');
+	assert.equal(review.elapsedMs, 506000);
+});
+void test('plan edits preserve scheduled IDs and backups while restoring defaults independently', () => {
+	const profile = defaultProfile('2026-12-07');
+	const plan = buildPlan(profile);
+	const a = plan.flatMap((w) => w.sessions).find((s) => s.workout === 'A')!;
+	const template = planTemplate(
+		strengthWorkouts[0],
+		{ A: { ...workoutSettings(undefined, 'A'), targets: { 'Goblet squat': 18 } } },
+		2
+	);
+	assert.equal(guideSteps(routineSession(template, a.date))[0].target, 18);
+	const routine = { ...grouped, id: template.id };
+	const edited = withPlanLoad(plan, profile, undefined, {}, [routine])
+		.flatMap((w) => w.sessions)
+		.find((s) => s.id === a.id)!;
+	assert.equal(edited.title, grouped.name);
+	const draft = startedGuide(edited, 0);
+	const data = parseBackup(
+		JSON.stringify({ version: 1, profile, routines: [routine], entries: {}, guidedDraft: draft })
+	);
+	assert.deepEqual(data.routines, [routine]);
+	assert.equal(data.guidedDraft?.session.id, a.id);
+	assert.equal(a.workout, 'A');
 });

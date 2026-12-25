@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import { addWorkout as addWorkoutToData, recordedSession } from '#lib/training/added-workouts.js';
 	import WorkoutCreator from '#lib/components/WorkoutCreator/WorkoutCreator.svelte';
 	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
@@ -24,7 +25,13 @@
 		type HeartRateSettings as HeartRateProfile
 	} from '#lib/training/training-load.js';
 	import Dashboard from '#lib/components/Dashboard/Dashboard.svelte';
-	import type { Routine } from '#lib/training/routines.js';
+	import {
+		planTemplate,
+		planRoutineId,
+		routineLabel,
+		routineSession,
+		type Routine
+	} from '#lib/training/routines.js';
 	import RoutineLibrary from '#lib/components/RoutineLibrary/RoutineLibrary.svelte';
 	import GuidedWorkout from '#lib/components/GuidedWorkout/GuidedWorkout.svelte';
 	import WorkoutArt from '#lib/components/WorkoutArt/WorkoutArt.svelte';
@@ -295,7 +302,13 @@
 	});
 
 	const weeks = $derived(
-		withPlanLoad(buildPlan(data.profile), data.profile, strengthPreferences, data.trainingLoadGoals)
+		withPlanLoad(
+			buildPlan(data.profile),
+			data.profile,
+			strengthPreferences,
+			data.trainingLoadGoals,
+			data.routines
+		)
 	);
 	const week = $derived(weeks[Math.min(selectedWeek, weeks.length - 1)]);
 	const daysToRace = $derived(daysBetween(today, data.profile.raceDate));
@@ -904,6 +917,7 @@
 							persist({ ...data, heartRateSettings })}
 					/>
 				{:else if settingsSection === 'strength'}<StrengthSettings
+						routines={data.routines ?? []}
 						settings={strengthPreferences}
 						onChange={(strengthSettings: StrengthPreferences) =>
 							persist({ ...data, strengthSettings })}
@@ -1319,84 +1333,134 @@
 						routines={data.routines ?? []}
 						onSave={(routines: Routine[]) => persist({ ...data, routines })}
 						onStart={(session: Session) => startGuided(saveAddedWorkout(session))}
-					/>
-					<A
-						href={resolve('/settings/strength')}
-						class="mb-3 flex min-h-12 items-center gap-1 rounded-[22px] bg-gray-950 bg-[url(/contours.svg)] bg-cover px-5 py-3 font-bold text-white dark:bg-gray-900"
 					>
-						<Div class="min-w-0 flex-1">
-							<P class="mb-1 text-[13px] font-medium text-gray-300">
-								Reps, time, weight &amp; rest
-							</P><Span class="inline-flex items-center gap-1 text-lg text-yellow-400">
-								Circuit settings <ChevronRight size={20} />
-							</Span>
-						</Div><WorkoutArt kind="strength" class="h-22 w-22" />
-					</A>
-					<Details
-						class="strength-intro mb-4 space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed dark:bg-gray-900"
-					>
-						<Summary class="text-base font-semibold">Warm-up, effort &amp; equipment</Summary><P>
-							For main sessions A and B, warm up for 5–8 minutes with walking, bodyweight squats,
-							and unloaded hinges. Use a weight that leaves <Strong>
-								2–3 clean reps in reserve
-							</Strong>. Rest 90–120 seconds between sets. Support sessions C–G are shorter and
-							lighter, with at least four reps in reserve.
-						</P>
-						<Div>
-							<Span
-								class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+						{#snippet plans(open: (routine: Routine) => void)}
+							<A
+								href={resolve('/settings/strength')}
+								class="mb-3 flex min-h-12 items-center gap-1 rounded-[22px] bg-gray-950 bg-[url(/contours.svg)] bg-cover px-5 py-3 font-bold text-white dark:bg-gray-900"
 							>
-								Your equipment
-							</Span><Strong>
-								{data.profile.kettlebells}
-							</Strong><A
-								class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
-								href={resolve('/settings/training')}
-							>
-								Edit weights
-							</A>
-						</Div>
-					</Details>
-					<Div class="strength-columns grid grid-cols-2 gap-6 max-[1200px]:grid-cols-1">
-						{#each strengthWorkouts.filter((workout) => workout.id === 'A' || workout.id === 'B' || weeks.some( (item) => item.sessions.some((session) => session.workout === workout.id) )) as workout (workout.id)}<Section
-								class="workout-panel rounded-[22px] bg-white p-5 ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
-							>
-								<Div
-									class="workout-heading flex items-center gap-3 border-b border-gray-200 pb-4 dark:border-gray-700 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
-								>
-									<Span
-										class="flex size-11 shrink-0 -skew-x-6 items-center justify-center rounded-lg bg-yellow-400 font-display text-2xl text-gray-950"
-									>
-										{workout.id}
+								<Div class="min-w-0 flex-1">
+									<P class="mb-1 text-[13px] font-medium text-gray-300">
+										Reps, time, weight &amp; rest
+									</P><Span class="inline-flex items-center gap-1 text-lg text-yellow-400">
+										Circuit settings <ChevronRight size={20} />
 									</Span>
-									<Div>
-										<H2>{workout.name}</H2>
-										<P>{workout.subtitle}</P>
-									</Div>
-								</Div>
-								{#each workout.exercises as exercise, index (exercise.name)}<Div
-										class="exercise grid grid-cols-[20px_1fr] gap-2 border-b border-gray-100 py-4 last:border-0 last:pb-0 dark:border-gray-800 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
+								</Div><WorkoutArt kind="strength" class="h-22 w-22" />
+							</A>
+							<Details
+								class="strength-intro mb-4 space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed dark:bg-gray-900"
+							>
+								<Summary class="text-base font-semibold">
+									Warm-up, effort &amp; equipment
+								</Summary><P>
+									For main sessions A and B, warm up for 5–8 minutes with walking, bodyweight
+									squats, and unloaded hinges. Use a weight that leaves <Strong>
+										2–3 clean reps in reserve
+									</Strong>. Rest 90–120 seconds between sets. Support sessions C–G are shorter and
+									lighter, with at least four reps in reserve.
+								</P>
+								<Div>
+									<Span
+										class="small-label mb-2 block text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
 									>
-										<Span
-											class="exercise-index pt-0.5 font-display text-sm text-gray-600 dark:text-gray-400"
+										Your equipment
+									</Span><Strong>
+										{data.profile.kettlebells}
+									</Strong><A
+										class="action-link inline-flex items-center justify-start gap-2 border-0 border-solid border-[color:currentColor] bg-transparent px-0 py-2 text-[12px] leading-[20px] font-medium text-gray-900 max-[720px]:text-[14px] dark:text-gray-100 [&:hover]:text-yellow-900 [&:hover]:underline [&:hover]:[text-underline-offset:4px] [&:hover]:dark:text-yellow-300"
+										href={resolve('/settings/training')}
+									>
+										Edit weights
+									</A>
+								</Div>
+							</Details>
+							<Div class="strength-columns grid grid-cols-2 gap-6 max-[1200px]:grid-cols-1">
+								{#each strengthWorkouts as workout (workout.id)}
+									{@const saved = data.routines?.find((r) => r.id === planRoutineId(workout.id))}
+									<Section
+										class="workout-panel rounded-[22px] bg-white p-5 ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/5"
+									>
+										<Div
+											class="workout-heading flex items-center gap-3 border-b border-gray-200 pb-4 dark:border-gray-700 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
 										>
-											{String(index + 1).padStart(2, '0')}
-										</Span>
-										<Div>
-											<Div
-												class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-base [&_strong]:text-sm [&_strong]:font-semibold [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:max-[720px]:text-[13px] [&_strong]:dark:text-yellow-300"
+											<Span
+												class="flex size-11 shrink-0 -skew-x-6 items-center justify-center rounded-lg bg-yellow-400 font-display text-2xl text-gray-950"
 											>
-												<H3>{exercise.name}</H3>
-												<Strong>
-													{exerciseDose(exercise, strengthPreferences[workout.id]?.targets)}
-												</Strong>
+												{workout.id}
+											</Span>
+											<Div>
+												<H2 class="wrap-anywhere">{saved?.name ?? workout.name}</H2>
+												<P>{saved ? routineLabel(saved) : workout.subtitle}</P>
 											</Div>
-											<P>{exercise.cue}</P>
 										</Div>
-									</Div>{/each}
-							</Section>{/each}
-					</Div>
-					<Section
+										<Div class="flex flex-wrap gap-2 pt-3">
+											<Button
+												class="rounded-full bg-yellow-400 px-4 font-semibold text-gray-950"
+												aria-label={'Edit workout ' + workout.id}
+												onclick={() =>
+													open(
+														saved ??
+															planTemplate(
+																workout,
+																strengthPreferences,
+																week.sessions.find((s) => s.workout === workout.id)?.sets ?? 2
+															)
+													)}
+											>
+												Edit workout
+											</Button>
+											{#if saved}
+												<Button
+													class="rounded-full bg-gray-100 px-4 dark:bg-gray-800"
+													onclick={() =>
+														startGuided(saveAddedWorkout(routineSession(saved, today)))}
+												>
+													Start workout
+												</Button>
+												<Button
+													class="px-2 underline"
+													onclick={() => {
+														if (
+															window.confirm(
+																'Restore the original routine and its previous settings?'
+															)
+														)
+															persist({
+																...data,
+																routines: data.routines?.filter((r) => r.id !== saved.id)
+															});
+													}}
+												>
+													Restore original
+												</Button>
+											{/if}
+										</Div>
+										{#if saved}<RoutineOutline routine={saved} />{:else}
+											{#each workout.exercises as exercise, index (exercise.name)}<Div
+													class="exercise grid grid-cols-[20px_1fr] gap-2 border-b border-gray-100 py-4 last:border-0 last:pb-0 dark:border-gray-800 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-gray-600 dark:[&_p]:text-gray-400"
+												>
+													<Span
+														class="exercise-index pt-0.5 font-display text-sm text-gray-600 dark:text-gray-400"
+													>
+														{String(index + 1).padStart(2, '0')}
+													</Span>
+													<Div>
+														<Div
+															class="exercise-heading flex justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1 [&_h3]:text-base [&_strong]:text-sm [&_strong]:font-semibold [&_strong]:whitespace-nowrap [&_strong]:text-yellow-900 [&_strong]:max-[720px]:text-[13px] [&_strong]:dark:text-yellow-300"
+														>
+															<H3>{exercise.name}</H3>
+															<Strong>
+																{exerciseDose(exercise, strengthPreferences[workout.id]?.targets)}
+															</Strong>
+														</Div>
+														<P>{exercise.cue}</P>
+													</Div>
+												</Div>{/each}
+										{/if}
+									</Section>{/each}
+							</Div>
+						{/snippet}
+					</RoutineLibrary><Section
 						class="method-panel px-0 py-8 [&_>_p]:text-[12px] [&_>_p]:leading-[1.8] [&_>_p]:text-gray-600 [&_>_p]:max-[720px]:text-[14px] [&_>_p]:dark:text-gray-400"
 					>
 						<H2>Progress the load, protect the run</H2>

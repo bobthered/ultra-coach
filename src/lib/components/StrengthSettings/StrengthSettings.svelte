@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { planRoutineId, type Routine } from '#lib/training/routines.js';
+	import { resolve } from '$app/paths';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
-	import { Div, H1, Label, Option, P, Section } from 'sveltewind/components';
+	import { A, Div, H1, Label, Option, P, Section } from 'sveltewind/components';
 	import Select from '#lib/components/SelectField/SelectField.svelte';
 	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
 	import ExerciseTarget from '#lib/components/ExerciseTarget/ExerciseTarget.svelte';
@@ -15,11 +17,17 @@
 	} from '#lib/training/strength-settings.js';
 	let {
 		settings,
+		routines,
 		onChange
-	}: { settings?: StrengthSettings; onChange: (settings: StrengthSettings) => void } = $props();
+	}: {
+		settings?: StrengthSettings;
+		routines: Routine[];
+		onChange: (settings: StrengthSettings) => void;
+	} = $props();
 	let workoutId = $state<WorkoutId>('A');
 	let error = $state('');
 	const workout = $derived(strengthWorkouts.find((item) => item.id === workoutId)!);
+	const saved = $derived(routines.find((r) => r.id === planRoutineId(workoutId)));
 	const selected = $derived(workoutSettings(settings, workoutId));
 	const save = (setting: WorkoutSettings) => {
 		if (!isStrengthSettings({ [workoutId]: setting })) {
@@ -52,96 +60,104 @@
 		<Label>
 			Workout routine<Select bind:value={workoutId}>
 				{#each strengthWorkouts as item (item.id)}<Option value={item.id}>
-						{item.id} · {item.name}
+						{item.id} · {routines.find((r) => r.id === planRoutineId(item.id))?.name ?? item.name}
 					</Option>{/each}
 			</Select>
 		</Label>
-		<Label>
-			Weight unit<Select
-				value={selected.weightUnit}
-				onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
-					save(convertWeights(selected, event.currentTarget.value as 'kg' | 'lb'))}
-			>
-				<Option value="kg">Kilograms (kg)</Option><Option value="lb">Pounds (lb)</Option>
-			</Select>
-		</Label>
-		<Div>
-			<NumberInput
-				label="Rest between rounds / sets · seconds"
-				type="number"
-				min="0"
-				max="600"
-				step="1"
-				required
-				value={selected.restSetSeconds}
-				onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
-					rest('restSetSeconds', event.currentTarget)}
-			/>
-		</Div>
-		<Div>
-			<NumberInput
-				label="Circuit rounds"
-				type="number"
-				min="1"
-				max="10"
-				step="1"
-				placeholder="Use scheduled plan"
-				value={selected.rounds}
-				onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
-					const input = event.currentTarget;
-					if (!input.validity.valid) {
-						error = 'Choose 1–10 circuit rounds, or leave blank to use the plan.';
-						return;
-					}
-					const setting = { ...selected };
-					if (input.value === '') delete setting.rounds;
-					else setting.rounds = Number(input.value);
-					save(setting);
-				}}
-			/>
-		</Div>
-		<Div>
-			<NumberInput
-				label="Rest between exercises · seconds"
-				type="number"
-				min="0"
-				max="600"
-				step="1"
-				required
-				value={selected.restExerciseSeconds}
-				onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
-					rest('restExerciseSeconds', event.currentTarget)}
-			/>
-		</Div>
-	</Div>
-	<P class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400">
-		Set reps or seconds for each round. Targets start at the low end of the plan range. Use 0 for
-		bodyweight or leave weight blank to decide later.
-	</P>
-	<Div class="divide-y divide-gray-200 dark:divide-gray-700">
-		{#each workout.exercises as exercise (exercise.name)}<Div
-				class="grid items-end gap-3 py-4 sm:grid-cols-2 sm:gap-6"
-			>
-				<WeightControl
-					label={`${exercise.name} weight`}
-					value={selected.weights[exercise.name]}
-					unit={selected.weightUnit}
-					onChange={(value: number | undefined) => {
-						const weights = { ...selected.weights };
-						if (value === undefined) delete weights[exercise.name];
-						else weights[exercise.name] = value;
-						save({ ...selected, weights });
+		{#if saved}<P class="self-center">
+				You customized {saved.name}. <A href={resolve('/strength')} class="underline">
+					Edit workout {workoutId} on Strength
+				</A>
+			</P>{:else}
+			<Label>
+				Weight unit<Select
+					value={selected.weightUnit}
+					onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
+						save(convertWeights(selected, event.currentTarget.value as 'kg' | 'lb'))}
+				>
+					<Option value="kg">Kilograms (kg)</Option><Option value="lb">Pounds (lb)</Option>
+				</Select>
+			</Label>
+			<Div>
+				<NumberInput
+					label="Rest between rounds / sets · seconds"
+					type="number"
+					min="0"
+					max="600"
+					step="1"
+					required
+					value={selected.restSetSeconds}
+					onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+						rest('restSetSeconds', event.currentTarget)}
+				/>
+			</Div>
+			<Div>
+				<NumberInput
+					label="Circuit rounds"
+					type="number"
+					min="1"
+					max="10"
+					step="1"
+					placeholder="Use scheduled plan"
+					value={selected.rounds}
+					onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
+						const input = event.currentTarget;
+						if (!input.validity.valid) {
+							error = 'Choose 1–10 circuit rounds, or leave blank to use the plan.';
+							return;
+						}
+						const setting = { ...selected };
+						if (input.value === '') delete setting.rounds;
+						else setting.rounds = Number(input.value);
+						save(setting);
 					}}
 				/>
-				<ExerciseTarget
-					name={exercise.name}
-					dose={exercise.dose}
-					value={selected.targets?.[exercise.name]}
-					onChange={(target: number) =>
-						save({ ...selected, targets: { ...selected.targets, [exercise.name]: target } })}
+			</Div>
+			<Div>
+				<NumberInput
+					label="Rest between exercises · seconds"
+					type="number"
+					min="0"
+					max="600"
+					step="1"
+					required
+					value={selected.restExerciseSeconds}
+					onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+						rest('restExerciseSeconds', event.currentTarget)}
 				/>
-			</Div>{/each}
+			</Div>
+		{/if}
 	</Div>
+	{#if !saved}<P
+			class="mt-6 mb-3 text-[12px] text-gray-600 max-[720px]:text-[14px] dark:text-gray-400"
+		>
+			Set reps or seconds for each round. Targets start at the low end of the plan range. Use 0 for
+			bodyweight or leave weight blank to decide later.
+		</P>
+		<Div class="divide-y divide-gray-200 dark:divide-gray-700">
+			{#each workout.exercises as exercise (exercise.name)}<Div
+					class="grid items-end gap-3 py-4 sm:grid-cols-2 sm:gap-6"
+				>
+					<WeightControl
+						label={`${exercise.name} weight`}
+						value={selected.weights[exercise.name]}
+						unit={selected.weightUnit}
+						onChange={(value: number | undefined) => {
+							const weights = { ...selected.weights };
+							if (value === undefined) delete weights[exercise.name];
+							else weights[exercise.name] = value;
+							save({ ...selected, weights });
+						}}
+					/>
+					<ExerciseTarget
+						name={exercise.name}
+						dose={exercise.dose}
+						value={selected.targets?.[exercise.name]}
+						onChange={(target: number) =>
+							save({ ...selected, targets: { ...selected.targets, [exercise.name]: target } })}
+					/>
+				</Div>{/each}
+		</Div>{/if}
 	{#if error}<P
 			role="alert"
 			class="mt-3 text-[13px] text-red-700 max-[720px]:text-[15px] dark:text-red-400"

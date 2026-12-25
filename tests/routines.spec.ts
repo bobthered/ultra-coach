@@ -79,3 +79,42 @@ test('custom circuit saves exercise order, weights and sides independently', asy
 	await click('Complete');
 	await expect(dialog.getByText(/right side/)).toBeVisible();
 });
+
+test('edit a built-in routine with nested sets, resume the guide and restore the original', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/strength');
+	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+	const click = async (name: string) => page.getByRole('button', { name, exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await click('Edit workout A');
+	await dialog.getByLabel('Workout name').fill('Climb twice');
+	await dialog.getByRole('button', { name: 'Group with next' }).first().click();
+	await dialog.getByRole('button', { name: 'Wrap in set' }).first().click();
+	await expect(dialog.getByLabel('Repeats', { exact: true })).toHaveCount(2);
+	await dialog.getByLabel('Between repeats (sec)').first().fill('17');
+	await dialog.getByLabel('Between repeats (sec)').last().fill('11');
+	await dialog.getByLabel('Rounds', { exact: true }).fill('1');
+	await dialog.getByLabel('Exercise rest (sec)').fill('0');
+	await click('Save workout');
+	await expect(page.getByRole('heading', { name: 'Climb twice' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByText('17s between repeats')).toBeVisible();
+	await expect(page.getByText('11s between repeats')).toBeVisible();
+	await click('Start workout');
+	await click('Begin Workout');
+	await click('Complete');
+	await click('Complete');
+	await click('Skip rest');
+	await click('Complete');
+	await expect(dialog.getByLabel('Rest time remaining')).toHaveText(/00:1[01]/);
+	await click('Save progress and close guide');
+	await page.reload();
+	await click('Resume guided workout');
+	await expect(dialog.getByLabel('Rest time remaining')).toBeVisible();
+	await click('Save progress and close guide');
+	page.once('dialog', (d) => void d.accept());
+	await click('Restore original');
+	await expect(page.getByRole('heading', { name: 'Climb with strength' })).toBeVisible();
+});

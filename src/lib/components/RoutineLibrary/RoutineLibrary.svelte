@@ -1,7 +1,7 @@
 <script lang="ts">
+	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import {
 		Button,
-		Checkbox,
 		Dialog,
 		Div,
 		Form,
@@ -11,47 +11,42 @@
 		Label,
 		Option,
 		P,
-		Section,
-		Span
+		Section
 	} from 'sveltewind/components';
-	import { Plus, ArrowUp, ArrowDown, Trash2, X, Play } from 'sveltewind/icons';
+	import { Plus, Trash2, X, Play } from 'sveltewind/icons';
 	import NumberInput from '#lib/components/NumberInput/NumberInput.svelte';
-	import WeightControl from '#lib/components/WeightControl/WeightControl.svelte';
+	import SetEditor from '#lib/components/SetEditor/SetEditor.svelte';
 	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
 	import SelectField from '#lib/components/SelectField/SelectField.svelte';
 	import {
-		catalog,
+		leaves,
+		movement,
 		isRoutine,
-		movementDose,
 		routineLabel,
 		routineLength,
 		routineSession,
-		type Routine,
-		type Movement
+		type Routine
 	} from '#lib/training/routines.js';
-	import { exerciseFormat, targetLimit } from '#lib/training/strength.js';
+
 	import type { Session } from '#lib/training/training.js';
 	let {
 		routines,
+		plans,
 		today,
 		onSave,
 		onStart,
 		sheet
 	}: {
 		routines: Routine[];
+		plans: import('svelte').Snippet<[(routine: Routine) => void]>;
 		today: string;
 		onSave: (r: Routine[]) => void;
 		onStart: (session: Session) => void;
 		sheet: string;
 	} = $props();
-	const movement = (name = 'Goblet squat'): Movement => {
-		const { mode, target, isPerSide } = exerciseFormat(
-			catalog.find((e) => e.name === name)?.dose ?? '10 reps'
-		);
-		return { name, mode, target, isPerSide };
-	};
 	let draft = $state<Routine>();
 	let isOpen = $state(false);
+	let error = $state('');
 	const open = (routine?: Routine) => {
 		draft = routine
 			? $state.snapshot(routine)
@@ -65,18 +60,17 @@
 					weightUnit: 'lb',
 					movements: [movement()]
 				};
+		error = '';
 		isOpen = true;
-	};
-	const move = (index: number, offset: number) => {
-		if (!draft) return;
-		const [item] = draft.movements.splice(index, 1);
-		draft.movements.splice(index + offset, 0, item);
 	};
 	const save = () => {
 		if (!draft) return;
 		draft.name = draft.name.trim();
-		for (const m of draft.movements) m.name = m.name.trim();
-		if (!isRoutine(draft)) return;
+		for (const m of leaves(draft.movements)) m.name = m.name.trim();
+		if (!isRoutine(draft)) {
+			error = 'Check the workout name and targets. Sets can nest up to 20 levels.';
+			return;
+		}
 		onSave([$state.snapshot(draft), ...routines.filter((r) => r.id !== draft?.id)]);
 		isOpen = false;
 	};
@@ -93,15 +87,13 @@
 			<Plus size={18} />New workout
 		</Button>
 	</Div>
-	{#each routines as routine (routine.id)}
+	{#each routines.filter((r) => !r.id.startsWith('routine-plan-')) as routine (routine.id)}
 		<Div class="space-y-2 border-t border-gray-200 pt-4 wrap-anywhere dark:border-gray-700">
 			<P class="text-sm font-semibold text-yellow-900 dark:text-yellow-300">
 				{routineLabel(routine)}
 			</P>
 			<H3 class="text-lg font-bold">{routine.name}</H3>
-			<P class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-				{routine.movements.map((m) => m.name + ' · ' + movementDose(m)).join('  /  ')}
-			</P>
+			<RoutineOutline {routine} />
 			<Div class="flex flex-wrap gap-2">
 				<Button class={primary} onclick={() => onStart(routineSession(routine, today))}>
 					<Play size={16} />Start workout
@@ -125,6 +117,7 @@
 			Build a circuit or EMOM. Save it here to start today or schedule it from Add workout.
 		</P>{/each}
 </Section>
+{@render plans(open)}
 <Dialog bind:isVisible={isOpen} aria-labelledby="routine-editor" class={sheet}>
 	{#if draft}
 		<Form
@@ -144,6 +137,12 @@
 					<X size={18} />
 				</Button>
 			</Div>
+			{#if draft.id.startsWith('routine-plan-')}<P
+					class="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
+				>
+					This replaces workout {draft.id.slice(-1)} throughout your plan with the rounds and exercises
+					below. Logs and workouts already in progress stay unchanged.
+				</P>{/if}
 			<Label>
 				Workout name<Input
 					required
@@ -192,90 +191,17 @@
 					<Option value="lb">Pounds (lb)</Option><Option value="kg">Kilograms (kg)</Option>
 				</SelectField>
 			</Label>
-			{#each draft.movements as m, i (m)}
-				{@const preset = catalog.find((e) => e.name === m.name)}
-				<Div class="space-y-3 rounded-2xl border border-gray-200 p-3 dark:border-gray-700">
-					<Div class="flex items-center gap-1">
-						<Span class="mr-auto font-bold">Move {i + 1}</Span>
-						<Button
-							type="button"
-							class={secondary + ' disabled:opacity-30'}
-							aria-label={'Move ' + (i + 1) + ' up'}
-							disabled={!i}
-							onclick={() => move(i, -1)}
-						>
-							<ArrowUp size={16} />
-						</Button>
-						<Button
-							type="button"
-							class={secondary + ' disabled:opacity-30'}
-							aria-label={'Move ' + (i + 1) + ' down'}
-							disabled={i === draft.movements.length - 1}
-							onclick={() => move(i, 1)}
-						>
-							<ArrowDown size={16} />
-						</Button>
-						<Button
-							type="button"
-							class={secondary + ' disabled:opacity-30'}
-							aria-label={'Remove move ' + (i + 1)}
-							disabled={draft.movements.length === 1}
-							onclick={() => draft?.movements.splice(i, 1)}
-						>
-							<Trash2 size={16} />
-						</Button>
-					</Div>
-					<Label>
-						Exercise<SelectField
-							value={preset?.name ?? ''}
-							onchange={(e: Event & { currentTarget: HTMLSelectElement }) =>
-								Object.assign(m, movement(e.currentTarget.value))}
-						>
-							<Option value="">Custom movement</Option>
-							{#each catalog as item (item.name)}<Option value={item.name}>
-									{item.name}
-								</Option>{/each}
-						</SelectField>
-					</Label>
-					{#if !preset}<Label>
-							Movement name<Input required maxlength={60} pattern=".*\S.*" bind:value={m.name} />
-						</Label>{/if}
-					<ChoiceTabs
-						label="Target"
-						bind:value={m.mode}
-						options={[
-							{ value: 'reps', title: 'Reps' },
-							{ value: 'time', title: 'Timer' }
-						]}
-					/>
-					<NumberInput
-						label={m.mode === 'time' ? 'Seconds' : 'Repetitions'}
-						min="1"
-						max={draft.format === 'emom' && m.mode === 'time' ? 60 : targetLimit(m.mode)}
-						required
-						bind:value={m.target}
-					/>
-					<Checkbox bind:checked={m.isPerSide}>Repeat on each side</Checkbox>
-					<WeightControl
-						label="Weight"
-						unit={draft.weightUnit}
-						value={m.weight}
-						onChange={(v: number | undefined) => (m.weight = v)}
-					/>
-				</Div>
-			{/each}
-			<Button
-				type="button"
-				disabled={draft.movements.length >= 20}
-				class={secondary + ' w-full gap-2'}
-				onclick={() => draft?.movements.push(movement())}
-			>
-				<Plus size={18} />Add exercise
-			</Button>
+			<P class="text-sm text-gray-600 dark:text-gray-400">
+				Group adjacent moves or wrap any move or set in another set. Set rest replaces the usual
+				rest at that boundary. EMOM adds it after the minute. The workout ends without extra rest.
+			</P>
+			<SetEditor bind:movements={draft.movements} format={draft.format} unit={draft.weightUnit} />
 			<Div
 				class="sticky bottom-0 flex items-center justify-between gap-2 bg-white py-3 dark:bg-gray-900"
 			>
-				{#if routineLength(draft) > 300}<P role="alert" class="text-sm">
+				{#if error}<P role="alert" class="text-sm">
+						{error}
+					</P>{:else if routineLength(draft) > 300}<P role="alert" class="text-sm">
 						Reduce to 300 sets or fewer.
 					</P>{:else}<P class="text-sm font-semibold">{routineLabel(draft)}</P>{/if}
 				<Button type="submit" class={primary + ' shrink-0'} disabled={routineLength(draft) > 300}>
