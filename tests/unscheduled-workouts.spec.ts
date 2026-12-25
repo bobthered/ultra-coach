@@ -107,6 +107,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				kind: 'strength'
 			});
 			expect(Object.keys(stored.entries)).toHaveLength(0);
+			expect(Object.keys(stored.addedWorkouts ?? {})).toHaveLength(0);
 		} finally {
 			await browser.close();
 		}
@@ -261,3 +262,29 @@ for (const engine of ['chromium', 'webkit'] as const) {
 		}
 	});
 }
+
+test('only an explicit Add to day schedules a workout, and unlogged extras can be removed', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date('2026-12-09T17:00:00Z') });
+	await page.goto('/day?date=2026-12-09');
+	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+	const click = async (name: string) => page.getByRole('button', { name, exact: true }).click();
+	const card = page.getByTestId('day-workouts').getByText('Extra bells', { exact: true });
+	const creator = page.getByRole('dialog', { name: 'Add workout' });
+	await click('Add workout');
+	await creator.getByLabel('Workout name').fill('Extra bells');
+	await creator.getByLabel('Workout name').press('Enter');
+	await click('Close workout log');
+	await expect(card).toHaveCount(0);
+	await click('Add workout');
+	await creator.getByLabel('Workout name').fill('Extra bells');
+	await click('Add to day');
+	await expect(card).toBeVisible();
+	page.once('dialog', (d) => void d.accept());
+	await click('Remove from day');
+	await expect(card).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
+	await expect(card).toHaveCount(0);
+});

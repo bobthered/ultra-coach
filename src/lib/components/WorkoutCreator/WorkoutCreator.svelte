@@ -114,10 +114,6 @@
 	class="space-y-4 [.fit-import:has(>details[open])~&]:hidden"
 	onsubmit={(event) => {
 		event.preventDefault();
-		if (event.submitter?.getAttribute('data-action') === 'add') {
-			onAdd(createSession());
-			return;
-		}
 		onLog(createSession(), workoutType === 'walk' || workoutType === 'ruck' ? workoutType : 'run');
 	}}
 >
@@ -202,13 +198,14 @@
 		/>
 	</Label>
 	<P class="text-[13px] text-gray-600 dark:text-gray-400">
-		Save the workout to your day, log it now, or start a guided strength session. Targets stay
-		separate from your recorded totals.
+		Only Add to day schedules a workout. You can also log or start one without scheduling it.
 	</P>
 	<Div class="flex flex-wrap gap-3">
 		<Button
-			type="submit"
-			data-action="add"
+			type="button"
+			onclick={(event) => {
+				if (event.currentTarget.form?.reportValidity()) onAdd(createSession());
+			}}
 			class="rounded-xl border border-gray-200 px-4 dark:border-gray-700"
 		>
 			Add to day

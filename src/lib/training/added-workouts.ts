@@ -38,13 +38,25 @@ export const isAddedWorkouts = (value: unknown): value is Record<string, Session
 	});
 };
 
-export const addWorkout = (data: TrainingData, session: Session): TrainingData => {
+export const prepareWorkout = (data: TrainingData, session: Session): Session => {
 	let stamp = Number(session.id.split('-').at(-1));
 	let id = session.id;
 	while (data.entries[id] || data.addedWorkouts?.[id] || data.guidedDraft?.session.id === id)
 		id = `${session.date}-activity-${++stamp}`;
-	const addedWorkouts = { ...data.addedWorkouts, [id]: { ...session, id } };
-	if (!isAddedWorkouts(addedWorkouts)) throw new Error('Enter a valid workout date and setup.');
+	const prepared = { ...session, id };
+	if (!isAddedWorkouts({ [id]: prepared }))
+		throw new Error('Enter a valid workout date and setup.');
+	return prepared;
+};
+export const addWorkout = (data: TrainingData, session: Session): TrainingData => {
+	const prepared = prepareWorkout(data, session);
+	return { ...data, addedWorkouts: { ...data.addedWorkouts, [prepared.id]: prepared } };
+};
+
+export const removeFromDay = (data: TrainingData, id: string): TrainingData => {
+	if (!data.addedWorkouts?.[id] || data.entries[id]) return data;
+	const addedWorkouts = { ...data.addedWorkouts };
+	delete addedWorkouts[id];
 	return { ...data, addedWorkouts };
 };
 

@@ -47,6 +47,7 @@
 		onLog,
 		onGuide,
 		onAddWalk,
+		onRemove,
 		onAddWorkout
 	}: {
 		weeks: Week[];
@@ -58,6 +59,7 @@
 		onLog: (session: Session) => void;
 		onGuide: (session: Session) => void;
 		onAddWalk: (date: string) => void;
+		onRemove: (id: string) => void;
 		onAddWorkout: (date: string) => void;
 	} = $props();
 	const isValidDate = (value: string | null): value is string =>
@@ -241,6 +243,22 @@
 						>
 							{#if entry?.status === 'done' && !entry.isNoteOnly}<Check size={16} />Edit workout{:else if entry?.status === 'skipped'}Edit
 								skipped workout{:else}Log workout{/if}
+						</Button>{/if}
+					{#if addedWorkouts[session.id] && !entry}<Button
+							type="button"
+							class="px-3 text-sm font-medium text-gray-600 underline dark:text-gray-400"
+							onclick={() => {
+								if (
+									window.confirm(
+										'Remove ' +
+											session.title +
+											' from this day? Saved routines and guide progress will stay.'
+									)
+								)
+									onRemove(session.id);
+							}}
+						>
+							Remove from day
 						</Button>{/if}
 				</Div><P
 					class="mt-3 text-[14px] leading-relaxed text-gray-600 max-[720px]:text-[15px] dark:text-gray-400"

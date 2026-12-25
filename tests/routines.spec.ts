@@ -1,4 +1,4 @@
-import { STORAGE_KEY, defaultProfile } from '../src/lib/training/training.ts';
+import { parseBackup, STORAGE_KEY, defaultProfile } from '../src/lib/training/training.ts';
 import { test, expect, webkit } from '@playwright/test';
 for (const engine of ['chrome', 'webkit']) {
 	test(
@@ -93,6 +93,8 @@ for (const engine of ['chrome', 'webkit']) {
 			await expect(dialog.getByLabel('Seconds', { exact: true })).toHaveValue('25');
 			await click('Save workout');
 			await click('Start workout');
+			const stored = await page.evaluate((key) => localStorage.getItem(key)!, STORAGE_KEY);
+			expect(Object.keys(parseBackup(stored).addedWorkouts ?? {})).toHaveLength(0);
 			await click('Begin Workout');
 			await expect(dialog.getByText('12 reps', { exact: true })).toBeVisible();
 			await page.clock.fastForward(20000);

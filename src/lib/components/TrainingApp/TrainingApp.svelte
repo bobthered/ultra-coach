@@ -1,6 +1,11 @@
 <script lang="ts">
 	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
-	import { addWorkout as addWorkoutToData, recordedSession } from '#lib/training/added-workouts.js';
+	import {
+		addWorkout as addWorkoutToData,
+		prepareWorkout,
+		removeFromDay,
+		recordedSession
+	} from '#lib/training/added-workouts.js';
 	import WorkoutCreator from '#lib/components/WorkoutCreator/WorkoutCreator.svelte';
 	import FitDetails from '#lib/components/FitDetails/FitDetails.svelte';
 	import ActivityImport from '#lib/components/ActivityImport/ActivityImport.svelte';
@@ -602,12 +607,10 @@
 				? 'Workout logged on this device.'
 				: 'Workout marked skipped. No catch-up mileage added.';
 	};
-	const saveAddedWorkout = (session: Session): Session => {
-		const next = addWorkoutToData(data, session);
-		const added = Object.values(next.addedWorkouts!).at(-1)!;
-		persist(next);
+	const prepareExtra = (session: Session) => {
+		const prepared = prepareWorkout(data, session);
 		isCreatorOpen = false;
-		return added;
+		return prepared;
 	};
 	const changeGuide = (draft: GuidedDraft) => {
 		persist(recordGuidedWorkout(data, draft));
@@ -1242,6 +1245,7 @@
 						onGuide={startGuided}
 						onAddWalk={addWalk}
 						onAddWorkout={addWorkout}
+						onRemove={(id: string) => persist(removeFromDay(data, id))}
 						heartRateSettings={data.heartRateSettings}
 					/>{:else if view === 'season'}
 					<PlanRecommendation profile={data.profile} />
@@ -1332,7 +1336,7 @@
 						{today}
 						routines={data.routines ?? []}
 						onSave={(routines: Routine[]) => persist({ ...data, routines })}
-						onStart={(session: Session) => startGuided(saveAddedWorkout(session))}
+						onStart={(session: Session) => startGuided(prepareExtra(session))}
 					>
 						{#snippet plans(open: (routine: Routine) => void)}
 							<A
@@ -1412,8 +1416,7 @@
 											{#if saved}
 												<Button
 													class="rounded-full bg-gray-100 px-4 dark:bg-gray-800"
-													onclick={() =>
-														startGuided(saveAddedWorkout(routineSession(saved, today)))}
+													onclick={() => startGuided(prepareExtra(routineSession(saved, today)))}
 												>
 													Start workout
 												</Button>
@@ -1643,11 +1646,12 @@
 				confirmation = storageIssue ? '' : 'FIT activity imported.';
 			}}
 			onAdd={(session: Session) => {
-				const added = saveAddedWorkout(session);
-				void goto(resolve(`/day?date=${added.date}`));
+				persist(addWorkoutToData(data, session));
+				isCreatorOpen = false;
+				void goto(resolve(`/day?date=${session.date}`));
 			}}
-			onLog={(session: Session) => openLog(saveAddedWorkout(session))}
-			onGuide={(session: Session) => startGuided(saveAddedWorkout(session))}
+			onLog={(session: Session) => openLog(prepareExtra(session))}
+			onGuide={(session: Session) => startGuided(prepareExtra(session))}
 		/>{/if}
 </Dialog>
 <Dialog
