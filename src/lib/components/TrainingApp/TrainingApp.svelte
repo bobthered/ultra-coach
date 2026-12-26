@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TrainingPrompt from '#lib/components/TrainingPrompt/TrainingPrompt.svelte';
 	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import {
 		addWorkout as addWorkoutToData,
@@ -925,7 +926,11 @@
 						onChange={(strengthSettings: StrengthPreferences) =>
 							persist({ ...data, strengthSettings })}
 					/>
-				{:else if settingsSection === 'device'}<DeviceSettings
+				{:else if settingsSection === 'device'}{#if !unreadableData}<TrainingPrompt
+							{data}
+							{weeks}
+							{today}
+						/>{/if}<DeviceSettings
 						{isOfflineReady}
 						{isInstalled}
 						isInstallAvailable={Boolean(installPrompt)}
@@ -1510,7 +1515,11 @@
 							isActivityImportBusy = isBusy;
 						}}
 					/>
-					{#if journal.length === 0}<Section
+					{#if !unreadableData}<TrainingPrompt
+							{data}
+							{weeks}
+							{today}
+						/>{/if}{#if journal.length === 0}<Section
 							class="empty-journal rounded-[22px] bg-white p-7 text-center dark:bg-gray-900 [&_h2]:mb-2 [&_p]:mx-auto [&_p]:mb-5 [&_p]:max-w-sm [&_p]:text-[15px] [&_p]:text-gray-600 dark:[&_p]:text-gray-400 [&_svg]:mx-auto [&_svg]:mb-3"
 						>
 							<WorkoutArt kind="run" class="mx-auto mb-4 h-22 w-38" />
