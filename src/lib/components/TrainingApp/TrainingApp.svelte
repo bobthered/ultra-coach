@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { account, storeTraining, watchTraining } from '#lib/state/account.svelte.js';
+	import { raceList, selectRace } from '#lib/training/races.js';
+	import SetupWizard from '#lib/components/SetupWizard/SetupWizard.svelte';
+	import RaceLibrary from '#lib/components/RaceLibrary/RaceLibrary.svelte';
+	import AccountSettings from '#lib/components/AccountSettings/AccountSettings.svelte';
 	import TrainingPrompt from '#lib/components/TrainingPrompt/TrainingPrompt.svelte';
 	import RoutineOutline from '#lib/components/RoutineOutline/RoutineOutline.svelte';
 	import {
@@ -142,12 +148,16 @@
 	} from '#lib/training/training.js';
 
 	type View = 'dashboard' | 'day' | 'week' | 'season' | 'strength' | 'journal' | 'settings';
-	type SettingsSection = 'training' | 'heart-rate' | 'strength' | 'device';
+	type SettingsSection =
+		'setup' | 'races' | 'account' | 'training' | 'heart-rate' | 'strength' | 'device';
 	let { view = 'dashboard', settingsSection }: { view?: View; settingsSection?: SettingsSection } =
 		$props();
 	const settingsTitle = $derived(
 		settingsSection
 			? {
+					setup: 'Guided setup',
+					races: 'My races',
+					account: 'Account & sync',
 					training: 'Training settings',
 					'heart-rate': 'Heart rate settings',
 					strength: 'Strength settings',
@@ -199,6 +209,7 @@
 		profile: defaultProfile('2026-12-09'),
 		entries: {}
 	});
+	let isReady = $state(false);
 	let draft = $state<Profile>({ ...defaultProfile('2026-12-09') });
 	const strengthPreferences = $derived(rememberedSettings(data.strengthSettings, data.entries));
 	let today = $state('2026-12-09');
@@ -291,6 +302,7 @@
 	});
 	$effect(() => {
 		pwa.isUpdateBlocked =
+			settingsSection === 'setup' ||
 			isLogOpen ||
 			isCreatorOpen ||
 			isGuideOpen ||
@@ -334,8 +346,13 @@
 	const completedStrength = $derived(
 		weekEntries.filter((entry) => entry.kind === 'strength' && !entry.isNoteOnly).length
 	);
+	const historyDate = $derived(
+		view === 'journal' && isReady ? page.url.searchParams.get('date') : null
+	);
 	const journal = $derived(
-		Object.entries(data.entries).sort(([, a], [, b]) => b.date.localeCompare(a.date))
+		Object.entries(data.entries)
+			.filter(([, entry]) => !historyDate || entry.date === historyDate)
+			.sort(([, a], [, b]) => b.date.localeCompare(a.date))
 	);
 	const peakMiles = $derived(Math.max(0, ...weeks.map((item) => item.miles)));
 	const peakGain = $derived(Math.max(0, ...weeks.map((item) => item.gain)));
@@ -364,7 +381,7 @@
 		data = next;
 		try {
 			if (unreadableData) throw new Error('Recovery required.');
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+			storeTraining(next);
 			storageIssue = '';
 		} catch {
 			storageIssue =
@@ -402,6 +419,20 @@
 		}
 		draft = { ...data.profile };
 		selectedWeek = currentWeekIndex(data.profile);
+		isReady = true;
+		const stopSync = watchTraining(
+			(incoming) => {
+				data = incoming;
+				draft = { ...incoming.profile };
+				selectedWeek = currentWeekIndex(incoming.profile);
+			},
+			() =>
+				!pwa.isUpdateBlocked &&
+				!unreadableData &&
+				!storageIssue &&
+				(!isSetupOpen || settingsSection === 'account' || !settingsSection),
+			settingsSection === 'account'
+		);
 		const requestedWeek = Number(new URL(window.location.href).searchParams.get('week'));
 		if (Number.isInteger(requestedWeek) && requestedWeek >= 1 && requestedWeek <= weeks.length)
 			selectedWeek = requestedWeek - 1;
@@ -443,6 +474,7 @@
 		window.addEventListener('focus', updateToday);
 		const dayTimer = window.setInterval(updateToday, 60_000);
 		return () => {
+			stopSync();
 			window.removeEventListener('focus', updateToday);
 			window.clearInterval(dayTimer);
 			window.removeEventListener('online', updateOnline);
@@ -453,6 +485,12 @@
 		};
 	});
 
+	const usePlan = (next: TrainingData) => {
+		persist(next);
+		draft = { ...next.profile };
+		selectedWeek = currentWeekIndex(next.profile);
+		if (!storageIssue) void goto(resolve('/'));
+	};
 	const saveProfile = (event: SubmitEvent) => {
 		event.preventDefault();
 		const resolved = resolvePlanProfile(draft);
@@ -689,7 +727,7 @@
 			const next = parseBackup(await file.text());
 			if (
 				!window.confirm(
-					`Replace this device’s plan and logs with ${Object.keys(next.entries).length} entries from this backup?`
+					`Replace all plans and logs${account.link ? ' on this device and your synced account' : ' on this device'} with ${Object.keys(next.entries).length} entries from this backup?`
 				)
 			)
 				return;
@@ -819,6 +857,20 @@
 			class="main-content mx-auto max-w-320 px-4 pt-4 sm:px-7 lg:px-10 lg:pt-5"
 			tabindex={-1}
 		>
+			{#if account.link && settingsSection !== 'account' && (account.error || account.isConflict || account.isWaiting || account.link.isDirty)}
+				<A
+					href={resolve('/settings/account')}
+					class="mb-3 flex min-h-12 items-center justify-between rounded-2xl bg-yellow-100 px-4 text-sm font-semibold text-yellow-950 dark:bg-yellow-950 dark:text-yellow-100"
+				>
+					{account.isConflict
+						? 'Two copies changed. Review sync.'
+						: account.error
+							? 'Sync paused. Check account.'
+							: account.isWaiting
+								? 'New account data available'
+								: 'Saved locally · Sync pending'}<ChevronRight size={16} />
+				</A>
+			{/if}
 			{#if data.guidedDraft && !isGuideOpen}<Section
 					class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-yellow-50 p-4 text-[13px] max-[720px]:text-[15px] dark:bg-yellow-950"
 					aria-label="Saved guided session"
@@ -909,7 +961,29 @@
 					>
 						<ChevronLeft size={18} />All settings
 					</A>{/if}
-				{#if settingsSection === 'training'}<TrainingSettings
+				{#if settingsSection === 'setup'}
+					{#if isReady}
+						{@const templateId = page.url.searchParams.get('template')}
+						{@const template = raceList(data).find((r) => r.id === templateId)}
+						{#if templateId && !template}<P>That race is unavailable on this device.</P>
+						{:else}{#key page.url.search}<SetupWizard
+									{data}
+									{today}
+									{template}
+									isNew={!!template || page.url.searchParams.has('new')}
+									onFinish={usePlan}
+								/>{/key}{/if}
+					{/if}
+				{:else if settingsSection === 'races'}<RaceLibrary
+						{data}
+						{today}
+						onSelect={(id: string) => usePlan(selectRace(data, id))}
+					/>
+				{:else if settingsSection === 'account'}<AccountSettings
+						{data}
+						isBlocked={!!unreadableData || !!storageIssue}
+					/>
+				{:else if settingsSection === 'training'}<TrainingSettings
 						bind:profile={draft}
 						error={setupError}
 						onSave={saveProfile}
@@ -1118,7 +1192,36 @@
 						{today}
 						settings={data.heartRateSettings}
 					/>{/if}
-				{#if view === 'dashboard'}<Dashboard
+				{#if view === 'dashboard'}
+					<Div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+						{#if !data.profile.isConfirmed}
+							<A
+								class="inline-flex min-h-12 items-center gap-2 rounded-full bg-yellow-400 px-4 font-semibold text-gray-950"
+								href={resolve('/settings/setup')}
+							>
+								Get started<ChevronRight size={16} />
+							</A>
+							<A
+								class="inline-flex min-h-12 items-center px-2 text-sm font-semibold"
+								href={resolve('/settings/account')}
+							>
+								Account & sync
+							</A>
+						{:else}
+							<A
+								class="inline-flex min-h-12 items-center gap-1 text-sm font-semibold"
+								href={resolve('/settings/races')}
+							>
+								My races · {1 + (data.otherRaces?.length ?? 0)}<ChevronRight size={16} />
+							</A>
+							<A
+								class="inline-flex min-h-12 items-center text-sm font-medium"
+								href={resolve('/settings/setup')}
+							>
+								Guided setup
+							</A>
+						{/if}
+					</Div><Dashboard
 						addedWorkouts={data.addedWorkouts}
 						profile={data.profile}
 						{weeks}
@@ -1507,19 +1610,30 @@
 						</P>
 					</Section>
 				{:else}
-					<ActivityImport
-						{data}
-						{weeks}
-						onImport={persist}
-						onBusyChange={(isBusy: boolean) => {
-							isActivityImportBusy = isBusy;
-						}}
-					/>
-					{#if !unreadableData}<TrainingPrompt
+					{#if historyDate}
+						<Div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+							<H2>{historyDate}</H2>
+							<A
+								class="inline-flex min-h-12 items-center px-3 font-semibold underline"
+								href={resolve('/journal')}
+							>
+								Show all entries
+							</A>
+						</Div>
+					{:else}
+						<ActivityImport
 							{data}
 							{weeks}
-							{today}
-						/>{/if}{#if journal.length === 0}<Section
+							onImport={persist}
+							onBusyChange={(isBusy: boolean) => {
+								isActivityImportBusy = isBusy;
+							}}
+						/>
+						{#if !unreadableData}<TrainingPrompt
+								{data}
+								{weeks}
+								{today}
+							/>{/if}{/if}{#if journal.length === 0}<Section
 							class="empty-journal rounded-[22px] bg-white p-7 text-center dark:bg-gray-900 [&_h2]:mb-2 [&_p]:mx-auto [&_p]:mb-5 [&_p]:max-w-sm [&_p]:text-[15px] [&_p]:text-gray-600 dark:[&_p]:text-gray-400 [&_svg]:mx-auto [&_svg]:mb-3"
 						>
 							<WorkoutArt kind="run" class="mx-auto mb-4 h-22 w-38" />

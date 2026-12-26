@@ -23,7 +23,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				page.getByRole('heading', { level: 1, name: 'Settings', exact: true })
 			).toBeVisible();
 			const index = page.getByRole('region', { name: 'Settings', exact: true });
-			await expect(index.getByRole('link')).toHaveCount(4);
+			await expect(index.getByRole('link')).toHaveCount(7);
 			await expect(page.getByRole('spinbutton')).toHaveCount(0);
 			await expect(page.getByRole('button', { name: 'Export backup', exact: true })).toHaveCount(0);
 			await page.screenshot({
@@ -90,7 +90,15 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				fullPage: true
 			});
 			await context.setOffline(true);
-			for (const route of ['training', 'heart-rate', 'strength', 'device']) {
+			for (const route of [
+				'training',
+				'heart-rate',
+				'strength',
+				'device',
+				'setup',
+				'races',
+				'account'
+			]) {
 				await page.goto(`/settings/${route}`);
 				await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 				await expect(page.getByRole('link', { name: 'All settings', exact: true })).toBeVisible();

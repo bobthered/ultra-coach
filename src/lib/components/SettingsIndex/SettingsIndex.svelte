@@ -1,8 +1,35 @@
 <script lang="ts">
 	import { A, Div, H1, H2, P, Section } from 'sveltewind/components';
-	import { ChevronRight, CalendarRange, Dumbbell, Heart, Smartphone } from 'sveltewind/icons';
+	import {
+		Flag,
+		Cloud,
+		Compass,
+		ChevronRight,
+		CalendarRange,
+		Dumbbell,
+		Heart,
+		Smartphone
+	} from 'sveltewind/icons';
 	import { resolve } from '$app/paths';
 	const sections = [
+		{
+			href: '/settings/setup',
+			title: 'Guided setup',
+			description: 'Walk through your current plan one question at a time.',
+			icon: Compass
+		},
+		{
+			href: '/settings/races',
+			title: 'My races',
+			description: 'Add, switch, duplicate and revisit race plans.',
+			icon: Flag
+		},
+		{
+			href: '/settings/account',
+			title: 'Account & sync',
+			description: 'Sign in, restore progress or stay on this device.',
+			icon: Cloud
+		},
 		{
 			href: '/settings/training',
 			title: 'Race & training baseline',

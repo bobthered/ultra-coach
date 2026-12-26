@@ -37,7 +37,9 @@ npm run dev
 
 On Windows, use `npm.cmd` if PowerShell blocks the `npm.ps1` launcher.
 
-Open **Set my baseline** before following the schedule. April 23, 2027 is a provisional race date. The initial 25 mi/week, 1,500 ft/week, 10-mile longest run, 16 available peak running hours, and 15 min/mi trail pace are example inputs, not an assessment of your fitness. Enter your recent training, goal, available running time, representative trail run–hike pace, frequencies, and kettlebell weights. You do not need to know your peak mileage.
+Choose **Get started** on the dashboard to set up your plan one question at a time. The walkthrough asks about your race first and uses your training history and available time to suggest a peak. Enter both heart rates or skip both. Review the plan before saving. **Settings > Guided setup** reopens the walkthrough with your saved values. **Set my baseline** also lets you edit the fields directly.
+
+The initial race date is provisional. The initial 25 mi/week, 1,500 ft/week, 10-mile longest run, 16 available peak running hours, and 15 min/mi trail pace are example inputs, not an assessment of your fitness. Enter your recent training, goal, available running time, representative trail run–hike pace, frequencies, and kettlebell weights. You do not need to know your peak mileage.
 
 New plans default to **Suggest targets for me**. The app selects a goal reference, simulates a build using your baseline, recent long run, cutbacks, available weeks, and time budget, then uses the buildable peak mileage and gain as plan targets. For 100-mile goals, the finish-focused reference is 60 mi/week (rounded from a published 58-mile example); the stronger-performance reference is 80 (also near an observational median). These are app-selected references, not proven requirements. Other distance tiers are explicitly labeled extrapolations.
 
@@ -50,6 +52,30 @@ Seven running days redistribute weekly mileage into shorter runs, including Mond
 The 7% default is a planning heuristic, **not a scientifically established safe increase**. The template backs off every fourth week and uses a three-week taper for goals of at least 50 miles, two weeks otherwise, including race week. Gain progresses separately toward an editable ceiling. Partial weeks include only available dates; race mileage is separate. These choices have not been validated together as a training program.
 
 This template does not determine race readiness or adapt automatically to injury, fatigue, or completed workouts. Exact volumes and exercise doses are app defaults. Review an aggressive hundred-mile build with an experienced coach, especially with limited training history. See [the evidence review and limitations](docs/TRAINING_SCIENCE.md), also summarized in the app.
+
+## Managing races
+
+Use **Settings > My races** to add a goal, switch plans or duplicate an upcoming or past race. The selected race drives the dashboard and schedule. Each race keeps its own dates, baseline, targets, strength settings and plan routine edits. Duplicating a race shifts weekly load overrides to the new training weeks. Choose a new date and review the proposed start before saving.
+
+You have one journal, heart rate profile and personal workout library. A workout within overlapping plans counts toward each, so log it once. Schedules stay separate. Past races move to **Past races** after race day. Expand **Training history** for totals and dated journal links, or select the race to inspect its build.
+
+## Optional accounts and MongoDB Atlas
+
+Leave the server variables empty for local use. To enable email and password accounts, configure the following server variables in the deployment environment and redeploy. For development, copy `.env.example` to the ignored `.env` and restart the server. Keep real values out of Git and client code.
+
+| Variable             | Value                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`        | Atlas connection string including URL-encoded database credentials. Limit the database user's access to the app database and allow connections from the server. |
+| `MONGODB_DB`         | Database name, defaults to `ultra_coach`.                                                                                                                       |
+| `BETTER_AUTH_URL`    | Canonical HTTPS origin, or the exact localhost origin during development.                                                                                       |
+| `BETTER_AUTH_SECRET` | Stable random secret of at least 32 characters. Generate one privately with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`.    |
+
+Accounts use [Better Auth with MongoDB](https://better-auth.com/docs/adapters/mongo). Use a replica set for transactions. Registration is open when configured. Email verification and password recovery are not configured. Save your password in a password manager.
+
+1. Under **Settings > Account & sync**, create an account and choose **Back up this device**. Wait for **Up to date**.
+2. On another device, sign in and choose **Use account copy**. The account snapshot includes all races, the selected plan, journal, heart rates, routines, saved guide and imported activity summaries. Original FIT files and display preferences stay local. The sync limit is 4 MB per snapshot.
+3. Offline edits sync after reconnecting. If two copies changed independently, export a local JSON backup first, then choose which entire copy to keep. The app does not merge conflicting edits.
+4. **Sign out & keep on device** stops sync and retains both the local data and the last account backup. Only use this on a trusted device.
 
 ## Commands
 
@@ -66,9 +92,9 @@ This template does not determine race readiness or adapt automatically to injury
 | `npm run assets:exercise-demos` | Regenerate the original GIFs, posters, and typed media manifest using Chrome. |
 | `npm run test:e2e`              | Test the production app in Chrome, including offline reload and persistence.  |
 
-Run `npm run build:preview` before end-to-end tests. This creates the production app and service worker without deployment packaging. The tests use an installed Chrome browser plus Playwright WebKit for mobile select checks; install WebKit once with `npx playwright install webkit`. They start a preview server on port 5189. Screenshots are written to the ignored `test-results/` directory.
+Run `npm run build:preview` before end-to-end tests. This creates the production app and service worker without deployment packaging. The tests use an installed Chrome browser plus Playwright WebKit for mobile select checks; install WebKit once with `npx playwright install webkit`. They start a preview server on port 5189. The optional `accounts.spec.ts` test uses two isolated browser contexts. Run it only with a disposable replica set, a `mongodb://127.0.0.1:` URI, database `ultra_test`, a temporary auth secret and `BETTER_AUTH_URL=http://127.0.0.1:5189` in the test environment. Screenshots are written to the ignored `test-results/` directory.
 
-`npm run build` creates the Vercel deployment output. `npm run build:preview` deliberately skips deployment packaging for app-only verification; SvelteKit may print an expected "No adapter specified" warning in that mode.
+`npm run build` creates the Vercel deployment output. On Windows, the build uses directory junctions for generated API functions if Windows denies symbolic links. `npm run build:preview` deliberately skips deployment packaging for app-only verification; SvelteKit may print an expected "No adapter specified" warning in that mode.
 
 ## Install and use offline
 
@@ -79,9 +105,9 @@ npm run preview
 
 Visit the production preview once online and wait for **Available offline**. The development server is not the offline verification target. Install using the app's install button when supported, or your browser's install menu. On iPhone, use **Share → Add to Home Screen**. Installation requires HTTPS or localhost.
 
-The service worker precaches all pages, bundled code, and local assets. Updates download in the background and activate automatically when no workout dialog, changed settings, or storage-recovery issue is pending. While editing, the app shows an update notice and waits until those edits are saved or closed. Logging works offline using `localStorage`, separately from the app cache. Older backups with cached activity records are migrated to ordinary local journal entries, preserving totals and personal notes without double counting overlapping records. No connection metadata is retained.
+The service worker precaches all pages, bundled code, and local assets. Updates download in the background and activate automatically when no workout dialog, changed settings, or storage-recovery issue is pending. While editing, the app shows an update notice and waits until those edits are saved or closed. Logging works offline using `localStorage`, separately from the app cache. Older backups with cached activity records are migrated to ordinary local journal entries, preserving totals and personal notes without double counting overlapping records. Account sync state is separate from JSON backups.
 
-Logs belong to the current browser and origin. Clearing site data or using another browser will not preserve them. Export backups regularly; import them manually on another device. Import validates data and asks before replacing existing logs. Storage failures are shown visibly; unreadable stored data is preserved for recovery. Editing plan settings rebuilds targets while keeping existing log entries.
+Device-only logs belong to the current browser and origin. Clearing site data removes the local copy. Export regular backups or enable account sync before moving to another device. Import validates data and asks before replacing existing logs. Storage failures are shown visibly; unreadable stored data is preserved for recovery. Editing plan settings rebuilds targets while keeping existing log entries.
 
 ## Navigation and quick actions
 
@@ -97,7 +123,11 @@ Titles use plain text, such as `Training journal · Ultra Coach`. The local Titl
 
 ## Settings routes
 
-`/settings` is a short directory with four focused pages:
+The settings directory has seven focused pages.
+
+- `/settings/setup` provides the guided walkthrough.
+- `/settings/races` manages goals, templates and past training.
+- `/settings/account` handles sign-in and switching between local and synced storage.
 
 - `/settings/training`: race goal, dates, running/strength frequency, baseline, treadmill preferences, and plan targets.
 - `/settings/heart-rate`: resting/max HR used for training-load calculations.

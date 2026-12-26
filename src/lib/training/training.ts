@@ -88,7 +88,17 @@ export type Entry = {
 	isGainEstimated?: boolean;
 };
 
+export type RacePlan = {
+	id: string;
+	profile: Profile;
+	trainingLoadGoals?: TrainingLoadGoals;
+	strengthSettings?: StrengthSettings;
+	overrides?: Routine[];
+};
 export type TrainingData = {
+	raceId?: string;
+	otherRaces?: RacePlan[];
+
 	routines?: Routine[];
 	addedWorkouts?: Record<string, Session>;
 	trainingLoadGoals?: TrainingLoadGoals;
@@ -131,7 +141,7 @@ export const defaultProfile = (today = dateKey(new Date())): Profile => ({
 	raceMiles: 100,
 	raceGain: 18000,
 	startDate: mondayOf(today),
-	raceDate: '2027-04-23',
+	raceDate: today > '2027-03-08' ? addDays(today, 140) : '2027-04-23',
 	weeklyMiles: 25,
 	weeklyGain: 1500,
 	longestRun: 10,
@@ -605,6 +615,22 @@ export const resolvePlanProfile = (profile: Profile): Profile => {
 export const buildPlan = (profile: Profile): Week[] => buildPlanCore(resolvePlanProfile(profile));
 export { strengthWorkouts } from './strength.ts';
 
+const isRaceId = (id: string) => typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id);
+const isRacePlan = (race: RacePlan) =>
+	Boolean(
+		race &&
+		isRaceId(race.id) &&
+		race.profile &&
+		typeof race.profile.kettlebells === 'string' &&
+		typeof race.profile.isConfirmed === 'boolean' &&
+		!profileError(race.profile) &&
+		(race.trainingLoadGoals === undefined || isTrainingLoadGoals(race.trainingLoadGoals)) &&
+		(race.strengthSettings === undefined || isStrengthSettings(race.strengthSettings)) &&
+		(race.overrides === undefined ||
+			(Array.isArray(race.overrides) &&
+				race.overrides.every((r) => isRoutine(r) && /^routine-plan-[A-G]$/.test(r.id)) &&
+				new Set(race.overrides.map((r) => r.id)).size === race.overrides.length))
+	);
 export const parseBackup = (raw: string): TrainingData => {
 	const value: unknown = JSON.parse(raw);
 	if (!value || typeof value !== 'object') throw new Error('Invalid backup.');
@@ -631,6 +657,12 @@ export const parseBackup = (raw: string): TrainingData => {
 	}
 	if (
 		data.version !== 1 ||
+		(data.raceId !== undefined && !isRaceId(data.raceId)) ||
+		(data.otherRaces !== undefined &&
+			(!Array.isArray(data.otherRaces) ||
+				!data.otherRaces.every(isRacePlan) ||
+				new Set([data.raceId ?? 'original', ...data.otherRaces.map((r) => r.id)]).size !==
+					data.otherRaces.length + 1)) ||
 		(data.routines !== undefined &&
 			(!Array.isArray(data.routines) ||
 				!data.routines.every(isRoutine) ||
@@ -715,6 +747,8 @@ export const parseBackup = (raw: string): TrainingData => {
 	return {
 		version: 1,
 		profile: { ...data.profile },
+		...(data.raceId ? { raceId: data.raceId } : {}),
+		...(data.otherRaces ? { otherRaces: data.otherRaces } : {}),
 		entries,
 		...(data.routines ? { routines: data.routines } : {}),
 		...(data.addedWorkouts !== undefined ? { addedWorkouts: data.addedWorkouts } : {}),
