@@ -8,6 +8,7 @@ test('workout actions stay in reach and switching to FIT keeps the manual draft'
 	await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 	await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
 	await page.goto('/');
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	const tabs = page.getByRole('navigation', { name: 'App navigation' });
 	await expect(tabs).toBeVisible();
 	const training = page.getByRole('region', { name: 'Today’s training' });

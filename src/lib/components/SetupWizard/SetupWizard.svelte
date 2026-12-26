@@ -45,8 +45,13 @@
 	const initial = untrack(
 		() => template?.profile ?? (isNew ? newRaceProfile(today) : data.profile)
 	);
+	const isFresh = !initial.isConfirmed && !untrack(() => template);
+	const answers = $state<
+		Partial<Pick<Profile, 'raceMiles' | 'raceGain' | 'weeklyMiles' | 'weeklyGain' | 'longestRun'>>
+	>({});
 	let profile = $state<Profile>({
 		...initial,
+		raceDate: isFresh ? '' : initial.raceDate,
 		raceName: initial.isConfirmed ? initial.raceName : '',
 		kettlebells: initial.kettlebells === 'Add your available weights' ? '' : initial.kettlebells,
 		plannedRunHrr: initial.plannedRunHrr ?? 55,
@@ -85,6 +90,8 @@
 		'review'
 	] as const);
 	const key = $derived(questions[index]);
+	const isBlankField = (field: string): field is keyof typeof answers =>
+		['raceMiles', 'raceGain', 'weeklyMiles', 'weeklyGain', 'longestRun'].includes(field);
 	const numeric = {
 		raceMiles: ['Race distance · miles', 3, 200, 0.1],
 		raceGain: ['Race elevation gain · ft', 0, 100000, 1],
@@ -109,7 +116,8 @@
 		raceGain: 'Enter total ascent across the course. Use zero for a flat race.',
 		raceDate: 'Choose the event date. You can also enter a past race.',
 		startDate: 'Choose a start 6–52 weeks before race day.',
-		weeklyMiles: 'Use your recent average, including easy weeks. The initial example is editable.',
+		weeklyMiles:
+			'Use your recent average, including easy weeks. Include running and hiking on the treadmill.',
 		weeklyGain: 'Include climbing from outdoor and treadmill sessions.',
 		longestRun: 'Use the distance of a recent run, up to your weekly mileage.',
 		peakRunHours: 'Include running and hiking time. Strength training is separate.',
@@ -146,13 +154,18 @@
 	};
 	const next = () => {
 		error = '';
+		if (isFresh && isBlankField(key)) {
+			const answer = answers[key];
+			if (answer === undefined) return;
+			profile[key] = answer;
+		}
 		if (key === 'raceDate' && !isStartEdited && profile.raceDate !== initial.raceDate) {
 			const length = Math.max(42, Math.min(365, daysBetween(initial.startDate, initial.raceDate)));
 			const gap = daysBetween(today, profile.raceDate);
 			profile.startDate =
 				!template && gap >= 42 && gap <= 365 ? today : addDays(profile.raceDate, -length);
 		}
-		const span = daysBetween(profile.startDate, profile.raceDate);
+		const span = profile.raceDate ? daysBetween(profile.startDate, profile.raceDate) : 0;
 		if (key === 'startDate' && (span < 42 || span > 365)) {
 			error = 'Choose a start date 42–365 days before the race.';
 			return;
@@ -322,7 +335,13 @@
 							step={field[3] === 1 ? 1 : 'any'}
 							inputmode={field[3] === 1 ? 'numeric' : 'decimal'}
 							increment={field[3]}
-							bind:value={profile[key]}
+							bind:value={
+								() => (isFresh && isBlankField(key) ? answers[key] : profile[key]),
+								(value) => {
+									if (isFresh && isBlankField(key)) answers[key] = value;
+									else if (value !== undefined) profile[key] = value;
+								}
+							}
 						/>
 					{/if}
 					{#if help[key]}<P class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
@@ -349,7 +368,7 @@
 		</Form>
 	</Div>
 	<A
-		href={resolve('/settings/races')}
+		href={resolve(isFresh && !isNew ? '/' : '/settings/races')}
 		class="mt-3 flex min-h-12 items-center justify-center text-sm underline"
 	>
 		Cancel without saving

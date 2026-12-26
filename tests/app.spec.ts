@@ -24,6 +24,8 @@ test('logs actual work, persists it, and reloads the installed shell offline', a
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Plan start').fill('2026-12-07');
 	await page.getByRole('button', { name: 'Save baseline & rebuild' }).click();
@@ -102,6 +104,8 @@ test('manifest and icons are served with installable dimensions', async ({ reque
 
 test('race settings change the goal and training targets', async ({ page }) => {
 	await page.goto('/');
+
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Goal / race name').fill('Mountain 50K');
 	await page.getByLabel('Race distance').fill('31.1');
@@ -126,6 +130,8 @@ test('daily running and strength use automatic goal-based targets without enteri
 	page
 }) => {
 	await page.goto('/');
+
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	await page.getByRole('link', { name: 'Set my baseline' }).click();
 	await page.getByLabel('Running days').selectOption('7');
 	await page.getByLabel('Strength days').selectOption('7');

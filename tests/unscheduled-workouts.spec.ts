@@ -171,6 +171,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
 			await expect(page.getByLabel('Sets / circuit rounds', { exact: true })).toHaveValue('3');
 			await page.getByRole('button', { name: 'Save progress and close guide' }).click();
 			await page.goto('/');
+			await page.getByRole('button', { name: 'Explore sample plan' }).click();
 			await expect(
 				page.getByRole('heading', { name: 'Unscheduled full strength', exact: true })
 			).toBeVisible();

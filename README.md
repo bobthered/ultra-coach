@@ -37,7 +37,7 @@ npm run dev
 
 On Windows, use `npm.cmd` if PowerShell blocks the `npm.ps1` launcher.
 
-Choose **Get started** on the dashboard to set up your plan one question at a time. The walkthrough asks about your race first and uses your training history and available time to suggest a peak. Enter both heart rates or skip both. Review the plan before saving. **Settings > Guided setup** reopens the walkthrough with your saved values. **Set my baseline** also lets you edit the fields directly.
+When no race is configured, Home asks where to save training. Choose **Use a local account** to start immediately, or **Create an online account** to register or sign in when sync is enabled. Restoring an existing race takes you to the dashboard. **Explore sample plan** opens the example without confirming a race. To test a fresh start in Chrome, close all Incognito windows and open a new Incognito window. The walkthrough asks about your race first and uses your training history and available time to suggest a peak. Enter both heart rates or skip both. Review the plan before saving. **Settings > Guided setup** reopens the walkthrough with your saved values. **Set my baseline** also lets you edit the fields directly.
 
 The initial race date is provisional. The initial 25 mi/week, 1,500 ft/week, 10-mile longest run, 16 available peak running hours, and 15 min/mi trail pace are example inputs, not an assessment of your fitness. Enter your recent training, goal, available running time, representative trail run–hike pace, frequencies, and kettlebell weights. You do not need to know your peak mileage.
 

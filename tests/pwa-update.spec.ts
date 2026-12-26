@@ -75,6 +75,7 @@ test('a second deployment automatically activates and reloads while preserving s
 	try {
 		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 		await page.goto(server.url);
+		await page.getByRole('button', { name: 'Explore sample plan' }).click();
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
 		await page.getByLabel('Actual distance').fill('4.2');
@@ -88,6 +89,7 @@ test('a second deployment automatically activates and reloads while preserving s
 			timeout: 20000
 		});
 		await page.goto(server.url);
+		await page.getByRole('button', { name: 'Explore sample plan' }).click();
 		await expect(page.getByRole('progressbar', { name: 'Mileage' })).toHaveAttribute(
 			'value',
 			'4.2'
@@ -106,6 +108,7 @@ test('resume checks download an update but defer reload until an open workout is
 	try {
 		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 		await page.goto(server.url);
+		await page.getByRole('button', { name: 'Explore sample plan' }).click();
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Log workout', exact: true }).first().click();
 		await page.getByLabel('Actual distance').fill('3');
@@ -137,6 +140,7 @@ test('guided strength defers deployment reload and preserves its draft after clo
 	try {
 		await page.clock.install({ time: new Date('2026-12-08T17:00:00Z') });
 		await page.goto(server.url);
+		await page.getByRole('button', { name: 'Explore sample plan' }).click();
 		await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Start guided workout' }).click();
 		await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();

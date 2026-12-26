@@ -50,6 +50,8 @@ for (const engine of ['chromium', 'webkit'] as const) {
 				.getByRole('navigation', { name: 'App navigation' })
 				.getByRole('link', { name: 'Home', exact: true })
 				.click();
+
+			await page.getByRole('button', { name: 'Explore sample plan' }).click();
 			await expect(page.getByRole('region', { name: 'Today’s training' })).toContainText(
 				'4 circuit rounds'
 			);

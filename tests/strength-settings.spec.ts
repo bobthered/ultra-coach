@@ -14,6 +14,7 @@ test('touch launches a visible guide from Home, Day, and Week in the installed a
 	page
 }) => {
 	await page.goto('/');
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	await expect(page.getByText('Available offline', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Start guided workout' }).tap();
 	await page.getByRole('button', { name: 'Begin Workout', exact: true }).click();

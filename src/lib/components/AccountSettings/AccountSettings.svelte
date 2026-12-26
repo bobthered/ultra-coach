@@ -13,14 +13,32 @@
 		Strong
 	} from 'sveltewind/components';
 	import { Cloud, Smartphone } from 'sveltewind/icons';
+	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ChoiceTabs from '#lib/components/ChoiceTabs/ChoiceTabs.svelte';
 	import { account, connectDevice, disconnect, signIn, sync } from '#lib/state/account.svelte.js';
 	import { parseBackup, type TrainingData } from '#lib/training/training.js';
-	let { data, isBlocked }: { data: TrainingData; isBlocked: boolean } = $props();
-	let action = $state<'login' | 'register'>('login');
+	let {
+		data,
+		isBlocked,
+		isOnboarding = false
+	}: { data: TrainingData; isBlocked: boolean; isOnboarding?: boolean } = $props();
+	let action = $state<'login' | 'register'>(untrack(() => (isOnboarding ? 'register' : 'login')));
 	let email = $state('');
 	let password = $state('');
+	const isStarting = untrack(() => isOnboarding);
+	const connect = async (source: 'cloud' | 'device') => {
+		await connectDevice(source, data);
+		if (
+			isStarting &&
+			account.link &&
+			account.link.id === account.cloud?.user?.id &&
+			!account.error &&
+			!account.isConflict
+		)
+			await goto(resolve(data.profile.isConfirmed ? '/' : '/settings/setup'));
+	};
 	const remote = $derived(account.cloud?.payload ? parseBackup(account.cloud.payload) : null);
 	const isLinked = $derived(!!account.link && account.cloud?.user?.id === account.link.id);
 	const summary = (value: TrainingData) =>
@@ -40,8 +58,12 @@
 		<Div class="flex items-center gap-2 text-sm font-semibold text-yellow-400">
 			{#if account.link}<Cloud size={20} />Account backup{:else}<Smartphone size={20} />Device only{/if}
 		</Div>
-		<H2 class="text-xl font-bold wrap-anywhere">{data.profile.raceName}</H2>
-		<P>{summary(data)}</P>
+		{#if isStarting}<H2 class="text-xl font-bold">Save your training online</H2>{:else}<H2
+				class="text-xl font-bold wrap-anywhere"
+			>
+				{data.profile.raceName}
+			</H2>
+			<P>{summary(data)}</P>{/if}
 		<P class="text-sm text-gray-300">
 			Plans, logs, heart rates, routines and saved guide progress stay on this device. Sync also
 			saves them to your account. Original FIT files stay local.
@@ -76,8 +98,16 @@
 				class="space-y-4"
 				onsubmit={(event) => {
 					event.preventDefault();
-					void signIn(email, password, action === 'register').then(() => {
+					void signIn(email, password, action === 'register').then(async () => {
 						if (account.cloud?.user) password = '';
+						if (
+							isStarting &&
+							account.cloud?.user &&
+							!account.cloud.payload &&
+							!account.link &&
+							!isBlocked
+						)
+							await connect('device');
 					});
 				}}
 			>
@@ -124,16 +154,20 @@
 						{#if remote}<Button
 								class={primary}
 								disabled={account.isBusy}
-								onclick={() => connectDevice('cloud', data)}
+								onclick={() => connect('cloud')}
 							>
 								Use account copy
 							</Button>{/if}
 						<Button
 							class={remote ? secondary : primary}
 							disabled={account.isBusy}
-							onclick={() => connectDevice('device', data)}
+							onclick={() => connect('device')}
 						>
-							{remote ? 'Use device copy' : 'Back up this device'}
+							{remote
+								? 'Use device copy'
+								: isStarting
+									? 'Continue to race setup'
+									: 'Back up this device'}
 						</Button>
 					</Div>{/if}
 			{:else}
@@ -162,6 +196,14 @@
 				</Button>{/if}
 		</Div>
 	</Div>
+	{#if isStarting && !account.link && !account.cloud?.user}
+		<A
+			class="flex min-h-12 items-center justify-center rounded-full bg-yellow-400 font-semibold text-gray-950"
+			href={resolve('/settings/setup')}
+		>
+			Use a local account
+		</A>
+	{/if}
 	<A
 		class="inline-flex min-h-12 items-center px-2 font-semibold underline"
 		href={resolve('/settings/device')}

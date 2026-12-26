@@ -210,6 +210,15 @@
 		entries: {}
 	});
 	let isReady = $state(false);
+	let storageIssue = $state('');
+	let isPreviewing = $state(false);
+	const isWelcome = $derived(
+		view === 'dashboard' &&
+			!data.profile.isConfirmed &&
+			!data.otherRaces?.length &&
+			!isPreviewing &&
+			!storageIssue
+	);
 	let draft = $state<Profile>({ ...defaultProfile('2026-12-09') });
 	const strengthPreferences = $derived(rememberedSettings(data.strengthSettings, data.entries));
 	let today = $state('2026-12-09');
@@ -221,7 +230,7 @@
 	const isInstalled = $derived(installation.isInstalled);
 	let isStandalone = $state(false);
 	const isUpdateReady = $derived(pwa.isUpdateReady);
-	let storageIssue = $state('');
+
 	let message = $state('');
 	let confirmation = $state('');
 	$effect(() => {
@@ -816,20 +825,20 @@
 				</A>
 			{/each}
 		</Nav>
-		<A
-			href={resolve('/build')}
-			class="mt-4 rounded-2xl bg-gray-950 bg-[url(/contours.svg)] bg-cover p-4 text-[13px] text-gray-200 hover:bg-gray-800"
-		>
-			<Span class="flex items-center gap-2 font-bold text-yellow-400">
-				<Flag size={16} />{daysToRace > 0
-					? `${daysToRace} days to go`
-					: daysToRace === 0
-						? 'Race day'
-						: 'Race passed'}
-			</Span>
-			<Span class="mt-2 block wrap-anywhere">{data.profile.raceName}</Span>
-			{formatDate(data.profile.raceDate, { month: 'short', day: 'numeric', year: 'numeric' })}
-		</A>
+		{#if data.profile.isConfirmed || isPreviewing}<A
+				href={resolve('/build')}
+				class="mt-4 rounded-2xl bg-gray-950 bg-[url(/contours.svg)] bg-cover p-4 text-[13px] text-gray-200 hover:bg-gray-800"
+			>
+				<Span class="flex items-center gap-2 font-bold text-yellow-400">
+					<Flag size={16} />{daysToRace > 0
+						? `${daysToRace} days to go`
+						: daysToRace === 0
+							? 'Race day'
+							: 'Race passed'}
+				</Span>
+				<Span class="mt-2 block wrap-anywhere">{data.profile.raceName}</Span>
+				{formatDate(data.profile.raceDate, { month: 'short', day: 'numeric', year: 'numeric' })}
+			</A>{/if}
 	</Aside>
 	<Div class="workspace min-w-0 px-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 		<Header
@@ -850,7 +859,7 @@
 						class={`size-1.5 rounded-full ${isOfflineReady ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-gray-500'}`}
 					></Span>{isOfflineReady ? 'Available offline' : 'On this device'}{/if}
 			</Span>
-			{#if view === 'dashboard'}{@render addButton()}{/if}
+			{#if view === 'dashboard' && !isWelcome}{@render addButton()}{/if}
 		</Header>
 		<Main
 			id="main"
@@ -979,10 +988,11 @@
 						{today}
 						onSelect={(id: string) => usePlan(selectRace(data, id))}
 					/>
-				{:else if settingsSection === 'account'}<AccountSettings
-						{data}
-						isBlocked={!!unreadableData || !!storageIssue}
-					/>
+				{:else if settingsSection === 'account'}{#if isReady}<AccountSettings
+							{data}
+							isOnboarding={page.url.searchParams.has('onboard') && !data.profile.isConfirmed}
+							isBlocked={!!unreadableData || !!storageIssue}
+						/>{/if}
 				{:else if settingsSection === 'training'}<TrainingSettings
 						bind:profile={draft}
 						error={setupError}
@@ -1192,7 +1202,53 @@
 						{today}
 						settings={data.heartRateSettings}
 					/>{/if}
-				{#if view === 'dashboard'}
+				{#if isWelcome}
+					{#if isReady}
+						<Section
+							class="mx-auto max-w-lg overflow-hidden rounded-[26px] bg-white shadow-sm dark:bg-gray-900"
+						>
+							<Div class="space-y-3 bg-gray-950 bg-[url(/contours.svg)] bg-cover p-6 text-white">
+								<Span class="inline-flex items-center gap-2 text-sm font-bold text-yellow-400">
+									<Flag size={18} />Welcome to Ultra Coach
+								</Span>
+								<H2 class="font-display text-4xl uppercase">Your first race plan</H2>
+								<P>
+									{account.link
+										? 'Continue setup with your linked account.'
+										: 'Where would you like to save your training?'}
+								</P>
+							</Div>
+							<Div class="space-y-4 p-5">
+								{#if !account.link}
+									<A
+										href={resolve('/settings/account?onboard=1')}
+										class="flex min-h-12 items-center justify-between rounded-2xl bg-yellow-400 px-5 font-bold text-gray-950"
+									>
+										Create an online account<ChevronRight size={18} />
+									</A>
+									<P class="text-sm text-gray-600 dark:text-gray-300">
+										Sign up or sign in to sync across devices when online accounts are available.
+									</P>
+								{/if}
+								<A
+									href={resolve('/settings/setup')}
+									class="flex min-h-12 items-center justify-between rounded-2xl bg-gray-100 px-5 font-semibold dark:bg-gray-800"
+								>
+									{account.link ? 'Continue race setup' : 'Use a local account'}<ChevronRight
+										size={18}
+									/>
+								</A>
+								{#if !account.link}<P class="text-sm text-gray-600 dark:text-gray-300">
+										Save in this browser. You can switch to sync later. Closing all private windows
+										clears private training data.
+									</P>{/if}
+								<Button class="w-full text-sm underline" onclick={() => (isPreviewing = true)}>
+									Explore sample plan
+								</Button>
+							</Div>
+						</Section>
+					{/if}
+				{:else if view === 'dashboard'}
 					<Div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 						{#if !data.profile.isConfirmed}
 							<A

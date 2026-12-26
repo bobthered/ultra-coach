@@ -104,6 +104,7 @@ test('dashboard links to a separate weekly page and keeps legacy week bookmarks'
 	page
 }) => {
 	await page.goto('/');
+	await page.getByRole('button', { name: 'Explore sample plan' }).click();
 	await expect(
 		page.getByRole('heading', { name: 'Training dashboard', exact: true })
 	).toBeVisible();
